@@ -1,0 +1,31 @@
+# P2 模块 DoD 收口矩阵（2026-12-04）
+
+> 口径：核心完成 = 有表/服务/单测/证据；未完成项必须在本表可见。
+> OpenAPI 快照：`docs/openapi/openapi-v1.json`，本地全模块启动生成 **83 paths / 91 operations**。
+> 与清单目标 345 路径/388 operation 的差距来自后台/自助页面接口尚未实现，不能写成已达标。
+
+| 模块 | 核心 | 主要未完成 |
+|---|---|---|
+| P2-01 identity | 登录/会话/改密/view-as/SMS mock | 正式 BCrypt seed（Q-25）、多端联调 |
+| P2-02 channel | 12 表、号源管理、ChannelQueryApi | 其余 9 表服务、容量/健康运行任务 |
+| P2-03 merchant | 24 表、进件七步、AppCredentialApi、AttributionSnapshotApi | 其余 22 表服务、费率确认书审批 |
+| P2-04 route | 3 表、五步决策、确定性加权 | 成本/限额/维护窗口完整规则 |
+| P2-05 risk | 规则引擎/名单/等级/AML/保全/取证/协查/处置 | 交易/退款/结算接入、错误码注册 |
+| P2-06 access | 密钥服务、验签/配额/响应签名/api_log | 站内信之外 helper 两项、生产 KMS |
+| P2-07 trade | 下单/幂等/快照/查询/关单、两家适配器 | 回调收敛、异常池、24h 终态 |
+| P2-08 reverse | 退款基数/幂等/冻结/轨迹/查询 | 争议/拒付流程、真实退款 |
+| P2-09 notify | Webhook Outbox/退避/死信/频控/退订/站内信 | 邮件/短信、真实端点投递 |
+| P2-10 settle | 记账引擎/结算公式/划付双人 | 分账/分润/保证金/发票/接口、真实过账冒烟 |
+| P2-11 recon | 匹配/差异/三轮/24h 终态 | 文件解析/价税/调账执行/接口；`recon_summary` 唯一键疑点 |
+| P2-12 govern | 串行审批/配置回滚/能力位 | 会签或签/超时升级/SaaS 账单/租户六态/工单告警 |
+| P2-13 jobs | 执行记录/分片/重跑纪律 | 38 项执行器/cron/XXL-JOB/看板 |
+| P2-14 OpenAPI | 全模块快照 + 对比脚本 | 后台页面 operation 未建，字段门禁未覆盖全部 345 路径 |
+
+## OpenAPI 校验
+
+```text
+启动全模块应用后：
+node scripts/verify-openapi-snapshot.mjs http://127.0.0.1:8080/v3/api-docs
+```
+
+脚本对比 path+method 集合；不一致退出 1。CI 尚未启动应用执行该脚本（需要 DB/KEK），当前为本地门禁。
