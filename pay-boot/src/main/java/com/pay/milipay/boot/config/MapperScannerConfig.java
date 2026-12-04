@@ -76,6 +76,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.reverse.mapper", "platformSqlSessionTemplate");
     }
 
+    /** 通知 Outbox（P 类）在平台库。 */
+    @Bean(name = "notifyMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.notify", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer notifyMapperScanner() {
+        return scanner("com.pay.milipay.notify.mapper", "platformSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);

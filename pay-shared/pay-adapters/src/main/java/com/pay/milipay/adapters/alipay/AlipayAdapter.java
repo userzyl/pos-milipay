@@ -142,6 +142,7 @@ public class AlipayAdapter implements ChannelAdapter {
             HttpRequest request = HttpRequest.newBuilder(URI.create(config.gateway()))
                     .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/x-www-form-urlencoded;charset=utf-8")
+                    .header("Accept-Encoding", "identity")
                     .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
             HttpResponse<String> response = httpClient.send(request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -162,6 +163,7 @@ public class AlipayAdapter implements ChannelAdapter {
             HttpRequest request = HttpRequest.newBuilder(URI.create(config.gateway()))
                     .timeout(Duration.ofSeconds(5))
                     .header("Content-Type", "application/x-www-form-urlencoded;charset=utf-8")
+                    .header("Accept-Encoding", "identity")
                     .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
             HttpResponse<String> response = httpClient.send(request,
                     HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));

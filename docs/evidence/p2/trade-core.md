@@ -69,3 +69,11 @@
 复现命令（凭据只经环境变量传入，不落日志）：`PAY_CHANNEL_PROBE=1 ... mvn -pl pay-shared/pay-adapters test -Dtest=ChannelLiveProbeTest`。
 
 本地配置 `application-local.yml` 已引用上述文件路径（ignored），适配器 `mode=prod`；未执行任何真实支付。
+
+## 6. 支付宝沙箱与回调隧道（2026-12-04 补充）
+
+- 沙箱材料：`APPID.txt`、应用私钥、应用公钥、支付宝公钥；已移到 `config/local/channel/支付宝沙箱环境/`（git 忽略），AppID 尾号 4447，与生产凭据分开。
+- 适配器真实沙箱探测：`HTTP 200 40004 ACQ.TRADE_NOT_EXIST`，说明沙箱 AppID/私钥/RSA2 签名被接受；未创建任何交易。
+- 生产微信探测仍为 `HTTP 404 ORDER_NOT_EXIST`（只读查单）。
+- 回调隧道 `https://3a959b2978.xicp.fun`：DNS 解析 115.236.153.174，TLS 可建连，但花生壳映射当前指向 `192.168.0.135:3389`（RDP），不是本机 8080；外部请求空响应。**回调端到端未联调**，需把映射改为 8080。
+- 本地 8080/18080 均 `GET /v1/helper/ping` 200；隧道问题在映射配置，不在应用。

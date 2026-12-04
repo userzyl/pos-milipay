@@ -187,6 +187,7 @@ public class WxPayAdapter implements ChannelAdapter {
                 .timeout(Duration.ofSeconds(5))
                 .header("Authorization", authorization)
                 .header("Accept", "application/json")
+                .header("Accept-Encoding", "identity")
                 .header("Content-Type", "application/json");
         return "GET".equals(method) ? builder.GET().build()
                 : builder.method(method, HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
