@@ -66,6 +66,9 @@ public class NotifyService implements NotifyApi {
     @Value("${pay.notify.max-per-minute:600}")
     private int maxPerMinute;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private java.util.List<com.pay.milipay.notify.channel.MessageChannel> channels;
+
     public NotifyService(OutboxMessageMapper outboxMapper, WebhookEndpointApi endpointApi,
                          AppCredentialApi credentialApi, ObjectMapper objectMapper) {
         this.outboxMapper = outboxMapper;
@@ -152,6 +155,38 @@ public class NotifyService implements NotifyApi {
         po.status = "PUBLISHED";
         po.retryCount = 0;
         po.publishedAt = LocalDateTime.now();
+        outboxMapper.insert(po);
+        return messageNo;
+    }
+
+    /** 邮件/短信：先渲染模板；通道未配置时落 DEAD，不伪造发送成功。 */
+    public String sendEmail(String tenantId, String to, String subject, String template,
+                            java.util.Map<String, String> params) {
+        return sendChannel("EMAIL", tenantId, to, subject, template, params);
+    }
+
+    public String sendSms(String tenantId, String mobile, String template,
+                          java.util.Map<String, String> params) {
+        return sendChannel("SMS", tenantId, mobile, "SMS", template, params);
+    }
+
+    private String sendChannel(String code, String tenantId, String target, String subject,
+                               String template, java.util.Map<String, String> params) {
+        String content = com.pay.milipay.notify.channel.TemplateRenderer.render(template, params);
+        String messageNo = "MSG" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 4);
+        OutboxMessagePO po = new OutboxMessagePO();
+        po.messageNo = messageNo;
+        po.tenantId = tenantId;
+        po.aggregateType = code;
+        po.aggregateId = messageNo;
+        po.eventType = code.toLowerCase() + ".message";
+        po.payloadJson = writePayload(subject, content);
+        po.retryCount = 0;
+        boolean configured = channels != null && channels.stream()
+                .anyMatch(c -> code.equals(c.channelCode()) && c.configured());
+        po.status = configured ? "PENDING" : "DEAD";
+        po.lastError = configured ? null : "CHANNEL_NOT_CONFIGURED";
+        po.nextRetryAt = configured ? LocalDateTime.now() : null;
         outboxMapper.insert(po);
         return messageNo;
     }

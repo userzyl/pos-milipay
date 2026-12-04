@@ -52,3 +52,10 @@ NotifyServiceTest 6 个全绿：重复事件去重、成功投递、失败退避
 - 退订/恢复：`WebhookEndpointApi.setStatus` + `/v1/admin/notify/endpoint/status`，停用端点后后续事件不再匹配。
 - 站内信：Outbox 作为消息记录（`aggregate_type=INBOX`），`GET /v1/account/notifications` 按会话租户查询；发布即完成，不走 HTTP。
 - 邮件/短信：无 SMTP/短信服务商凭据，未实现真实发送，显式标记缺口。
+
+## 7. 邮件/短信通道接口与模板（补充）
+
+- `TemplateRenderer`：`${key}` 渲染，缺参拒绝。
+- `MessageChannel` SPI + `SmtpEmailChannel`/`SmsMessageChannel`：无 SMTP/服务商凭据时 `configured=false`。
+- `sendEmail/sendSms`：模板渲染后写 Outbox；未配置通道落 `DEAD / CHANNEL_NOT_CONFIGURED`，不伪造发送成功。
+- 3 个单测；真实发送待凭据。
