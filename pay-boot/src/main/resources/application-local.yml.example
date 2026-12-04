@@ -30,6 +30,8 @@ pay:
     enabled: true
   notify:
     enabled: true
+  settle:
+    enabled: true
     # 本地测试允许 http/loopback；生产必须 https
     allow-http: false
     poll-ms: 60000

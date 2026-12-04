@@ -83,6 +83,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.notify.mapper", "platformSqlSessionTemplate");
     }
 
+    /** 结算账户/流水/凭证/分录/结算/划付（P 类）在平台库。 */
+    @Bean(name = "settleMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.settle", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer settleMapperScanner() {
+        return scanner("com.pay.milipay.settle.mapper", "platformSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);
