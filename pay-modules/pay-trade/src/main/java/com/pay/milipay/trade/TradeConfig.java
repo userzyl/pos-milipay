@@ -2,6 +2,7 @@ package com.pay.milipay.trade;
 
 import com.pay.milipay.adapters.alipay.AlipayAdapter;
 import com.pay.milipay.adapters.spi.ChannelAdapter;
+import com.pay.milipay.adapters.wxpay.WxCallbackVerifier;
 import com.pay.milipay.adapters.wxpay.WxPayAdapter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 public class TradeConfig {
 
     @Bean
-    public ChannelAdapter wxPayAdapter(
+    public WxPayAdapter wxPayAdapter(
             @Value("${pay.channel.wxpay.mode:simulation}") String mode,
             @Value("${pay.channel.wxpay.app-id:}") String appId,
             @Value("${pay.channel.wxpay.mch-id:}") String mchId,
@@ -33,7 +34,7 @@ public class TradeConfig {
     }
 
     @Bean
-    public ChannelAdapter alipayAdapter(
+    public AlipayAdapter alipayAdapter(
             @Value("${pay.channel.alipay.mode:simulation}") String mode,
             @Value("${pay.channel.alipay.app-id:}") String appId,
             @Value("${pay.channel.alipay.private-key-pem:}") String privateKeyPem,
@@ -41,6 +42,15 @@ public class TradeConfig {
             @Value("${pay.channel.alipay.gateway:https://openapi.alipay.com/gateway.do}") String gateway) {
         return new AlipayAdapter(new AlipayAdapter.Config(parseAli(mode), emptyToNull(appId),
                 readPem(privateKeyPem), readPem(publicKeyPem), gateway));
+    }
+
+    /** 微信 APIv3 回调验签/解密器；缺 APIv3 密钥或平台公钥时启动失败。 */
+    @Bean
+    public com.pay.milipay.adapters.wxpay.WxCallbackVerifier wxCallbackVerifier(
+            @Value("${pay.channel.wxpay.api-v3-key:}") String apiV3Key,
+            @Value("${pay.channel.wxpay.platform-public-key-pem:}") String platformPublicKeyPem) {
+        return new com.pay.milipay.adapters.wxpay.WxCallbackVerifier(
+                readPem(apiV3Key), readPem(platformPublicKeyPem));
     }
 
     private static WxPayAdapter.Mode parseWx(String mode) {

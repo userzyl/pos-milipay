@@ -42,6 +42,9 @@ pay:
   channel:
     wxpay:
       mode: simulation   # simulation|sandbox|prod；sandbox/prod 需真实商户号/证书
+      # 回调必需；本地以 file: 引用 git 忽略目录中的文件
+      api-v3-key: ${PAY_WX_API_V3_KEY_FILE:}
+      platform-public-key-pem: ${PAY_WX_PLATFORM_PUBLIC_KEY_FILE:}
     alipay:
       mode: simulation   # simulation|sandbox|prod；sandbox/prod 需应用私钥/支付宝公钥
   crypto:

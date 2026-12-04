@@ -1,10 +1,12 @@
 package com.pay.milipay.boot.web;
 
 import com.pay.milipay.adapters.alipay.AlipayAdapter;
+import com.pay.milipay.adapters.wxpay.WxCallbackVerifier;
 import com.pay.milipay.common.error.BizException;
 import com.pay.milipay.common.error.CommonErrorCode;
 import com.pay.milipay.trade.service.TradeCallbackService;
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -12,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,11 +28,14 @@ public class CallbackController {
 
     private final AlipayAdapter alipayAdapter;
     private final TradeCallbackService callbackService;
+    private final WxCallbackVerifier wxCallbackVerifier;
 
     public CallbackController(@Qualifier("alipayAdapter") AlipayAdapter alipayAdapter,
-                              TradeCallbackService callbackService) {
+                              TradeCallbackService callbackService,
+                              WxCallbackVerifier wxCallbackVerifier) {
         this.alipayAdapter = alipayAdapter;
         this.callbackService = callbackService;
+        this.wxCallbackVerifier = wxCallbackVerifier;
     }
 
     @PostMapping(value = "/v1/callback/alipay", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
@@ -56,8 +62,22 @@ public class CallbackController {
     }
 
     @PostMapping("/v1/callback/wxpay")
-    public ResponseEntity<String> wxpay(@RequestBody(required = false) String body) {
-        throw new BizException(CommonErrorCode.CAPABILITY_NOT_ENABLED,
-                "微信 APIv3 回调验签/解密尚未接入");
+    public ResponseEntity<String> wxpay(@RequestHeader Map<String, String> headers,
+                                        @RequestBody(required = false) String body) {
+        try {
+            Map<String, String> data = wxCallbackVerifier.verifyAndDecrypt(headers, body == null ? "" : body);
+            String status = switch (data.getOrDefault("trade_state", "")) {
+                case "SUCCESS" -> "SUCCESS";
+                case "CLOSED", "REVOKED", "PAYERROR" -> "FAILED";
+                default -> "UNKNOWN";
+            };
+            long fen = Long.parseLong(data.getOrDefault("amount_total", "0"));
+            boolean ok = callbackService.apply("WXPAY", data.get("transaction_id"), data.get("appid"),
+                    data.get("out_trade_no"), fen, status);
+            return ok ? ResponseEntity.ok("{\"code\":\"SUCCESS\",\"message\":\"OK\"}")
+                    : ResponseEntity.status(500).body("{\"code\":\"FAIL\",\"message\":\"PROCESS_FAIL\"}");
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(401).body("{\"code\":\"FAIL\",\"message\":\"SIGN_INVALID\"}");
+        }
     }
 }

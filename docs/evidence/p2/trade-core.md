@@ -88,4 +88,4 @@
 - 微信回调 `/v1/callback/wxpay`：路径已登记，APIv3 验签/解密未接入，显式返回 `10200013`，不伪造成功。
 - 异常单三池 + `autoCloseExpired`：24h 只关闭为 IGNORED/REGISTERED，不改交易状态。
 - 5 个单测覆盖成功收敛、金额不符、重复回调、未知进池、24h 关闭。
-- 新增 2 个回调路径，OpenAPI 快照待下次全模块启动时重生成（预计 101 paths/109 ops）。
+- 新增 2 个回调路径，OpenAPI 快照已重生成：101 paths/109 ops。
