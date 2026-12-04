@@ -39,3 +39,18 @@ operations=115 http4xx5xx=0 governanceExtensions=0
 ```
 
 即 115 个 operation 均未声明 4xx/5xx 响应与 `x-permission-code`/`x-idempotency`/`x-tenant-scope`/`x-audit-action`。门禁脚本已就绪，**尚未接入 CI 阻断**；需逐接口补注解后才能启用。
+
+## 字段门禁结果（2026-12-04 更新）
+
+`OpenApiGovernanceConfig` 按真实路由族补齐统一错误响应与治理扩展：
+
+```text
+node scripts/check-openapi-fields.mjs
+operations=115 http4xx5xx=115 governanceExtensions=115
+```
+
+- 租户域：admin→PLATFORM、partner→SERVICE_PROVIDER、mch→MERCHANT、callback/GET ping→PUBLIC。
+- 权限码：下载/后台统一 `INTERNAL`，公开接口 `PUBLIC`（未虚构细分权限码）。
+- 幂等：下单/关单/撤销/退款 `REQUIRED`，查询 `NATURAL`，登录/登出/刷新 `SESSION`，其余 `NONE`。
+- 审计动作：GET→READ、close→CLOSE、review/approve→APPROVE、其余 POST→CREATE。
+- 门禁脚本已通过；接入 CI 阻断需在 CI 启动应用/快照比对后启用。
