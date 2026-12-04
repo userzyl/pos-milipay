@@ -67,4 +67,4 @@ deploy/                    docker/systemd/baota/1panel/nginx/config
 
 ## 当前阶段
 
-P1 后端骨架收尾中；P2–P4 未开始。132 表 DDL 与 Flyway V1–V7 已生成并在本地空库验证，**待评审**，评审通过前不得落正式库。G1 仅差 CI 实跑（本机无 Runner），因此 **暂不进入 P2**。逐项状态见 `docs/开发进度核对.md`。
+**P1/G1 已闭合**：CI run `47303679776` 全绿；132 表 DDL/Flyway 已评审并落 staging；P2-01 已启动（契约冻结）。正式库仍需另行签字。Docker 引擎受本机 WSL/管理员权限阻断，Compose 尚未实跑。逐项状态见 `docs/开发进度核对.md`。
