@@ -1,0 +1,41 @@
+# CI 专用配置：MySQL service 空密码、测试 KEK；仅用于 OpenAPI 快照比对，不用于生产。
+server:
+  port: 18080
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+      - com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+pay:
+  identity: { enabled: true, sms-provider: mock }
+  channel: { enabled: true }
+  merchant: { enabled: true }
+  route: { enabled: true }
+  risk: { enabled: true }
+  access: { enabled: true }
+  trade: { enabled: true }
+  reverse: { enabled: true }
+  notify: { enabled: true, allow-http: true, poll-ms: 3600000 }
+  settle: { enabled: true }
+  recon: { enabled: true }
+  govern: { enabled: true }
+  crypto:
+    provider: env
+    # CI 测试 KEK（32 字节 Base64），禁止用于生产
+    kek: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+    key-id: ci-1
+  security:
+    token-secret: ci-only-secret
+  db:
+    enabled: true
+    platform: { url: "jdbc:mysql://127.0.0.1:3306/mili_pay_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true", username: root, password: "", maximum-pool-size: 4 }
+    tenant: { url: "jdbc:mysql://127.0.0.1:3306/mili_pay_tenant?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true", username: root, password: "", maximum-pool-size: 4 }
+    summary: { url: "jdbc:mysql://127.0.0.1:3306/mili_pay_summary?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true", username: root, password: "", maximum-pool-size: 1, read-only: true }
+    archive: { url: "jdbc:mysql://127.0.0.1:3306/mili_pay_archive?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true", username: root, password: "", maximum-pool-size: 1, read-only: true }
+    sandbox: { url: "jdbc:mysql://127.0.0.1:3306/mili_pay_sandbox?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true", username: root, password: "", maximum-pool-size: 1 }

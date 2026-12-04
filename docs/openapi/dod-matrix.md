@@ -54,3 +54,9 @@ operations=115 http4xx5xx=115 governanceExtensions=115
 - 幂等：下单/关单/撤销/退款 `REQUIRED`，查询 `NATURAL`，登录/登出/刷新 `SESSION`，其余 `NONE`。
 - 审计动作：GET→READ、close→CLOSE、review/approve→APPROVE、其余 POST→CREATE。
 - 门禁脚本已通过；接入 CI 阻断需在 CI 启动应用/快照比对后启用。
+
+## CI 门禁（2026-12-04 补充）
+
+- `node scripts/check-openapi-fields.mjs`：静态快照字段门禁，CI 阻断。
+- `node scripts/verify-openapi-snapshot.mjs`：CI 启动 `pay-boot`（`deploy/config/ci/application-ci.yml`，MySQL service 空密码、测试 KEK），对比 path+method，缺失/新增即失败。
+- 本地实测：`snapshot=115 live=115 missing=0 added=0`，exit 0。
