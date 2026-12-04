@@ -32,3 +32,10 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 
 - `/v1/admin/settle/balances|flows|vouchers|orders|payouts` 平台域只读查询。
 - 与 recon/govern 的查询接口一起，OpenAPI 快照更新为 **99 paths / 107 operations**。
+
+## 5. 发票与红冲（补充）
+
+- `InvoiceService`：蓝票价税合计含税口径、红票必须引用原票且金额一致、红冲后原票不可交付；发票只追加。
+- `/v1/admin/settle/invoices`（GET）、`/invoice`（POST，type=BLUE/RED）。
+- 3 个单测；OpenAPI 更新为 **106 paths / 115 operations**。
+- 本地全模块启动配置已固定到 git 忽略的 `config/local/application-local.yml`，后续快照重生成无需再拼配置。

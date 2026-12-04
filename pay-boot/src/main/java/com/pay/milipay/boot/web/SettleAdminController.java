@@ -13,6 +13,10 @@ import com.pay.milipay.settle.entity.PayoutOrderPO;
 import com.pay.milipay.settle.entity.SettleOrderPO;
 import com.pay.milipay.settle.entity.VoucherPO;
 import com.pay.milipay.settle.service.SettleQueryService;
+import com.pay.milipay.settle.service.InvoiceService;
+import com.pay.milipay.settle.entity.InvoicePO;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,9 +29,33 @@ import org.springframework.web.bind.annotation.RestController;
 public class SettleAdminController {
 
     private final SettleQueryService queryService;
+    private final InvoiceService invoiceService;
 
-    public SettleAdminController(SettleQueryService queryService) {
+    public SettleAdminController(SettleQueryService queryService, InvoiceService invoiceService) {
         this.queryService = queryService;
+        this.invoiceService = invoiceService;
+    }
+
+    public record IssueInvoiceRequest(String tenantId, String invoiceType, String originInvoiceNo,
+                                      String scope, Long amount, Integer taxRateBp, String buyerName) {
+    }
+
+    @GetMapping("/v1/admin/settle/invoices")
+    public Result<List<InvoicePO>> invoices(@RequestParam(name = "tenant_id", required = false) String tenantId) {
+        requirePlatform();
+        return ok(invoiceService.list(tenantId));
+    }
+
+    @PostMapping("/v1/admin/settle/invoice")
+    public Result<InvoicePO> issueInvoice(@RequestBody IssueInvoiceRequest request) {
+        requirePlatform();
+        if (request == null || request.tenantId() == null || request.amount() == null
+                || request.taxRateBp() == null || request.invoiceType() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        return ok(invoiceService.issue(request.tenantId(), request.invoiceType(),
+                request.originInvoiceNo(), request.scope(), request.amount(), request.taxRateBp(),
+                request.buyerName()));
     }
 
     @GetMapping("/v1/admin/settle/balances")
