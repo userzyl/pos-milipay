@@ -77,6 +77,14 @@ jobs:
           node scripts/verify-openapi-snapshot.mjs http://127.0.0.1:18080/v3/api-docs
           pkill -f pay-boot.jar || true
 
+      - name: Upload OpenAPI app log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-openapi-log
+          path: /tmp/ci-openapi.log
+          if-no-files-found: ignore
+
       - name: Rename artifact with commit SHA
         run: cp pay-boot/target/pay-boot.jar "pay-boot-0.1.0-${GITHUB_SHA}.jar"
 
