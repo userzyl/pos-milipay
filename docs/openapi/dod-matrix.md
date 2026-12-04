@@ -60,3 +60,9 @@ operations=115 http4xx5xx=115 governanceExtensions=115
 - `node scripts/check-openapi-fields.mjs`：静态快照字段门禁，CI 阻断。
 - `node scripts/verify-openapi-snapshot.mjs`：CI 启动 `pay-boot`（`deploy/config/ci/application-ci.yml`，MySQL service 空密码、测试 KEK），对比 path+method，缺失/新增即失败。
 - 本地实测：`snapshot=115 live=115 missing=0 added=0`，exit 0。
+
+### CI run 47370853869 诊断
+
+- job 145173233530 有 13 个 step success、1 个 failure；失败点在“OpenAPI snapshot compare (start app)”。
+- 原因：启动命令漏 `--spring.profiles.active=ci`，`application-ci.yml` 未生效，健康检查等 18080 拿不到 UP。
+- 已修复为 `--spring.profiles.active=ci --spring.config.additional-location=file:./deploy/config/ci/`；下次运行确认。

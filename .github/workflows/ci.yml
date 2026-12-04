@@ -65,13 +65,13 @@ jobs:
 
       - name: OpenAPI snapshot compare (start app)
         run: |
-          java -jar pay-boot/target/pay-boot.jar --spring.config.additional-location=file:./deploy/config/ci/ > /tmp/ci-openapi.log 2>&1 &
+          java -jar pay-boot/target/pay-boot.jar --spring.profiles.active=ci --spring.config.additional-location=file:./deploy/config/ci/ > /tmp/ci-openapi.log 2>&1 &
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:18080/actuator/health > /dev/null; then break; fi
             sleep 2
           done
           node scripts/verify-openapi-snapshot.mjs http://127.0.0.1:18080/v3/api-docs
-          pkill -f pay-boot.jar
+          pkill -f pay-boot.jar || true
 
       - name: Rename artifact with commit SHA
         run: cp pay-boot/target/pay-boot.jar "pay-boot-0.1.0-${GITHUB_SHA}.jar"
