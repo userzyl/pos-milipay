@@ -90,6 +90,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.settle.mapper", "platformSqlSessionTemplate");
     }
 
+    /** 对账批次/明细/汇总/差异/文件/价税/调账（P 类）在平台库。 */
+    @Bean(name = "reconMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.recon", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer reconMapperScanner() {
+        return scanner("com.pay.milipay.recon.mapper", "platformSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);
