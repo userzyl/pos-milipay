@@ -11,10 +11,15 @@ import com.pay.milipay.contracts.identity.AuthFailure;
 import com.pay.milipay.contracts.identity.AuthUser;
 import com.pay.milipay.contracts.identity.Entry;
 import com.pay.milipay.contracts.identity.IdentityApi;
+import com.pay.milipay.contracts.identity.ChangePasswordRequest;
 import com.pay.milipay.contracts.identity.IdentityAuthException;
 import com.pay.milipay.contracts.identity.LoginRequest;
 import com.pay.milipay.contracts.identity.LoginResponse;
 import com.pay.milipay.contracts.identity.SessionCommand;
+import com.pay.milipay.contracts.identity.SmsLoginRequest;
+import com.pay.milipay.contracts.identity.SmsSendRequest;
+import com.pay.milipay.contracts.identity.SmsThrottledException;
+import com.pay.milipay.identity.SmsAuthService;
 import com.pay.milipay.isolation.context.DataScope;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,9 +27,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,14 +45,18 @@ import org.springframework.web.bind.annotation.RestController;
 @ConditionalOnProperty(prefix = "pay.identity", name = "enabled", havingValue = "true")
 public class AuthController {
 
+    private static final org.slf4j.Logger AUDIT = org.slf4j.LoggerFactory.getLogger("AUDIT");
     private static final int SESSION_SECONDS = 1800;
 
     private final IdentityApi identityApi;
     private final HmacTokenService tokenService;
+    private final SmsAuthService smsAuthService;
 
-    public AuthController(IdentityApi identityApi, HmacTokenService tokenService) {
+    public AuthController(IdentityApi identityApi, HmacTokenService tokenService,
+                          SmsAuthService smsAuthService) {
         this.identityApi = identityApi;
         this.tokenService = tokenService;
+        this.smsAuthService = smsAuthService;
     }
 
     /**
@@ -53,38 +64,99 @@ public class AuthController {
      * 账号不存在/密码错/停用一律 401，避免账号枚举；租户停用 403。
      */
     @PostMapping("/login")
-    public Result<LoginResponse> login(@RequestBody LoginRequest request,
-                                       HttpServletRequest httpRequest,
-                                       HttpServletResponse httpResponse) {
-        if (request == null || request.account() == null || request.password() == null
+    public ResponseEntity<?> login(@RequestBody LoginRequest request,
+                                   HttpServletRequest httpRequest,
+                                   HttpServletResponse httpResponse) {
+        if (request == null || request.tenantCode() == null || request.tenantCode().isBlank()
+                || request.account() == null || request.password() == null
                 || request.entry() == null) {
             throw new BizException(CommonErrorCode.PARAM_MISSING);
         }
         AuthUser user;
         try {
-            user = identityApi.authenticate(request.account(), request.password(), request.entry());
+            user = identityApi.authenticate(request.tenantCode(), request.account(),
+                    request.password(), request.entry());
         } catch (IdentityAuthException e) {
+            // 登录失败用 401；租户停用用 403。业务码仍走 70 域，避免暴露账号/租户是否存在。
             if (e.failure() == AuthFailure.TENANT_SUSPENDED) {
-                throw new BizException(CommonErrorCode.TENANT_SUSPENDED);
+                return ResponseEntity.status(403).body(ApiError.of(
+                        CommonErrorCode.TENANT_SUSPENDED, CommonErrorCode.TENANT_SUSPENDED.message(),
+                        TraceContext.requestId(), TraceContext.traceId()));
             }
-            throw new BizException(CommonErrorCode.AUTH_INVALID);
+            return ResponseEntity.status(401).body(ApiError.of(
+                    CommonErrorCode.AUTH_INVALID, CommonErrorCode.AUTH_INVALID.message(),
+                    TraceContext.requestId(), TraceContext.traceId()));
         }
+        LoginResponse body = issueSession(user, request.tenantCode(), request.entry(), httpResponse);
+        return ResponseEntity.ok(Result.ok(body, TraceContext.requestId(), TraceContext.traceId()));
+    }
+
+    /**
+     * 短信发送：仅 PARTNER/MCH；60s/日 10 条频控；明文验证码不入日志。
+     * 仅当 pay.identity.expose-sms-code=true（local/staging 调试）时返回 dev_code。
+     */
+    @PostMapping("/sms/send")
+    public ResponseEntity<?> sendSms(@RequestBody SmsSendRequest request) {
+        if (request == null || request.tenantCode() == null || request.mobile() == null
+                || request.entry() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        try {
+            SmsAuthService.SendResult result = smsAuthService.send(
+                    request.tenantCode(), request.mobile(), request.entry(), null);
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("masked_mobile", result.maskedMobile());
+            result.devCode().ifPresent(code -> data.put("dev_code", code));
+            return ResponseEntity.ok(Result.ok(data, TraceContext.requestId(), TraceContext.traceId()));
+        } catch (SmsThrottledException e) {
+            return ResponseEntity.status(429).body(ApiError.of(
+                    CommonErrorCode.RATE_LIMITED, "稍后再试", TraceContext.requestId(), TraceContext.traceId()));
+        } catch (IdentityAuthException e) {
+            return ResponseEntity.status(401).body(ApiError.of(
+                    CommonErrorCode.AUTH_INVALID, CommonErrorCode.AUTH_INVALID.message(),
+                    TraceContext.requestId(), TraceContext.traceId()));
+        }
+    }
+
+    /**
+     * 短信登录：验证码单次使用、5 分钟有效、错 5 次作废；成功后与密码登录共用会话签发。
+     */
+    @PostMapping("/sms/login")
+    public ResponseEntity<?> smsLogin(@RequestBody SmsLoginRequest request,
+                                      HttpServletResponse httpResponse) {
+        if (request == null || request.tenantCode() == null || request.mobile() == null
+                || request.code() == null || request.entry() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        try {
+            AuthUser user = smsAuthService.login(request.tenantCode(), request.mobile(),
+                    request.code(), request.entry());
+            LoginResponse body = issueSession(user, request.tenantCode(), request.entry(), httpResponse);
+            return ResponseEntity.ok(Result.ok(body, TraceContext.requestId(), TraceContext.traceId()));
+        } catch (IdentityAuthException e) {
+            return ResponseEntity.status(401).body(ApiError.of(
+                    CommonErrorCode.AUTH_INVALID, CommonErrorCode.AUTH_INVALID.message(),
+                    TraceContext.requestId(), TraceContext.traceId()));
+        }
+    }
+
+    private LoginResponse issueSession(AuthUser user, String tenantCode, Entry entry,
+                                       HttpServletResponse httpResponse) {
         Instant now = Instant.now();
         Instant expire = now.plusSeconds(SESSION_SECONDS);
         String sessionId = UUID.randomUUID().toString();
         int version = identityApi.tokenVersion(user.userNo());
         TokenClaims claims = new TokenClaims(
                 user.userNo(), user.tenantId(), null, user.roles(), user.permissions(),
-                scopeOf(user.ownerType()), request.entry().name(),
+                scopeOf(user.ownerType()), entry.name(),
                 "DIRECT".equalsIgnoreCase(user.ownerType()) ? "DIRECT" : "INDIRECT",
                 now.getEpochSecond(), expire.getEpochSecond(), version, sessionId, false);
         String token = tokenService.issue(claims);
         identityApi.openSession(new SessionCommand(sessionId, user.tenantId(), user.userNo(),
-                request.entry().name(), sha256(token), now, expire, version));
-        writeCookie(httpResponse, request.entry(), token, SESSION_SECONDS);
-        return Result.ok(new LoginResponse(user.userNo(), user.tenantId(), request.entry(),
-                user.roles(), user.permissions(), claims.dataScope().name(), false),
-                TraceContext.requestId(), TraceContext.traceId());
+                entry.name(), sha256(token), now, expire, version));
+        writeCookie(httpResponse, entry, token, SESSION_SECONDS);
+        return new LoginResponse(user.userNo(), user.tenantId(), tenantCode, entry,
+                user.roles(), user.permissions(), claims.dataScope().name(), false);
     }
 
     /**
@@ -106,9 +178,35 @@ public class AuthController {
         identityApi.refreshSession(current.sessionId(), sha256(token), expire);
         writeCookie(httpResponse, Entry.valueOf(current.entry()), token, SESSION_SECONDS);
         return Result.ok(new LoginResponse(current.accountId(), current.tenantId(),
-                Entry.valueOf(current.entry()), current.roles(), current.permissions(),
+                null, Entry.valueOf(current.entry()), current.roles(), current.permissions(),
                 current.dataScope().name(), current.readonly()),
                 TraceContext.requestId(), TraceContext.traceId());
+    }
+
+    /**
+     * 改密：旧密码校验通过才写新 bcrypt 哈希；token_version +1 并撤销全部会话，
+     * 旧令牌下一次请求即失效。成功后清 Cookie，要求重新登录。
+     */
+    @PostMapping("/password")
+    public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest request,
+                                            HttpServletResponse httpResponse) {
+        TokenClaims claims = SecurityContext.claims();
+        if (claims == null) {
+            throw new BizException(CommonErrorCode.AUTH_INVALID);
+        }
+        if (request == null || request.oldPassword() == null || request.newPassword() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        try {
+            identityApi.changePassword(claims.accountId(), request.oldPassword(), request.newPassword());
+        } catch (IdentityAuthException e) {
+            return ResponseEntity.status(401).body(ApiError.of(
+                    CommonErrorCode.AUTH_INVALID, CommonErrorCode.AUTH_INVALID.message(),
+                    TraceContext.requestId(), TraceContext.traceId()));
+        }
+        AUDIT.info("action=PASSWORD_CHANGED actor={} tenant={}", claims.accountId(), claims.tenantId());
+        clearCookie(httpResponse, Entry.valueOf(claims.entry()));
+        return ResponseEntity.ok(Result.ok(TraceContext.requestId(), TraceContext.traceId()));
     }
 
     /**

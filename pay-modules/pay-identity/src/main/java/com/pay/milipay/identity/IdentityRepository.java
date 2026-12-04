@@ -19,7 +19,9 @@ public interface IdentityRepository {
     record MeRecord(String userNo, String loginName, String tenantId, String ownerType) {
     }
 
-    List<UserRecord> findUsers(String loginName);
+    Optional<String> findTenantIdByCode(String tenantCode);
+
+    List<UserRecord> findUsers(String tenantId, String loginName);
 
     Optional<LeaseRecord> findLease(String tenantId);
 
@@ -30,6 +32,30 @@ public interface IdentityRepository {
     Optional<MeRecord> findMe(String userNo);
 
     Optional<Integer> findTokenVersion(String userNo);
+
+    Optional<UserRecord> findUserByMobileHash(String tenantId, String mobileHash);
+
+    record SmsRecord(long id, String codeHash, int failCount,
+                     java.time.Instant expireAt, java.time.Instant usedAt,
+                     java.time.Instant createdAt) {
+    }
+
+    Optional<SmsRecord> findLatestSms(String tenantId, String mobileHash, String scene);
+
+    int countSmsToday(String tenantId, String mobileHash, String scene);
+
+    void insertSms(String tenantId, String mobileHash, String mobileMask, String scene,
+                   String codeHash, int sendCount, java.time.Instant expireAt, String requestIp);
+
+    void incrementSmsFail(long id);
+
+    void markSmsUsed(long id);
+
+    Optional<String> findPasswordHash(String userNo);
+
+    void changePassword(String userNo, String passwordHash);
+
+    void revokeUserSessions(String userNo);
 
     void openSession(SessionCommand command);
 

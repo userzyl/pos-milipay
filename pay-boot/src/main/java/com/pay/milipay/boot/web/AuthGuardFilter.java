@@ -3,6 +3,7 @@ package com.pay.milipay.boot.web;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pay.milipay.boot.security.SecurityContext;
 import com.pay.milipay.boot.security.TokenClaims;
+import com.pay.milipay.boot.security.ViewAsState;
 import com.pay.milipay.boot.security.TokenResult;
 import com.pay.milipay.boot.security.HmacTokenService;
 import com.pay.milipay.common.error.CommonErrorCode;
@@ -47,13 +48,16 @@ public class AuthGuardFilter extends OncePerRequestFilter {
     private final HmacTokenService tokenService;
     private final Environment environment;
     private final ObjectProvider<IdentityApi> identityApiProvider;
+    private final ViewAsState viewAsState;
 
     public AuthGuardFilter(ObjectMapper objectMapper, HmacTokenService tokenService,
-                           Environment environment, ObjectProvider<IdentityApi> identityApiProvider) {
+                           Environment environment, ObjectProvider<IdentityApi> identityApiProvider,
+                           ViewAsState viewAsState) {
         this.objectMapper = objectMapper;
         this.tokenService = tokenService;
         this.environment = environment;
         this.identityApiProvider = identityApiProvider;
+        this.viewAsState = viewAsState;
     }
 
     @Override
@@ -61,7 +65,8 @@ public class AuthGuardFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean guarded = path.startsWith("/v1/account/") || path.startsWith("/v1/admin/")
-                || path.equals("/v1/auth/logout") || path.equals("/v1/auth/refresh");
+                || path.equals("/v1/auth/logout") || path.equals("/v1/auth/refresh")
+                || path.equals("/v1/auth/password");
         if (!guarded) {
             filterChain.doFilter(request, response);
             return;
@@ -91,6 +96,15 @@ public class AuthGuardFilter extends OncePerRequestFilter {
             MDC.put("tenant_id", claims.tenantId());
             MDC.put("user_id", claims.accountId());
 
+            // 只看模式：进入后任何写方法一律 403；GET 放行但数据域按目标租户展示（后续模块实现）。
+            if (viewAsState.active(claims.sessionId()) && !isReadMethod(request.getMethod())
+                    && !"/v1/admin/view-as".equals(path)) {
+                AUDIT.info("action=VIEW_AS_WRITE_DENIED actor={} target={} path={}",
+                        claims.accountId(), viewAsState.target(claims.sessionId()), path);
+                writeError(response, CommonErrorCode.READONLY_WRITE_REJECTED,
+                        HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
             String viewAs = request.getHeader("X-View-As");
             if (viewAs != null && !viewAs.isBlank()) {
                 if (!isReadMethod(request.getMethod())) {

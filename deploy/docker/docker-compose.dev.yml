@@ -46,7 +46,7 @@ services:
     volumes:
       - rocketmq-namesrv-logs:/home/rocketmq/logs
     healthcheck:
-      test: ["CMD-SHELL", "sh -c 'echo > /dev/tcp/127.0.0.1/9876'"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/9876'"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -58,23 +58,23 @@ services:
     depends_on:
       rocketmq-namesrv:
         condition: service_healthy
-    command: sh mqbroker -c /home/rocketmq/conf/broker.conf -n rocketmq-namesrv:9876
+    command: broker -c /home/rocketmq/conf/broker.conf -n rocketmq-namesrv:9876
     ports:
       - "10911:10911"
       - "10909:10909"
     volumes:
       - ./rocketmq/broker.conf:/home/rocketmq/conf/broker.conf:ro
       - rocketmq-broker-logs:/home/rocketmq/logs
-      - rocketmq-broker-store:/home/rocketmq/store
     healthcheck:
-      test: ["CMD-SHELL", "sh -c 'echo > /dev/tcp/127.0.0.1/10911'"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/10911'"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
 
   minio:
-    image: minio/minio:latest
+    # 官方 minio/minio 已不可匿名拉取；改用同源二进制镜像（elestio）。
+    image: elestio/minio:latest
     container_name: milipay-minio
     command: server /data --console-address ":9001"
     environment:
@@ -107,7 +107,7 @@ services:
     ports:
       - "8088:8080"
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/xxl-job-admin/toLogin || exit 1"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8080'"]
       interval: 15s
       timeout: 5s
       retries: 20

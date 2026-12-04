@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * 登录成功响应。令牌只走 HttpOnly Cookie，不在此返回（02/06 §3.4）。
  */
-public record LoginResponse(String accountId, String tenantId, Entry entry,
+public record LoginResponse(String accountId, String tenantId, String tenantCode, Entry entry,
                             List<String> roles, List<String> permissions,
                             String dataScope, boolean readonly) {
 

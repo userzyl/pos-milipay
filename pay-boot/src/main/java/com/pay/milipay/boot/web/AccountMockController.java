@@ -2,6 +2,7 @@ package com.pay.milipay.boot.web;
 
 import com.pay.milipay.boot.security.SecurityContext;
 import com.pay.milipay.boot.security.TokenClaims;
+import com.pay.milipay.boot.security.ViewAsState;
 import com.pay.milipay.common.api.Result;
 import com.pay.milipay.common.trace.TraceContext;
 import com.pay.milipay.contracts.identity.IdentityApi;
@@ -22,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccountMockController {
 
     private final ObjectProvider<IdentityApi> identityApiProvider;
+    private final ViewAsState viewAsState;
 
-    public AccountMockController(ObjectProvider<IdentityApi> identityApiProvider) {
+    public AccountMockController(ObjectProvider<IdentityApi> identityApiProvider, ViewAsState viewAsState) {
         this.identityApiProvider = identityApiProvider;
+        this.viewAsState = viewAsState;
     }
 
     @GetMapping("/v1/account/me")
@@ -40,7 +43,11 @@ public class AccountMockController {
             body.put("permissions", claims.permissions());
             body.put("data_scope", claims.dataScope().name());
             body.put("entry", claims.entry());
-            body.put("readonly", claims.readonly());
+            body.put("readonly", claims.readonly() || viewAsState.active(claims.sessionId()));
+            String target = viewAsState.target(claims.sessionId());
+            if (target != null) {
+                body.put("tenant", target);
+            }
             return Result.ok(body, TraceContext.requestId(), TraceContext.traceId());
         }
         if (claims != null) {

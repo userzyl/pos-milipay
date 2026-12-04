@@ -25,8 +25,13 @@ public class MyBatisIdentityRepository implements IdentityRepository {
     }
 
     @Override
-    public List<UserRecord> findUsers(String loginName) {
-        return mapper.findUsers(loginName).stream()
+    public Optional<String> findTenantIdByCode(String tenantCode) {
+        return Optional.ofNullable(mapper.findTenantIdByCode(tenantCode));
+    }
+
+    @Override
+    public List<UserRecord> findUsers(String tenantId, String loginName) {
+        return mapper.findUsers(tenantId, loginName).stream()
                 .map(row -> new UserRecord(
                         str(row, "userNo"), str(row, "tenantId"), str(row, "ownerType"),
                         str(row, "loginName"), str(row, "passwordHash"), str(row, "status"),
@@ -69,6 +74,69 @@ public class MyBatisIdentityRepository implements IdentityRepository {
     }
 
     @Override
+    public Optional<UserRecord> findUserByMobileHash(String tenantId, String mobileHash) {
+        List<Map<String, Object>> rows = mapper.findUsersByMobileHash(tenantId, mobileHash).stream()
+                .filter(row -> tenantId == null || tenantId.equals(str(row, "tenantId")))
+                .toList();
+        if (rows.size() != 1) {
+            return Optional.empty();
+        }
+        Map<String, Object> row = rows.get(0);
+        return Optional.of(new UserRecord(str(row, "userNo"), str(row, "tenantId"),
+                str(row, "ownerType"), str(row, "loginName"), str(row, "passwordHash"),
+                str(row, "status"), integer(row, "tokenVersion")));
+    }
+
+    @Override
+    public Optional<SmsRecord> findLatestSms(String tenantId, String mobileHash, String scene) {
+        Map<String, Object> row = mapper.findLatestSmsRow(tenantId, mobileHash, scene);
+        if (row == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new SmsRecord(
+                ((Number) row.get("id")).longValue(), str(row, "codeHash"),
+                integer(row, "failCount"), instant(row.get("expireAt")),
+                instant(row.get("usedAt")), instant(row.get("createdAt"))));
+    }
+
+    @Override
+    public int countSmsToday(String tenantId, String mobileHash, String scene) {
+        return mapper.countSmsToday(tenantId, mobileHash, scene);
+    }
+
+    @Override
+    public void insertSms(String tenantId, String mobileHash, String mobileMask, String scene,
+                          String codeHash, int sendCount, java.time.Instant expireAt, String requestIp) {
+        mapper.insertSms(tenantId, mobileHash, mobileMask, scene, codeHash, sendCount,
+                Timestamp.from(expireAt), requestIp);
+    }
+
+    @Override
+    public void incrementSmsFail(long id) {
+        mapper.incrementSmsFail(id);
+    }
+
+    @Override
+    public void markSmsUsed(long id) {
+        mapper.markSmsUsed(id);
+    }
+
+    @Override
+    public Optional<String> findPasswordHash(String userNo) {
+        return Optional.ofNullable(mapper.findPasswordHash(userNo));
+    }
+
+    @Override
+    public void changePassword(String userNo, String passwordHash) {
+        mapper.changePassword(userNo, passwordHash);
+    }
+
+    @Override
+    public void revokeUserSessions(String userNo) {
+        mapper.revokeUserSessions(userNo);
+    }
+
+    @Override
     public void openSession(SessionCommand command) {
         mapper.insertSession(command.sessionId(), command.tenantId(), command.userNo(),
                 command.entry(), command.tokenHash(),
@@ -106,5 +174,12 @@ public class MyBatisIdentityRepository implements IdentityRepository {
     private int integer(Map<String, Object> row, String key) {
         Object value = row.get(key);
         return value instanceof Number number ? number.intValue() : 0;
+    }
+
+    private java.time.Instant instant(Object value) {
+        if (value == null) return null;
+        if (value instanceof java.sql.Timestamp ts) return ts.toInstant();
+        if (value instanceof java.time.LocalDateTime ldt) return ldt.atZone(java.time.ZoneId.systemDefault()).toInstant();
+        return null;
     }
 }

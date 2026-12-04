@@ -31,7 +31,7 @@ class IdentityAuthServiceTest {
 
     @Test
     void valid_credentials_return_roles_and_permissions() {
-        AuthUser user = service.authenticate("admin", "ChangeMe123!", Entry.MGMT);
+        AuthUser user = service.authenticate("PLATFORM", "admin", "ChangeMe123!", Entry.MGMT);
         assertThat(user.userNo()).isEqualTo("U0001");
         assertThat(user.roles()).containsExactly("ADMIN");
         assertThat(user.permissions()).contains("trade.order.read");
@@ -41,24 +41,40 @@ class IdentityAuthServiceTest {
 
     @Test
     void wrong_password_is_rejected_without_enumeration() {
-        assertThatThrownBy(() -> service.authenticate("admin", "bad", Entry.MGMT))
+        assertThatThrownBy(() -> service.authenticate("PLATFORM", "admin", "bad", Entry.MGMT))
                 .isInstanceOf(IdentityAuthException.class)
                 .extracting(e -> ((IdentityAuthException) e).failure())
                 .isEqualTo(AuthFailure.BAD_CREDENTIALS);
-        assertThatThrownBy(() -> service.authenticate("nobody", "x", Entry.MGMT))
+        assertThatThrownBy(() -> service.authenticate("PLATFORM", "nobody", "x", Entry.MGMT))
                 .isInstanceOf(IdentityAuthException.class);
+    }
+
+    @Test
+    void unknown_tenant_code_is_rejected_without_fallback() {
+        assertThatThrownBy(() -> service.authenticate("NOPE", "admin", "ChangeMe123!", Entry.MGMT))
+                .isInstanceOf(IdentityAuthException.class)
+                .extracting(e -> ((IdentityAuthException) e).failure())
+                .isEqualTo(AuthFailure.BAD_CREDENTIALS);
+    }
+
+    @Test
+    void same_login_name_is_isolated_by_tenant_code() {
+        assertThat(service.authenticate("PLATFORM", "admin", "ChangeMe123!", Entry.MGMT).tenantId())
+                .isEqualTo("0");
+        assertThat(service.authenticate("DEMO", "admin", "ChangeMe123!", Entry.MGMT).tenantId())
+                .isEqualTo("T0002");
     }
 
     @Test
     void disabled_user_and_suspended_tenant_are_rejected() {
         repository.userStatus = "DISABLED";
-        assertThatThrownBy(() -> service.authenticate("admin", "ChangeMe123!", Entry.MGMT))
+        assertThatThrownBy(() -> service.authenticate("PLATFORM", "admin", "ChangeMe123!", Entry.MGMT))
                 .extracting(e -> ((IdentityAuthException) e).failure())
                 .isEqualTo(AuthFailure.DISABLED);
 
         repository.userStatus = "ACTIVE";
         repository.leaseStatus = "SUSPENDED";
-        assertThatThrownBy(() -> service.authenticate("admin", "ChangeMe123!", Entry.MGMT))
+        assertThatThrownBy(() -> service.authenticate("PLATFORM", "admin", "ChangeMe123!", Entry.MGMT))
                 .extracting(e -> ((IdentityAuthException) e).failure())
                 .isEqualTo(AuthFailure.TENANT_SUSPENDED);
     }
@@ -76,22 +92,44 @@ class IdentityAuthServiceTest {
     }
 
     @Test
+    void change_password_revokes_sessions_and_rejects_old_password() {
+        Instant now = Instant.now();
+        service.openSession(new SessionCommand("s1", "0", "U0001", "MGMT",
+                "hash1", now, now.plusSeconds(60), 1));
+        service.changePassword("U0001", "ChangeMe123!", "NewPass123!");
+        assertThat(repository.passwordHash).startsWith("{bcrypt}");
+        assertThat(service.sessionActive("s1")).isFalse();
+        assertThatThrownBy(() -> service.changePassword("U0001", "WrongOld", "NewPass456!"))
+                .isInstanceOf(IdentityAuthException.class);
+    }
+
+    @Test
     void me_and_token_version_read_from_repository() {
         assertThat(service.me("U0001").loginName()).isEqualTo("admin");
         assertThat(service.tokenVersion("U0001")).isEqualTo(1);
         assertThat(service.tenantActive("0")).isTrue();
     }
 
-    private static final class FakeRepository implements IdentityRepository {
+    static final class FakeRepository implements IdentityRepository {
         final List<String> logins = new ArrayList<>();
         final java.util.Map<String, Session> sessions = new java.util.HashMap<>();
         String userStatus = "ACTIVE";
         String leaseStatus = "ACTIVE";
 
         @Override
-        public List<UserRecord> findUsers(String loginName) {
+        public java.util.Optional<String> findTenantIdByCode(String tenantCode) {
+            return switch (tenantCode) {
+                case "PLATFORM" -> java.util.Optional.of("0");
+                case "DEMO" -> java.util.Optional.of("T0002");
+                default -> java.util.Optional.empty();
+            };
+        }
+
+        @Override
+        public List<UserRecord> findUsers(String tenantId, String loginName) {
             if (!"admin".equals(loginName)) return List.of();
-            return List.of(new UserRecord("U0001", "0", "PLATFORM", "admin",
+            String tenant = tenantId == null ? "0" : tenantId;
+            return List.of(new UserRecord("U0001", tenant, "PLATFORM", "admin",
                     "{noop}ChangeMe123!", userStatus, 1));
         }
 
@@ -118,6 +156,72 @@ class IdentityAuthServiceTest {
         @Override
         public Optional<Integer> findTokenVersion(String userNo) {
             return Optional.of(1);
+        }
+
+        String passwordHash = "{noop}ChangeMe123!";
+
+        final java.util.List<SmsRecord> sms = new java.util.ArrayList<>();
+        String mobileHash = SmsAuthService.sha256("13800000000");
+
+        @Override
+        public java.util.Optional<UserRecord> findUserByMobileHash(String tenantId, String mobileHash) {
+            if (!this.mobileHash.equals(mobileHash)) return java.util.Optional.empty();
+            return java.util.Optional.of(new UserRecord("U0001", tenantId, "MCH", "admin",
+                    passwordHash, userStatus, 1));
+        }
+
+        @Override
+        public java.util.Optional<SmsRecord> findLatestSms(String tenantId, String mobileHash, String scene) {
+            return sms.isEmpty() ? java.util.Optional.empty()
+                    : java.util.Optional.of(sms.get(sms.size() - 1));
+        }
+
+        @Override
+        public int countSmsToday(String tenantId, String mobileHash, String scene) {
+            return sms.size();
+        }
+
+        @Override
+        public void insertSms(String tenantId, String mobileHash, String mobileMask, String scene,
+                              String codeHash, int sendCount, Instant expireAt, String requestIp) {
+            sms.add(new SmsRecord(sms.size() + 1L, codeHash, 0, expireAt, null, Instant.now()));
+        }
+
+        @Override
+        public void incrementSmsFail(long id) {
+            for (int i = 0; i < sms.size(); i++) {
+                SmsRecord r = sms.get(i);
+                if (r.id() == id) {
+                    sms.set(i, new SmsRecord(r.id(), r.codeHash(), r.failCount() + 1,
+                            r.expireAt(), r.usedAt(), r.createdAt()));
+                }
+            }
+        }
+
+        @Override
+        public void markSmsUsed(long id) {
+            for (int i = 0; i < sms.size(); i++) {
+                SmsRecord r = sms.get(i);
+                if (r.id() == id) {
+                    sms.set(i, new SmsRecord(r.id(), r.codeHash(), r.failCount(),
+                            r.expireAt(), Instant.now(), r.createdAt()));
+                }
+            }
+        }
+
+        @Override
+        public java.util.Optional<String> findPasswordHash(String userNo) {
+            return java.util.Optional.of(passwordHash);
+        }
+
+        @Override
+        public void changePassword(String userNo, String passwordHash) {
+            this.passwordHash = passwordHash;
+        }
+
+        @Override
+        public void revokeUserSessions(String userNo) {
+            sessions.values().forEach(s -> s.revoked = true);
         }
 
         @Override

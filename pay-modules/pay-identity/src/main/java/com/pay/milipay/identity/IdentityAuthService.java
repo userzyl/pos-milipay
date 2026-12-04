@@ -29,12 +29,17 @@ public class IdentityAuthService implements IdentityApi {
     }
 
     /**
-     * 密码认证。账号不存在/密码错统一返回 BAD_CREDENTIALS；停用与租户停用分别拒绝。
-     * 只有唯一匹配账号才允许登录：同名跨租户需先确认租户解析方式（Q-19）。
+     * 密码认证。先用 tenant_code 解析租户，再在租户内查账号；无效 tenant_code 与账号不存在/
+     * 密码错统一返回 BAD_CREDENTIALS，避免租户与账号枚举。同名账号可存在于不同租户，靠 tenant_code 区分。
      */
     @Override
-    public AuthUser authenticate(String loginName, String rawPassword, Entry entry) {
-        List<IdentityRepository.UserRecord> users = repository.findUsers(loginName);
+    public AuthUser authenticate(String tenantCode, String loginName, String rawPassword, Entry entry) {
+        String tenantId = repository.findTenantIdByCode(tenantCode).orElse(null);
+        if (tenantId == null) {
+            recordLogin(null, null, entry, false, "NO_TENANT");
+            throw new IdentityAuthException(AuthFailure.BAD_CREDENTIALS);
+        }
+        List<IdentityRepository.UserRecord> users = repository.findUsers(tenantId, loginName);
         if (users.size() != 1) {
             recordLogin(null, null, entry, false, "NO_USER");
             throw new IdentityAuthException(AuthFailure.BAD_CREDENTIALS);
@@ -113,6 +118,31 @@ public class IdentityAuthService implements IdentityApi {
     public void recordLogin(String userNo, String tenantId, String entry, String loginType,
                             boolean success, String failReason, String ip, String userAgent) {
         repository.recordLogin(userNo, tenantId, entry, loginType, success, failReason, ip, userAgent);
+    }
+
+    /**
+     * 改密后 token_version +1 且撤销全部会话：旧令牌在下一次请求即被拒绝，不能只改密码。
+     * 新密码用 DelegatingPasswordEncoder 写入 bcrypt，禁止明文/可逆存储。
+     */
+    @Override
+    public void changePassword(String userNo, String oldPassword, String newPassword) {
+        String current = repository.findPasswordHash(userNo)
+                .orElseThrow(() -> new IdentityAuthException(AuthFailure.NOT_FOUND));
+        if (oldPassword == null || !passwordEncoder.matches(oldPassword, current)) {
+            throw new IdentityAuthException(AuthFailure.BAD_CREDENTIALS);
+        }
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new IllegalArgumentException("new password must be at least 8 characters");
+        }
+        repository.changePassword(userNo, passwordEncoder.encode(newPassword));
+        repository.revokeUserSessions(userNo);
+    }
+
+    @Override
+    public boolean verifyPassword(String userNo, String rawPassword) {
+        return repository.findPasswordHash(userNo)
+                .map(hash -> rawPassword != null && passwordEncoder.matches(rawPassword, hash))
+                .orElse(false);
     }
 
     private void recordLogin(String userNo, String tenantId, Entry entry,

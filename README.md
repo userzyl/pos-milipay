@@ -67,4 +67,4 @@ deploy/                    docker/systemd/baota/1panel/nginx/config
 
 ## 当前阶段
 
-**P1/G1 已闭合**：CI run `47303679776` 全绿；132 表 DDL/Flyway 已评审并落 staging；P2-01 已启动（契约冻结）。正式库仍需另行签字。Docker 引擎受本机 WSL/管理员权限阻断，Compose 尚未实跑。逐项状态见 `docs/开发进度核对.md`。
+**P1/G1 已闭合**：CI run `47303679776` 全绿；132 表 DDL/Flyway 已评审并落 staging；P2-01 密码登录/会话/SMS mock/改密/view-as 已实现，P2-02 开工前核对中。Docker/Compose 六服务已 healthy，Redis 为 `redis:7`。正式库仍需另行签字。逐项状态见 `docs/开发进度核对.md`。

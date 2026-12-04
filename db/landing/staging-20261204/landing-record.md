@@ -8,7 +8,7 @@
 
 | schema | 迁移数 | validate | 业务表 | history 表 | 版本 |
 |---|---:|---|---:|---:|---|
-| platform | 5 | exit 0 | 97 | 1 | v20261204100600 |
+| platform | 8 | exit 0 | 97 | 1 | v20261204101100 |
 | tenant | 4 | exit 0 | 42 | 1 | v20261204100600 |
 | summary | 1 | exit 0 | 5 | 1 | v20261204100700 |
 | archive | 1（占位） | exit 0 | 0 | 1 | v20261204100100 |

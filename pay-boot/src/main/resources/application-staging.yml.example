@@ -9,6 +9,7 @@ spring:
 pay:
   identity:
     enabled: true
+    sms-provider: mock   # mock|sandbox|prod；当前仅 mock 链路
   security:
     token-secret: ${PAY_TOKEN_SECRET}
   db:

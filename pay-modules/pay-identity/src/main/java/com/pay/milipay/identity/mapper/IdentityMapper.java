@@ -18,10 +18,96 @@ public interface IdentityMapper {
     @Select("""
             SELECT user_no AS userNo, tenant_id AS tenantId, owner_type AS ownerType,
                    login_name AS loginName, password_hash AS passwordHash,
-                   status AS status, token_version AS tokenVersion
-            FROM sys_user WHERE login_name = #{loginName} LIMIT 2
+                   status AS status, token_version AS tokenVersion,
+                   pwd_must_change AS pwdMustChange
+            FROM sys_user
+            WHERE tenant_id = #{tenantId} AND login_name = #{loginName}
+            LIMIT 2
             """)
-    List<Map<String, Object>> findUsers(@Param("loginName") String loginName);
+    List<Map<String, Object>> findUsers(@Param("tenantId") String tenantId,
+                                        @Param("loginName") String loginName);
+
+    @Select("SELECT tenant_id FROM tenant_lease WHERE tenant_code = #{tenantCode} LIMIT 1")
+    String findTenantIdByCode(@Param("tenantCode") String tenantCode);
+
+    @Select("""
+            SELECT user_no AS userNo, tenant_id AS tenantId, owner_type AS ownerType,
+                   login_name AS loginName, password_hash AS passwordHash,
+                   status AS status, token_version AS tokenVersion,
+                   pwd_must_change AS pwdMustChange
+            FROM sys_user
+            WHERE tenant_id = #{tenantId} AND mobile_hash = #{mobileHash} AND status = 'ACTIVE'
+            LIMIT 2
+            """)
+    List<Map<String, Object>> findUsersByMobileHash(@Param("tenantId") String tenantId, @Param("mobileHash") String mobileHash);
+
+    @Select("SELECT password_hash FROM sys_user WHERE user_no = #{userNo} LIMIT 1")
+    String findPasswordHash(@Param("userNo") String userNo);
+
+    @Update("""
+            UPDATE sys_user
+            SET password_hash = #{passwordHash}, pwd_must_change = 0,
+                password_changed_at = NOW(3), token_version = token_version + 1
+            WHERE user_no = #{userNo}
+            """)
+    int changePassword(@Param("userNo") String userNo, @Param("passwordHash") String passwordHash);
+
+    @Update("""
+            UPDATE user_session SET revoked_at = NOW(3), revoke_reason = 'PWD_CHANGED'
+            WHERE user_id = #{userNo} AND revoked_at IS NULL
+            """)
+    int revokeUserSessions(@Param("userNo") String userNo);
+
+    @Select("""
+            SELECT mobile_hash AS mobileHash, code_hash AS codeHash,
+                   send_count_today AS sendCountToday, fail_count AS failCount,
+                   expire_at AS expireAt, used_at AS usedAt, created_at AS createdAt
+            FROM sms_code
+            WHERE tenant_id = #{tenantId} AND mobile_hash = #{mobileHash} AND scene = #{scene}
+            ORDER BY id DESC LIMIT 1
+            """)
+    Map<String, Object> findLatestSms(@Param("tenantId") String tenantId,
+                                      @Param("mobileHash") String mobileHash,
+                                      @Param("scene") String scene);
+
+    @Select("""
+            SELECT id AS id, code_hash AS codeHash, fail_count AS failCount,
+                   expire_at AS expireAt, used_at AS usedAt, created_at AS createdAt
+            FROM sms_code
+            WHERE tenant_id = #{tenantId} AND mobile_hash = #{mobileHash} AND scene = #{scene}
+            ORDER BY id DESC LIMIT 1
+            """)
+    Map<String, Object> findLatestSmsRow(@Param("tenantId") String tenantId,
+                                         @Param("mobileHash") String mobileHash,
+                                         @Param("scene") String scene);
+
+    @Select("""
+            SELECT COUNT(*) FROM sms_code
+            WHERE tenant_id = #{tenantId} AND mobile_hash = #{mobileHash}
+              AND scene = #{scene} AND created_at >= CURDATE()
+            """)
+    int countSmsToday(@Param("tenantId") String tenantId,
+                      @Param("mobileHash") String mobileHash,
+                      @Param("scene") String scene);
+
+    @Insert("""
+            INSERT INTO sms_code
+              (tenant_id, mobile_hash, mobile_mask, scene, code_hash, send_count_today,
+               fail_count, expire_at, request_ip, created_by)
+            VALUES
+              (#{tenantId}, #{mobileHash}, #{mobileMask}, #{scene}, #{codeHash}, #{sendCount},
+               0, #{expireAt}, #{requestIp}, 'sms')
+            """)
+    int insertSms(@Param("tenantId") String tenantId, @Param("mobileHash") String mobileHash,
+                  @Param("mobileMask") String mobileMask, @Param("scene") String scene,
+                  @Param("codeHash") String codeHash, @Param("sendCount") int sendCount,
+                  @Param("expireAt") Timestamp expireAt, @Param("requestIp") String requestIp);
+
+    @Update("UPDATE sms_code SET fail_count = fail_count + 1 WHERE id = #{id}")
+    int incrementSmsFail(@Param("id") long id);
+
+    @Update("UPDATE sms_code SET used_at = NOW(3) WHERE id = #{id} AND used_at IS NULL")
+    int markSmsUsed(@Param("id") long id);
 
     @Select("""
             SELECT status AS status, suspend_level AS suspendLevel

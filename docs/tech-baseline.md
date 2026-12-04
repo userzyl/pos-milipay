@@ -17,7 +17,7 @@
 | MySQL Connector | 随 Boot | 8.3.0 | 同上 | 运行库 |
 | Flyway | 随 Boot | 10.10.0（core + mysql） | 同上 | 当前**未启用**，见 P1-08 |
 | MySQL Server（本地） | 8.0 | 8.4.9（3307） | `mysql -h127.0.0.1 -P3307 -uroot -e "select version()"` | 见 §4 偏差 D-02 |
-| Redis（本地） | 7.x | **7.2.5**（Memurai 4.1.2，API 兼容） | `memurai-cli INFO server` | 见 §4 偏差 D-03/D-09 |
+| Redis（本地） | 7.x | **7.4.12**（`redis:7-alpine` 容器） | `docker exec milipay-redis redis-cli INFO server` | Compose 六服务已 healthy |
 | springdoc | 2.5.0 | 2.5.0 | 同上 | OpenAPI 由注解生成 |
 | ArchUnit | 1.3.0 | 1.3.0 | 同上 | 架构门禁 |
 | JUnit / AssertJ | 随 Boot | 5.10.x / 3.25.x | 同上 | 单测 |
@@ -45,9 +45,9 @@
 ## 3. 已验证命令与结果（2026-12-04）
 
 ```bash
-# 构建 + 单测 + 打包（99 个测试）
+# 构建 + 单测 + 打包（108 个测试）
 mvn -B -T 1C clean package
-# 结果：BUILD SUCCESS；Tests run: 99, Failures: 0, Errors: 0
+# 结果：BUILD SUCCESS；Tests run: 108, Failures: 0, Errors: 0
 
 # Flyway（G1 固定命令；需先 mvn install 一次）
 mvn -pl pay-boot flyway:validate
@@ -82,10 +82,10 @@ powershell -NoProfile -File scripts/verify-doc-baseline.ps1 -Quiet
 |---|---|---|---|
 | D-01 | 清单 §1.4 写 `pay-shared/pay-contracts` 单模块；02/10 §2.1 写 11 个 `pay-*-api` 子模块 | **单模块 + 11 个包** | 与清单 §1.4、项目规则 §2 一致；减少 10 个空 POM。P2-14 契约收口时如 CI 需要按域独立版本，再拆 |
 | D-02 | MySQL 基线 8.0，本机 8.4.9 | 本机 8.4.9 | Flyway 10 支持 8.4；生产仍按 8.0/8.4 统一小版本，上线前对齐 |
-| D-03 | Redis 基线 7.x，原 5.0.14.1 | **已升级为 Memurai 4.1.2（API 7.2.5）** | Developer 版仅限开发、10 天自动停机；生产用授权 Redis 7 / Compose |
+| D-03 | Redis 基线 7.x，原 5.0.14.1 | **已切换到 `redis:7` 容器（7.4.12）** | Memurai 已停止；生产仍按授权 Redis 7 |
 | D-04 | Node 基线 22.13.0，原 24.22.2 | **已升级并置 PATH 首位** | 保留 24 供回滚；`node -v` = 22.13.0 |
-| D-09 | Redis 用 Memurai 而非官方 Windows 版 | 官方 Redis 不支持 Windows 服务 | 本机验证通过；生产不得用 Developer 版 |
-| D-10 | 无 Docker，Compose 未实跑 | 本机无 Docker CLI/daemon | DDL 验证改用本机 MySQL 8.4.9；见 Q-13 |
+| D-09 | Redis 曾用 Memurai 过渡 | 官方 Redis 不支持 Windows 服务 | 已切 `redis:7` 容器；Memurai 停止 |
+| D-10 | Docker/Compose | 已修复并六服务 healthy | 见 `docker-compose-switch.md` |
 | D-05 | 渠道六态：清单 P1-06 写作 `SUCCESS/PROCESSING/FAIL/CLOSED/UNKNOWN/REFUNDED`；02/13 §4、02/15 §5 写作 成功/失败/处理中/未知/接口错误/系统错误 | **采用 02/13/15**：`SUCCESS/FAILED/PROCESSING/UNKNOWN/INTERFACE_ERROR/SYSTEM_ERROR` | 上游优先；`CLOSED/REFUNDED` 是支付单业务态，不是渠道响应归类。见待确认 Q-03 |
 | D-06 | 适配器依赖方向：02/10 写"适配器只依赖 SPI 与 common" | 当前 `pay-adapters` 依赖 `pay-kernel`（复用六态） | 六态在 P1-06 被要求收进 kernel；为避免两套枚举，暂由 adapters → kernel。P2 契约评审时决定是否把六态下沉到 SPI |
 | D-07 | 未登录错误码：02/13 无"未登录"专用码 | 暂用 `70300004`（令牌缺失声明） | 见待确认 Q-04；不新增未登记码 |
