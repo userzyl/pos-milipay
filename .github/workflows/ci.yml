@@ -29,7 +29,12 @@ jobs:
 
       - name: Verify doc baseline
         shell: pwsh
-        run: ./scripts/verify-doc-baseline.ps1 -Quiet
+        run: |
+          $out = & ./scripts/verify-doc-baseline.ps1 2>&1
+          $code = $LASTEXITCODE
+          $out | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          $out | Write-Output
+          exit $code
 
       - uses: actions/setup-java@v4
         with:
