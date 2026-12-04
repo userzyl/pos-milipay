@@ -60,6 +60,9 @@ jobs:
       - name: Build and test
         run: mvn -B -T 1C clean verify
 
+      - name: OpenAPI snapshot field gate
+        run: node scripts/check-openapi-fields.mjs
+
       - name: Rename artifact with commit SHA
         run: cp pay-boot/target/pay-boot.jar "pay-boot-0.1.0-${GITHUB_SHA}.jar"
 

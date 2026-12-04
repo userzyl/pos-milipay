@@ -39,3 +39,9 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 - `/v1/admin/settle/invoices`（GET）、`/invoice`（POST，type=BLUE/RED）。
 - 3 个单测；OpenAPI 更新为 **106 paths / 115 operations**。
 - 本地全模块启动配置已固定到 git 忽略的 `config/local/application-local.yml`，后续快照重生成无需再拼配置。
+
+## 6. 分账（补充）
+
+- `SplitService`：合计不超过支付金额、接收方必须 AUTHORIZED/ACTIVE、单接收方不超过 effective_cap_bp 上限；每接收方一条 split_order。
+- 3 个单测；渠道分账与回退、分润账单/发放未做。
+- CI 增加快照字段门禁步骤 `node scripts/check-openapi-fields.mjs`。
