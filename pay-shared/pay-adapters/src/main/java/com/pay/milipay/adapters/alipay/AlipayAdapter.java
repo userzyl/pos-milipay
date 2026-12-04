@@ -123,6 +123,33 @@ public class AlipayAdapter implements ChannelAdapter {
         }
     }
 
+    @Override
+    public String probe() {
+        if (config.mode() == Mode.SIMULATION) {
+            return "SIMULATION";
+        }
+        requireReady();
+        try {
+            Map<String, String> params = commonParams("alipay.trade.query",
+                    objectMapper.writeValueAsString(Map.of("out_trade_no", "PAY_PROBE_NOT_EXIST")));
+            String form = params.entrySet().stream()
+                    .map(e -> urlEncode(e.getKey()) + "=" + urlEncode(e.getValue()))
+                    .reduce((a, b) -> a + "&" + b).orElse("");
+            HttpRequest request = HttpRequest.newBuilder(URI.create(config.gateway()))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/x-www-form-urlencoded;charset=utf-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
+            HttpResponse<String> response = httpClient.send(request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            JsonNode node = objectMapper.readTree(response.body());
+            JsonNode root = node.elements().hasNext() ? node.elements().next() : node;
+            return "HTTP " + response.statusCode() + " " + root.path("code").asText("")
+                    + " " + root.path("sub_code").asText("");
+        } catch (Exception e) {
+            return "ERROR " + e.getClass().getSimpleName();
+        }
+    }
+
     private ChannelState post(Map<String, String> params) {
         try {
             String form = params.entrySet().stream()

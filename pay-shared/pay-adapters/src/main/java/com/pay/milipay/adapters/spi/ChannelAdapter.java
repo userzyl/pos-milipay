@@ -18,6 +18,11 @@ public interface ChannelAdapter {
         return true;
     }
 
+    /** 只读连通性探测（不产生资金动作）。返回可对外展示的状态摘要，不含密钥。 */
+    default String probe() {
+        return "NOT_SUPPORTED";
+    }
+
     Set<String> capabilities();
 
     ChannelState pay(PayCommand command);

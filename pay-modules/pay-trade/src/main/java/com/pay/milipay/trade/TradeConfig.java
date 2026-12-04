@@ -28,7 +28,7 @@ public class TradeConfig {
             @Value("${pay.channel.wxpay.api-v3-key:}") String apiV3Key,
             @Value("${pay.channel.wxpay.base-url:https://api.mch.weixin.qq.com}") String baseUrl) {
         return new WxPayAdapter(new WxPayAdapter.Config(parseWx(mode), emptyToNull(appId),
-                emptyToNull(mchId), emptyToNull(serialNo), emptyToNull(privateKeyPem),
+                emptyToNull(mchId), emptyToNull(serialNo), readPem(privateKeyPem),
                 emptyToNull(apiV3Key), baseUrl));
     }
 
@@ -40,7 +40,7 @@ public class TradeConfig {
             @Value("${pay.channel.alipay.public-key-pem:}") String publicKeyPem,
             @Value("${pay.channel.alipay.gateway:https://openapi.alipay.com/gateway.do}") String gateway) {
         return new AlipayAdapter(new AlipayAdapter.Config(parseAli(mode), emptyToNull(appId),
-                emptyToNull(privateKeyPem), emptyToNull(publicKeyPem), gateway));
+                readPem(privateKeyPem), readPem(publicKeyPem), gateway));
     }
 
     private static WxPayAdapter.Mode parseWx(String mode) {
@@ -61,5 +61,21 @@ public class TradeConfig {
 
     private static String emptyToNull(String value) {
         return value == null || value.isBlank() ? null : value;
+    }
+
+    /** 支持直接 PEM 或 file: 路径；路径只在本机解析，不进入日志。 */
+    private static String readPem(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            String path = value.startsWith("file:") ? value.substring("file:".length()) : value;
+            if (path.contains("-----BEGIN")) {
+                return value;
+            }
+            return java.nio.file.Files.readString(java.nio.file.Path.of(path)).trim();
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

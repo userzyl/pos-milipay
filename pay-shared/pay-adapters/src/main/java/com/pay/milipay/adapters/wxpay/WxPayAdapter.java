@@ -133,6 +133,28 @@ public class WxPayAdapter implements ChannelAdapter {
         }
     }
 
+    @Override
+    public String probe() {
+        if (config.mode() == Mode.SIMULATION) {
+            return "SIMULATION";
+        }
+        requireReady();
+        String path = "/v3/pay/transactions/out-trade-no/PAY_PROBE_NOT_EXIST?mchid=" + config.mchId();
+        try {
+            HttpResponse<String> response = httpClient.send(request("GET", path, "", true),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            String code = "";
+            try {
+                code = objectMapper.readTree(response.body()).path("code").asText("");
+            } catch (Exception ignore) {
+                // 非 JSON 响应只报状态码
+            }
+            return "HTTP " + response.statusCode() + " " + code;
+        } catch (Exception e) {
+            return "ERROR " + e.getClass().getSimpleName();
+        }
+    }
+
     private ChannelState postJson(String path, String body, boolean query) {
         try {
             HttpResponse<String> response = httpClient.send(request("POST", path, body, false),

@@ -48,3 +48,24 @@
 | 退款/争议 | 属 P2-08 | 下一任务 |
 | 异常池/24h 终态 | 需定时任务与查单收敛 | P2-07 后续增量/P2-11 |
 | 微信回调解密 | 需 APIv3 密钥 | 回调实现时接入 |
+
+## 5. 渠道材料盘点与真实联调（2026-12-04）
+
+材料已从 `开发文档-分层版` 移到仓库内 **git 忽略**目录 `config/local/channel/`，并在 `.gitignore` 增加 `config/local/`；未读取/输出任何密钥明文。
+
+| 渠道 | 有 | 缺 |
+|---|---|---|
+| 微信 | APIv3 商户私钥 PEM、商户公钥证书 PEM、证书 p12、APIv3 密钥、v2 密钥、AppID、商户号（尾号 9860）、微信支付公钥 | 公网 HTTPS 回调域名（本地联调无法收回调） |
+| 支付宝 | 应用私钥（RSA2048）、应用公钥、支付宝公钥、AppID（尾号 8385） | **沙箱 AppID/沙箱密钥**（现有 AppID 在沙箱网关返回 `isv.invalid-app-id`）；生产网关返回 `isv.illegal-client-ip`，需把出口 IP 加入应用白名单 |
+
+真实只读探测（不产生支付，仅查不存在的单）：
+
+| 渠道 | 结果 | 判定 |
+|---|---|---|
+| 微信 APIv3 | `HTTP 404 ORDER_NOT_EXIST` | 签名、商户号、序列号、私钥均被接受，**真实鉴权打通** |
+| 支付宝沙箱网关 | `HTTP 200 40002 isv.invalid-app-id` | 当前 AppID 不是沙箱应用 |
+| 支付宝生产网关 | `HTTP 200 40006 isv.illegal-client-ip` | 应用与签名被识别，出口 IP 未在白名单，**需用户加白** |
+
+复现命令（凭据只经环境变量传入，不落日志）：`PAY_CHANNEL_PROBE=1 ... mvn -pl pay-shared/pay-adapters test -Dtest=ChannelLiveProbeTest`。
+
+本地配置 `application-local.yml` 已引用上述文件路径（ignored），适配器 `mode=prod`；未执行任何真实支付。
