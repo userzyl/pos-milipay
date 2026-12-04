@@ -1,6 +1,5 @@
 package com.pay.milipay.channel;
 
-import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,6 +9,5 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 @ConditionalOnProperty(prefix = "pay.channel", name = "enabled", havingValue = "true")
-@MapperScan("com.pay.milipay.channel.mapper")
 public class ChannelConfig {
 }

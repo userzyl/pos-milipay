@@ -65,6 +65,7 @@ public class AuthGuardFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
         boolean guarded = path.startsWith("/v1/account/") || path.startsWith("/v1/admin/")
+                || path.startsWith("/v1/mch/") || path.startsWith("/v1/partner/")
                 || path.equals("/v1/auth/logout") || path.equals("/v1/auth/refresh")
                 || path.equals("/v1/auth/password");
         if (!guarded) {
