@@ -1,0 +1,1730 @@
+[
+  {
+    "tId": "T-01",
+    "table": "outbox_message",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 18,
+    "uniqueKeys": 2,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-02",
+    "table": "idempotency_record",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-03",
+    "table": "dict_type",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 1,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-04",
+    "table": "dict_item",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 1,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-05",
+    "table": "sys_config",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-06",
+    "table": "config_version",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 16,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-07",
+    "table": "user_session",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 1,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-08",
+    "table": "user_device",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 1,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-09",
+    "table": "identity_code",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-10",
+    "table": "data_scope_rule",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-11",
+    "table": "tenant_schema_version",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-12",
+    "table": "sys_user",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 1,
+    "columns": 20,
+    "uniqueKeys": 2,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-13",
+    "table": "role",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 1,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-14",
+    "table": "permission_code",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 1,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-15",
+    "table": "role_permission",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 1,
+    "columns": 12,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-16",
+    "table": "user_role",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 1,
+    "columns": 12,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-17",
+    "table": "tenant_lease",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-18",
+    "table": "sms_code",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 1,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-19",
+    "table": "login_log",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 16,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-20",
+    "table": "view_as_log",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 14,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-21",
+    "table": "act_as_log",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 15,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-21A",
+    "table": "act_as_request",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 1,
+    "columns": 23,
+    "uniqueKeys": 0,
+    "indexes": 4,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-22",
+    "table": "channel",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 2,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-23",
+    "table": "channel_capability",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 2,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-24",
+    "table": "channel_status_map",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 2,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-25",
+    "table": "category",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 2,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-26",
+    "table": "source",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "E",
+    "batch": 2,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-27",
+    "table": "source_capacity",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "E",
+    "batch": 2,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-28",
+    "table": "source_scene",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "E",
+    "batch": 2,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-29",
+    "table": "source_appid",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "E",
+    "batch": 2,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-30",
+    "table": "source_param",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "E",
+    "batch": 2,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-31",
+    "table": "source_health",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "E",
+    "batch": 2,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-32",
+    "table": "cost_version",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "E",
+    "batch": 2,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-33",
+    "table": "channel_maintain_window",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 2,
+    "columns": 13,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-34",
+    "table": "route_rule",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 2,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-35",
+    "table": "route_weight",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 2,
+    "columns": 11,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-36",
+    "table": "route_decision_log",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 17,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-37",
+    "table": "degrade_switch",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 2,
+    "columns": 17,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-38",
+    "table": "pay_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 33,
+    "uniqueKeys": 3,
+    "indexes": 3,
+    "partitionBy": "created_at"
+  },
+  {
+    "tId": "T-39",
+    "table": "pay_order_trace",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 16,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-40",
+    "table": "order_attribution_snapshot",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-41",
+    "table": "callback_record",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 19,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-42",
+    "table": "refund_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 22,
+    "uniqueKeys": 2,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-43",
+    "table": "refund_order_trace",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 15,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-44",
+    "table": "abnormal_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 18,
+    "uniqueKeys": 2,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-45",
+    "table": "dispute_case",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 21,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-46",
+    "table": "chargeback_case",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 20,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-47",
+    "table": "account",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 16,
+    "uniqueKeys": 2,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-48",
+    "table": "account_balance",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 17,
+    "uniqueKeys": 2,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-49",
+    "table": "account_flow",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 26,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": "created_at"
+  },
+  {
+    "tId": "T-50",
+    "table": "voucher",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-51",
+    "table": "entry",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-52",
+    "table": "split_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 20,
+    "uniqueKeys": 2,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-53",
+    "table": "split_receiver",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 18,
+    "uniqueKeys": 2,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-54",
+    "table": "profit_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 20,
+    "uniqueKeys": 1,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-55",
+    "table": "profit_bill",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-56",
+    "table": "settle_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 22,
+    "uniqueKeys": 2,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-57",
+    "table": "payout_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 19,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-58",
+    "table": "guarantee_flow",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-59",
+    "table": "invoice",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 21,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-60",
+    "table": "adjust_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 19,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-61",
+    "table": "recon_batch",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 5,
+    "columns": 24,
+    "uniqueKeys": 2,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-62",
+    "table": "recon_detail",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 22,
+    "uniqueKeys": 1,
+    "indexes": 4,
+    "partitionBy": "settle_date"
+  },
+  {
+    "tId": "T-63",
+    "table": "recon_summary",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 17,
+    "uniqueKeys": 3,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-64",
+    "table": "recon_diff",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 29,
+    "uniqueKeys": 2,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-65",
+    "table": "recon_file",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 5,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-66",
+    "table": "price_tax_check",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 5,
+    "columns": 18,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-67",
+    "table": "sp_profile",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 19,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-68",
+    "table": "sp_contract",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-69",
+    "table": "sp_deposit",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 16,
+    "uniqueKeys": 2,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-70",
+    "table": "settlement_account",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 19,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-71",
+    "table": "agent_relation",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-72",
+    "table": "promoter",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-73",
+    "table": "promoter_relation",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-74",
+    "table": "profit_rule",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-75",
+    "table": "mch_profile",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 20,
+    "uniqueKeys": 1,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-76",
+    "table": "material_version",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 18,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-77",
+    "table": "mch_app",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-78",
+    "table": "app_secret",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-79",
+    "table": "rate_version",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-80",
+    "table": "store",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-81",
+    "table": "terminal",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-82",
+    "table": "qr_code",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-83",
+    "table": "applyment",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 23,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-84",
+    "table": "risk_rule",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 6,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-85",
+    "table": "risk_list",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "F",
+    "batch": 6,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-86",
+    "table": "risk_hit",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 18,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-87",
+    "table": "risk_level",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 16,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-88",
+    "table": "risk_inspection",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 17,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-89",
+    "table": "aml_report",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 16,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-90",
+    "table": "legal_hold",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 19,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-91",
+    "table": "evidence_package",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-92",
+    "table": "judicial_assist",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-93",
+    "table": "webhook_endpoint",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 16,
+    "uniqueKeys": 2,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-94",
+    "table": "webhook_delivery",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 4,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-95",
+    "table": "api_quota",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 6,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-96",
+    "table": "quota_usage",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-97",
+    "table": "api_log",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 17,
+    "uniqueKeys": 0,
+    "indexes": 3,
+    "partitionBy": "requested_at"
+  },
+  {
+    "tId": "T-98",
+    "table": "open_api_version",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 6,
+    "columns": 12,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-99",
+    "table": "saas_plan",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 6,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-100",
+    "table": "saas_subscription",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 2,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-101",
+    "table": "saas_usage",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-102",
+    "table": "saas_bill",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-130",
+    "table": "saas_entitlement",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 22,
+    "uniqueKeys": 2,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-131",
+    "table": "tenant_lifecycle",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 23,
+    "uniqueKeys": 1,
+    "indexes": 3,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-103",
+    "table": "approval_order",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 17,
+    "uniqueKeys": 1,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-104",
+    "table": "approval_node",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-105",
+    "table": "ticket",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 18,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-106",
+    "table": "job_record",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 18,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-107",
+    "table": "job_shard",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-108",
+    "table": "alert_record",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 16,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-109",
+    "table": "config_item",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-110",
+    "table": "release_record",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-111",
+    "table": "export_task",
+    "schemas": [
+      "platform",
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-112",
+    "table": "export_audit",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 13,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-113",
+    "table": "op_log",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 17,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-114",
+    "table": "access_log",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 0,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-115",
+    "table": "destroy_record",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-116",
+    "table": "announcement",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "B",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-117",
+    "table": "rpt_trade_daily",
+    "schemas": [
+      "summary"
+    ],
+    "tableClass": "B",
+    "batch": 7,
+    "columns": 16,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": "stat_date"
+  },
+  {
+    "tId": "T-118",
+    "table": "rpt_profit_daily",
+    "schemas": [
+      "summary"
+    ],
+    "tableClass": "B",
+    "batch": 7,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-119",
+    "table": "rpt_recon_daily",
+    "schemas": [
+      "summary"
+    ],
+    "tableClass": "B",
+    "batch": 7,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-120",
+    "table": "rpt_tenant_daily",
+    "schemas": [
+      "summary"
+    ],
+    "tableClass": "B",
+    "batch": 7,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-121",
+    "table": "rpt_source_health",
+    "schemas": [
+      "summary"
+    ],
+    "tableClass": "B",
+    "batch": 7,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 0,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-122",
+    "table": "direct_profile",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 18,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-123",
+    "table": "cashier_session",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 19,
+    "uniqueKeys": 2,
+    "indexes": 4,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-124",
+    "table": "rate_confirm_doc",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 12,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-125",
+    "table": "merchant_limit",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 14,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-126",
+    "table": "disposition_record",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-127",
+    "table": "purge_progress",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 6,
+    "columns": 14,
+    "uniqueKeys": 0,
+    "indexes": 2,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-128",
+    "table": "mch_change",
+    "schemas": [
+      "tenant"
+    ],
+    "tableClass": "A",
+    "batch": 3,
+    "columns": 15,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-129",
+    "table": "data_classification",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 6,
+    "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  }
+]

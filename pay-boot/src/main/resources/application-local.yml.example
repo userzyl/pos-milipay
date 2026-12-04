@@ -1,0 +1,37 @@
+# 本地示例配置。真实 application-local.yml 不入库；密码通过环境变量注入。
+pay:
+  security:
+    token-secret: ${PAY_TOKEN_SECRET:local-dev-only-change-me}
+  db:
+    enabled: true
+    platform:
+      url: jdbc:mysql://127.0.0.1:3307/platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USERNAME:root}
+      password: ${PAY_DB_PASSWORD:}
+      maximum-pool-size: 10
+    tenant:
+      url: jdbc:mysql://127.0.0.1:3307/tenant?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USERNAME:root}
+      password: ${PAY_DB_PASSWORD:}
+      maximum-pool-size: 10
+    summary:
+      url: jdbc:mysql://127.0.0.1:3307/summary?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USERNAME:root}
+      password: ${PAY_DB_PASSWORD:}
+      maximum-pool-size: 4
+      read-only: true
+    archive:
+      url: jdbc:mysql://127.0.0.1:3307/archive?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USERNAME:root}
+      password: ${PAY_DB_PASSWORD:}
+      maximum-pool-size: 2
+      read-only: true
+    sandbox:
+      url: jdbc:mysql://127.0.0.1:3307/sandbox?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USERNAME:root}
+      password: ${PAY_DB_PASSWORD:}
+      maximum-pool-size: 4
+
+logging:
+  level:
+    com.pay.milipay: DEBUG

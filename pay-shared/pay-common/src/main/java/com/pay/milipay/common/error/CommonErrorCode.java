@@ -1,0 +1,54 @@
+package com.pay.milipay.common.error;
+
+/**
+ * 框架级错误码。业务码只允许来自 02/13 已登记清单；此处仅收录跨模块使用的码。
+ */
+public enum CommonErrorCode implements ErrorCode {
+
+    PARAM_MISSING("10100001", "必填参数缺失", 0, ErrorAction.NONE),
+    AMOUNT_INVALID("10100002", "金额格式非法（非整数分/≤0）", 0, ErrorAction.NONE),
+    AMOUNT_EXCEEDED("10100003", "金额超出平台单笔上限", 0, ErrorAction.NONE),
+    AUTH_DECLARATION_MISSING("70300004", "令牌缺失租户声明", 0, ErrorAction.NONE),
+    AUTH_INVALID("70300005", "令牌已失效（改密/停用/降权）", 0, ErrorAction.NONE),
+    TENANT_SUSPENDED("10200014", "租户停机（L4 停新交易）", 0, ErrorAction.CONTACT_SUPPORT),
+    NO_PERMISSION("70300001", "无该功能权限", 0, ErrorAction.NONE),
+    RESOURCE_NOT_FOUND("70300002", "资源不存在或无权访问（同形返回）", 0, ErrorAction.NONE),
+    READONLY_WRITE_REJECTED("70300009", "只读模式下不允许写操作", 0, ErrorAction.NONE),
+    ILLEGAL_STATE_TRANSITION("10500002", "状态机非法转移", 0, ErrorAction.CONTACT_SUPPORT),
+    NO_ROUTE("10500003", "路由不可用（无可用号源）", 1, ErrorAction.RETRY),
+    DEPENDENCY_UNAVAILABLE("80500001", "应用暂不可用（依赖故障）", 1, ErrorAction.RETRY),
+    RATE_LIMITED("80500002", "限流拒绝", 1, ErrorAction.RETRY),
+    INTERNAL_ERROR("80500005", "系统内部错误", 1, ErrorAction.RETRY);
+
+    private final String code;
+    private final String message;
+    private final int retryFlag;
+    private final ErrorAction action;
+
+    CommonErrorCode(String code, String message, int retryFlag, ErrorAction action) {
+        this.code = code;
+        this.message = message;
+        this.retryFlag = retryFlag;
+        this.action = action;
+    }
+
+    @Override
+    public String code() {
+        return code;
+    }
+
+    @Override
+    public String message() {
+        return message;
+    }
+
+    @Override
+    public int retryFlag() {
+        return retryFlag;
+    }
+
+    @Override
+    public ErrorAction action() {
+        return action;
+    }
+}

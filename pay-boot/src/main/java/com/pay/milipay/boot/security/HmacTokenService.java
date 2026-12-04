@@ -1,0 +1,110 @@
+package com.pay.milipay.boot.security;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pay.milipay.common.error.CommonErrorCode;
+import com.pay.milipay.common.error.ErrorCode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.Base64;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+/**
+ * HMAC-SHA256 紧凑令牌。校验顺序固定（02/06 §3.3）：
+ * 签名 → 过期 → 版本号 → 租户租约 → 角色 → 数据域。任一步失败即拒绝，不降级。
+ *
+ * <p>生产必须通过环境变量注入 `PAY_TOKEN_SECRET`；默认值仅用于 local/test。</p>
+ */
+@Service
+public class HmacTokenService {
+
+    private static final String HEADER = "v1";
+    private static final String HMAC_ALG = "HmacSHA256";
+
+    private final ObjectMapper objectMapper;
+    private final TokenVersionStore versionStore;
+    private final TenantLeaseStore leaseStore;
+    private final byte[] secret;
+
+    public HmacTokenService(ObjectMapper objectMapper,
+                            TokenVersionStore versionStore,
+                            TenantLeaseStore leaseStore,
+                            @Value("${pay.security.token-secret:local-dev-only-change-me}") String secret) {
+        this.objectMapper = objectMapper;
+        this.versionStore = versionStore;
+        this.leaseStore = leaseStore;
+        this.secret = secret.getBytes(StandardCharsets.UTF_8);
+    }
+
+    public String issue(TokenClaims claims) {
+        try {
+            byte[] payload = objectMapper.writeValueAsBytes(claims);
+            String payloadPart = Base64.getUrlEncoder().withoutPadding().encodeToString(payload);
+            String signingInput = HEADER + "." + payloadPart;
+            String signature = Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(signingInput));
+            return signingInput + "." + signature;
+        } catch (Exception e) {
+            throw new IllegalStateException("cannot issue token", e);
+        }
+    }
+
+    public TokenResult validate(String token) {
+        if (token == null || token.isBlank()) {
+            return TokenResult.fail(CommonErrorCode.AUTH_DECLARATION_MISSING);
+        }
+        String[] parts = token.split("\\.");
+        if (parts.length != 3 || !HEADER.equals(parts[0])) {
+            return TokenResult.fail(CommonErrorCode.AUTH_INVALID);
+        }
+        // 1) 签名
+        byte[] provided;
+        try {
+            provided = Base64.getUrlDecoder().decode(parts[2]);
+        } catch (IllegalArgumentException e) {
+            return TokenResult.fail(CommonErrorCode.AUTH_INVALID);
+        }
+        if (!MessageDigest.isEqual(hmac(parts[0] + "." + parts[1]), provided)) {
+            return TokenResult.fail(CommonErrorCode.AUTH_INVALID);
+        }
+        TokenClaims claims;
+        try {
+            claims = objectMapper.readValue(Base64.getUrlDecoder().decode(parts[1]), TokenClaims.class);
+        } catch (Exception e) {
+            return TokenResult.fail(CommonErrorCode.AUTH_INVALID);
+        }
+        // 2) 过期
+        if (claims.expired(Instant.now())) {
+            return TokenResult.fail(CommonErrorCode.AUTH_INVALID);
+        }
+        // 3) 版本号
+        if (claims.version() != versionStore.currentVersion(claims.accountId())) {
+            return TokenResult.fail(CommonErrorCode.AUTH_INVALID);
+        }
+        // 4) 租户租约
+        if (!leaseStore.active(claims.tenantId())) {
+            return TokenResult.fail(CommonErrorCode.TENANT_SUSPENDED);
+        }
+        // 5) 角色 / 6) 数据域
+        if (!claims.structurallyComplete()) {
+            return TokenResult.fail(CommonErrorCode.AUTH_DECLARATION_MISSING);
+        }
+        return TokenResult.ok(claims);
+    }
+
+    private byte[] hmac(String input) {
+        try {
+            Mac mac = Mac.getInstance(HMAC_ALG);
+            mac.init(new SecretKeySpec(secret, HMAC_ALG));
+            return mac.doFinal(input.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            throw new IllegalStateException("hmac failure", e);
+        }
+    }
+
+    public ErrorCode invalidCode() {
+        return CommonErrorCode.AUTH_INVALID;
+    }
+}

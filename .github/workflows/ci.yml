@@ -1,0 +1,87 @@
+name: ci
+
+on:
+  push:
+    branches: [main, "release/**", "feat/**", "fix/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify doc baseline
+        shell: pwsh
+        run: ./scripts/verify-doc-baseline.ps1 -Quiet
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Create five schemas
+        run: |
+          mysql -h127.0.0.1 -P3306 -uroot -e "CREATE DATABASE platform CHARACTER SET utf8mb4; CREATE DATABASE tenant CHARACTER SET utf8mb4; CREATE DATABASE summary CHARACTER SET utf8mb4; CREATE DATABASE archive CHARACTER SET utf8mb4; CREATE DATABASE sandbox CHARACTER SET utf8mb4;"
+
+      - name: Flyway clean + migrate + validate
+        env:
+          PAY_DB_HOST: 127.0.0.1
+          PAY_DB_PORT: "3306"
+          PAY_DB_USER: root
+          PAY_DB_PASSWORD: ""
+        run: |
+          chmod +x ./scripts/db/migrate-local.sh
+          ./scripts/db/migrate-local.sh
+          mvn -N -q flyway:validate -Dflyway.url="jdbc:mysql://127.0.0.1:3306/platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true" -Dflyway.user=root -Dflyway.password= -Dflyway.locations=filesystem:db/flyway/platform
+
+      - name: Build and test
+        run: mvn -B -T 1C clean verify
+
+      - name: Rename artifact with commit SHA
+        run: cp pay-boot/target/pay-boot.jar "pay-boot-0.1.0-${GITHUB_SHA}.jar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pay-boot-${{ github.sha }}
+          path: pay-boot-0.1.0-${{ github.sha }}.jar
+          if-no-files-found: error
+
+  frontend:
+    if: ${{ hashFiles('pay-web/package.json') != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pay-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.16.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: pnpm
+          cache-dependency-path: pay-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r lint
+      - run: pnpm -r typecheck
+      - run: pnpm -r test
+      - run: pnpm -r build

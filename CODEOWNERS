@@ -1,0 +1,13 @@
+# 角色占位；团队到位后替换为具体账号。
+*                                   @pos-milipay/backend-lead
+/pay-boot/                          @pos-milipay/backend-lead
+/pay-modules/                       @pos-milipay/backend-lead
+/pay-shared/pay-common/             @pos-milipay/backend-lead
+/pay-shared/pay-kernel/             @pos-milipay/backend-lead
+/pay-shared/pay-contracts/          @pos-milipay/backend-lead
+/pay-shared/pay-isolation/          @pos-milipay/backend-lead @pos-milipay/sre
+/pay-shared/pay-adapters/           @pos-milipay/backend-lead
+/db/flyway/                         @pos-milipay/dba
+/deploy/                            @pos-milipay/dba
+/pay-web/                           @pos-milipay/frontend-lead
+/docs/                              @pos-milipay/pm

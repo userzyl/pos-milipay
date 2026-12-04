@@ -1,0 +1,38 @@
+# build
+target/
+dist/
+node_modules/
+.pnpm-store/
+
+# local config and secrets
+application-local.yml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.log
+logs/
+
+# workspace / backup
+.workbuddy/
+_backup/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# test / coverage
+coverage/
+surefire-reports/
+jacoco.exec
+*.hprof
+
+# local secrets (never commit)
+deploy/config/local/.env.local
+.env.local

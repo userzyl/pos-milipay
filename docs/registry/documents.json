@@ -1,0 +1,622 @@
+{
+    "schema_version":  "1.0",
+    "generated_at":  "2026-12-04T16:22:45+08:00",
+    "root":  "开发文档-分层版",
+    "algorithm":  "SHA-256",
+    "count":  68,
+    "changed_count":  0,
+    "docs":  [
+                 {
+                     "doc_id":  "DOC-00",
+                     "path":  "00-清单覆盖矩阵.md",
+                     "level":  "root",
+                     "sha256":  "b3f58ce5004592f25ce66c7a04ac4565d82160732973210bc2995bc952f6ccdd",
+                     "lines":  53,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-00",
+                     "path":  "00-数值口径.md",
+                     "level":  "root",
+                     "sha256":  "43afffd576c045b20c7b08381ac7869e767080ecaff571f61e4f9ecc99dedd16",
+                     "lines":  228,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-01",
+                     "path":  "01-产品业务层/.bak-20261204/01-范围与模块边界.md",
+                     "level":  "business",
+                     "sha256":  "cac7820eb31c8a2eae522d8f23e3c4033b7405e131b6030d162dedc18615419d",
+                     "lines":  696,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-02",
+                     "path":  "01-产品业务层/.bak-20261204/02-领域模型与术语表.md",
+                     "level":  "business",
+                     "sha256":  "b010162bd36b60de8692c60c667a38d709cd7683876d1e6ab61d50cdbf65066b",
+                     "lines":  461,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-03",
+                     "path":  "01-产品业务层/.bak-20261204/03-业务规则总纲.md",
+                     "level":  "business",
+                     "sha256":  "a4450b47007ccacd6f8f337164a3861e850f5d3bc9fa9b932a9849a8d06c1c79",
+                     "lines":  528,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-04",
+                     "path":  "01-产品业务层/.bak-20261204/04-状态机与单据流转.md",
+                     "level":  "business",
+                     "sha256":  "ec64bd4340062fc4186015158cbcfb86628c65280ae400fe0fd7b99ca25f7283",
+                     "lines":  536,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-1-",
+                     "path":  "01-产品业务层/.bak-20261204/07-1-渠道管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "160c36568bfa60b522157a20f138b29fd8efb211e93e3226d94aaeb592bb4da8",
+                     "lines":  217,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-2-",
+                     "path":  "01-产品业务层/.bak-20261204/07-2-服务商管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "205ec21ff0d2d66ea14005298292b144e2fe6872f7793e3e626db776fd42dec9",
+                     "lines":  281,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-3-",
+                     "path":  "01-产品业务层/.bak-20261204/07-3-商户管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "41f94f7ebdf11755e2733b018b02f6e6513d728c9708b5f49e7055b3f92a3ca0",
+                     "lines":  324,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-4-",
+                     "path":  "01-产品业务层/.bak-20261204/07-4-路由管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "c219c283df9193e2c6d59e875616069604e58093de90b37a61b3d217424d3f62",
+                     "lines":  217,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-5-",
+                     "path":  "01-产品业务层/.bak-20261204/07-5-交易管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "b2758383f5707f59f732a59f7b0307c3ad092406ed1b6a56e0ad93c9fd6f3049",
+                     "lines":  319,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-6-",
+                     "path":  "01-产品业务层/.bak-20261204/07-6-财务对账-FRS.md",
+                     "level":  "business",
+                     "sha256":  "37af3961cf469f22f58e58348a3430395a156035bfa709c0de34c7ba462679ff",
+                     "lines":  236,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-7-",
+                     "path":  "01-产品业务层/.bak-20261204/07-7-系统管理与商业化-FRS.md",
+                     "level":  "business",
+                     "sha256":  "f01b44cb85c6a835f6b01624be81e3860b478f16399d927784b93c10298c4680",
+                     "lines":  365,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-8-",
+                     "path":  "01-产品业务层/.bak-20261204/07-8-开放平台接入-FRS.md",
+                     "level":  "business",
+                     "sha256":  "3e85f2cc4810a75c8a29892be6bd98b0bba91fd788036a488a8817f85a4e7132",
+                     "lines":  384,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-08",
+                     "path":  "01-产品业务层/.bak-20261204/08-页面清单与交互规格.md",
+                     "level":  "business",
+                     "sha256":  "405b13bc01bf09d56da9eb84dab1a1bfd2b5eba1fc6c1cdd08b0336fd68d7ba8",
+                     "lines":  374,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-17",
+                     "path":  "01-产品业务层/.bak-20261204/17-资金费率分润结算业务规则.md",
+                     "level":  "business",
+                     "sha256":  "7478a5f6e283336a91ffa2e2b98d50f651f8ba1bc2e06e520ff3cf4bab179938",
+                     "lines":  425,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-18",
+                     "path":  "01-产品业务层/.bak-20261204/18-对账差异调账业务规则.md",
+                     "level":  "business",
+                     "sha256":  "c7354086616fa7c9158c0055d09307aae379a7f67ad4537178e8e6d8044dced1",
+                     "lines":  319,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-19",
+                     "path":  "01-产品业务层/.bak-20261204/19-风控规则与名单.md",
+                     "level":  "business",
+                     "sha256":  "016308204d43f9e707321aef184fa248b0db96b3eb484b5e7627b7dcdab50f70",
+                     "lines":  286,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-01",
+                     "path":  "01-产品业务层/01-范围与模块边界.md",
+                     "level":  "business",
+                     "sha256":  "d8ade7cfa5116f6fbdb243097e84068b07e3776d71637eb74aedccccd8ef72a4",
+                     "lines":  696,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-02",
+                     "path":  "01-产品业务层/02-领域模型与术语表.md",
+                     "level":  "business",
+                     "sha256":  "b804ed54b2e873ab620fdf13b46d0b3184bcec572600aacf9583415269fa24c4",
+                     "lines":  462,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-03",
+                     "path":  "01-产品业务层/03-业务规则总纲.md",
+                     "level":  "business",
+                     "sha256":  "5f835bdc8f0e9b6631baa2f70c462e0aa95964f91ab58d32cfd85cb8ddd52388",
+                     "lines":  549,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-04",
+                     "path":  "01-产品业务层/04-状态机与单据流转.md",
+                     "level":  "business",
+                     "sha256":  "c129a626d5ce9e72a2b822180facf53fbb17203e6a7003b3a92f64c08d3fecdc",
+                     "lines":  610,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-1-",
+                     "path":  "01-产品业务层/07-1-渠道管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "518c685084acf3f4542d8fe673602b6f70c7345dd5ddebbd9f5cb5d67a49d3f5",
+                     "lines":  217,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-2-",
+                     "path":  "01-产品业务层/07-2-服务商管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "d96f3b2eeca4777e4a49c3366fa992fa7e955b08c3c180a1abda07c7e206c6f3",
+                     "lines":  281,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-3-",
+                     "path":  "01-产品业务层/07-3-商户管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "51003ff0028bbbf5d02831a6fe407fcc525e79a3d6c04fb619f540f6240c50f4",
+                     "lines":  324,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-4-",
+                     "path":  "01-产品业务层/07-4-路由管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "7b8dcff66dffa5beccda44854d1e5d7b758c7dfcc2a63c2a8e1c653bc7884a59",
+                     "lines":  217,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-5-",
+                     "path":  "01-产品业务层/07-5-交易管理-FRS.md",
+                     "level":  "business",
+                     "sha256":  "c7ee30e840e88a9fcde85aad49fd91b89f3d53217ab2b788b02f8eee990f8f22",
+                     "lines":  301,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-6-",
+                     "path":  "01-产品业务层/07-6-财务对账-FRS.md",
+                     "level":  "business",
+                     "sha256":  "8bad5ba3a09428f9708f996ed24a8c244f85ddb81667e4e348add8fe80ff8c66",
+                     "lines":  236,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-7-",
+                     "path":  "01-产品业务层/07-7-系统管理与商业化-FRS.md",
+                     "level":  "business",
+                     "sha256":  "f03258b2a8bc4e4e0d7f776362e3bf92446ce4f4b1da7dcb253a04b96256d4da",
+                     "lines":  393,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-07-8-",
+                     "path":  "01-产品业务层/07-8-开放平台接入-FRS.md",
+                     "level":  "business",
+                     "sha256":  "d6511a095a65ab77244b36d011bd4cf1d35810b34057a32137ffea57caf6e129",
+                     "lines":  375,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-08",
+                     "path":  "01-产品业务层/08-页面清单与交互规格.md",
+                     "level":  "business",
+                     "sha256":  "c9f88d4665a10815d9bc65dc49f29f59660186f5facc3a9cbcf4e8f969680902",
+                     "lines":  376,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-17",
+                     "path":  "01-产品业务层/17-资金费率分润结算业务规则.md",
+                     "level":  "business",
+                     "sha256":  "e6205b7afafa6688c9a7f79cfdf1e909f828903de7585eeafb9bfaebed0fdb4d",
+                     "lines":  434,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-18",
+                     "path":  "01-产品业务层/18-对账差异调账业务规则.md",
+                     "level":  "business",
+                     "sha256":  "2ab28390ff5cea40fb74424f3780454544d2c71d120695e5b2a370d4a73554e8",
+                     "lines":  320,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-19",
+                     "path":  "01-产品业务层/19-风控规则与名单.md",
+                     "level":  "business",
+                     "sha256":  "400db1bd2917955ef9a1e867c2e1cc433e5978b297e943fe41357ca89ec344e4",
+                     "lines":  287,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-05",
+                     "path":  "02-技术实现层/05-多租户隔离实现规范.md",
+                     "level":  "technical",
+                     "sha256":  "cb18cd5dd32bd668a9c72566716cb88f77fbefb51b991039924475dc2d0fc3f4",
+                     "lines":  389,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-06",
+                     "path":  "02-技术实现层/06-权限与会话实现规范.md",
+                     "level":  "technical",
+                     "sha256":  "35f91754b6fc1d833720d3cbac84082ada28e712add4a0fedcf50c7f4a9d16e2",
+                     "lines":  342,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-09",
+                     "path":  "02-技术实现层/09-系统架构与模块依赖.md",
+                     "level":  "technical",
+                     "sha256":  "bd53d70a8fce0733f5c05a822bb9d6ad1bb8f2bf6b39e84513647340256a983a",
+                     "lines":  458,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-10",
+                     "path":  "02-技术实现层/10-技术栈与工程结构基线.md",
+                     "level":  "technical",
+                     "sha256":  "71b21bb2953e7980e9d1f62da30806845ef6e4f365ba35d310c1226d6a19511b",
+                     "lines":  1308,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-11",
+                     "path":  "02-技术实现层/11-非功能性需求与容量模型.md",
+                     "level":  "technical",
+                     "sha256":  "3f800fa4bce4c9515abb95621a9c5fbc40a988741951bf25dbc19bbff804eda6",
+                     "lines":  236,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-12",
+                     "path":  "02-技术实现层/12-API契约与OpenAPI.md",
+                     "level":  "technical",
+                     "sha256":  "c3a1d0e80bb2250ea59f73a63b58d6a21e8dfbadf0e03154f63cc073a66b2351",
+                     "lines":  484,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-13",
+                     "path":  "02-技术实现层/13-错误码状态码与字典.md",
+                     "level":  "technical",
+                     "sha256":  "b7699748e6b18fa159f7a04f908eca9bfed631c77eaddf52df7cc9c6cb77b8b3",
+                     "lines":  381,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-14",
+                     "path":  "02-技术实现层/14-数据库设计与迁移基线.md",
+                     "level":  "technical",
+                     "sha256":  "5ddd7aec889e243752ef854332a44055982e4ac3a007dcfe2eb5f0f24f279557",
+                     "lines":  341,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-15",
+                     "path":  "02-技术实现层/15-渠道接入与适配器SPI.md",
+                     "level":  "technical",
+                     "sha256":  "d841d10175afdc8bf1823cc8be13c03118ae696e430a64dd4f703bf3c25823cd",
+                     "lines":  274,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-16",
+                     "path":  "02-技术实现层/16-路由引擎与限额实现.md",
+                     "level":  "technical",
+                     "sha256":  "9897c7010d78df5f726e722ff48aa69f9ea81557006fea85e7d234d4fd48a161",
+                     "lines":  301,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-17T",
+                     "path":  "02-技术实现层/17T-资金记账与分录实现.md",
+                     "level":  "technical",
+                     "sha256":  "da3e471b9c490a2566d59625fbfef5f0c45fc03fcc5bcba18be5a93ad41cbfcb",
+                     "lines":  310,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-18T",
+                     "path":  "02-技术实现层/18T-对账引擎与差异处置实现.md",
+                     "level":  "technical",
+                     "sha256":  "d03f05f7069f6e9b4a14118ad24bc554141877ad91264228937003bb318d9949",
+                     "lines":  272,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-20",
+                     "path":  "02-技术实现层/20-安全设计与密钥规范.md",
+                     "level":  "technical",
+                     "sha256":  "e954e6d8bc7e285bb87476e71ddb8a02a8b9744d257a9c2af2cb73d17bfd8b62",
+                     "lines":  282,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-21",
+                     "path":  "02-技术实现层/21-测试策略与验收矩阵.md",
+                     "level":  "technical",
+                     "sha256":  "5e34bbb9b9df503faacedf7683932c0b07cfc9926edef0bbe9b81016f3e3824d",
+                     "lines":  343,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-22",
+                     "path":  "02-技术实现层/22-开发环境配置与部署.md",
+                     "level":  "technical",
+                     "sha256":  "4b19781b975043ecb307bab94b9001984145a4e35cb6d756689804fc9a6279e3",
+                     "lines":  233,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-23",
+                     "path":  "02-技术实现层/23-工程规范与协作契约.md",
+                     "level":  "technical",
+                     "sha256":  "3db21451e78ffead88e50244f1d7aa49f070707ef1e90753eab339bba331684a",
+                     "lines":  443,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-24",
+                     "path":  "02-技术实现层/24-配置治理与变更管理.md",
+                     "level":  "technical",
+                     "sha256":  "f623f1a07043ec1ccdd296607d48004b6c87b6a07dcf5d4dff5a8d4af8516e65",
+                     "lines":  186,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-25",
+                     "path":  "02-技术实现层/25-定时任务与运维作业.md",
+                     "level":  "technical",
+                     "sha256":  "0375994d5fc0c53b0e53b9431b02a7b9bab498cf4686fa9b0c299ba4bd064d9e",
+                     "lines":  293,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-26",
+                     "path":  "02-技术实现层/26-全量数据库设计与表结构.md",
+                     "level":  "technical",
+                     "sha256":  "64350000242e1ba5be73f16d1ea6f8f29088e0cff8d6f8b687ebac0e89616ab4",
+                     "lines":  4699,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-27",
+                     "path":  "02-技术实现层/27-数据库开发技术规范.md",
+                     "level":  "technical",
+                     "sha256":  "82b32801542504ef2544aa3c91cc3160d98147787e3ec94cee8851e91357dd24",
+                     "lines":  2093,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-F10",
+                     "path":  "03-前端技术层/F10-前端技术栈与工程结构基线.md",
+                     "level":  "technical",
+                     "sha256":  "38fa2bdac24df49ce23c10c6fd031f5d2fde8a319d949cf3d260a924c998ba8b",
+                     "lines":  608,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-F11",
+                     "path":  "03-前端技术层/F11-前端分层架构与数据流.md",
+                     "level":  "technical",
+                     "sha256":  "4783add93bc86de538a86ca459353bb6724d8b30a28df2f3832604d1ed27b9a1",
+                     "lines":  348,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-F12",
+                     "path":  "03-前端技术层/F12-前端开发规范与编码约束.md",
+                     "level":  "technical",
+                     "sha256":  "e7777b19cd5afbc199e87f808c05c8e6db89179b95689f7fa8fd2c3283fdafd0",
+                     "lines":  423,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-F13",
+                     "path":  "03-前端技术层/F13-前端部署、性能与运维对接.md",
+                     "level":  "technical",
+                     "sha256":  "bc8a49ae9920538efb5ae201992c3a03ad5d46f59171a5f967f8d5e6813eca70",
+                     "lines":  398,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-F14",
+                     "path":  "03-前端技术层/F14-前端技术层可行性评审.md",
+                     "level":  "technical",
+                     "sha256":  "beba56008bcbfd98fb964786500b51db6d5e5e01341ef850494bd4aaae15c58b",
+                     "lines":  221,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-F15",
+                     "path":  "03-前端技术层/F15-契约缺口清单.md",
+                     "level":  "technical",
+                     "sha256":  "a7c512a9729e08c4e22e49923e6e0b1a9b033f29462c86c920bf01348677f2bd",
+                     "lines":  103,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-README",
+                     "path":  "03-前端技术层/README.md",
+                     "level":  "technical",
+                     "sha256":  "7eff71cf4ee21aeea2441606cc98b4c1441fb41f3b60f58e3c35d3a5f3cf091a",
+                     "lines":  154,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-自检表",
+                     "path":  "03-前端技术层/自检表.md",
+                     "level":  "technical",
+                     "sha256":  "be86c1b6c97afbd7549baafbdc5c39c887200251981cc3eb29a0dddd19a8fc7e",
+                     "lines":  82,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-README",
+                     "path":  "README.md",
+                     "level":  "root",
+                     "sha256":  "7cfdd114b6caecf25622a1d06b9f212389a2036526b308e50bab7deb2e171cb7",
+                     "lines":  70,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-PRD",
+                     "path":  "产品业务功能需求.md",
+                     "level":  "root",
+                     "sha256":  "3026155000ea9f30e83d99f0e7d5e90ef469817fab71faa2fa7fded8468c4d46",
+                     "lines":  2310,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-核对报告",
+                     "path":  "核对报告-01产品业务层-复核v3.md",
+                     "level":  "root",
+                     "sha256":  "1dd4fe0d9e634f000931fb286e7b631a0034ec43eece8886b4a18c9c12821a26",
+                     "lines":  162,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-核对报告",
+                     "path":  "核对报告-01产品业务层-复核v4.md",
+                     "level":  "root",
+                     "sha256":  "716b407a2f99c02b3ffe1e8c1f156d0a50d382d6e3e817462a8d312a206aa390",
+                     "lines":  224,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-核对报告",
+                     "path":  "核对报告-01产品业务层-复核v5.md",
+                     "level":  "root",
+                     "sha256":  "1b55319cd693d1cce94a8f1acffa9209562eeaf9ed2830988ff100133f281922",
+                     "lines":  108,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "DOC-小白版",
+                     "path":  "小白版-项目整体说明.md",
+                     "level":  "root",
+                     "sha256":  "6bbd81a60eaf3f8dcb67e5cc81db5424e8dc6a795662e46e3c02d3ec94564620",
+                     "lines":  323,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 }
+             ]
+}

@@ -1,0 +1,114 @@
+[
+  {
+    "Name": "01-范围与模块边界.md",
+    "Bytes": 64138,
+    "Lines": 696,
+    "LastWrite": "2026-12-04 11:01:22",
+    "SHA256": "CAC7820EB31C8A2EAE522D8F23E3C4033B7405E131B6030D162DEDC18615419D"
+  },
+  {
+    "Name": "02-领域模型与术语表.md",
+    "Bytes": 38277,
+    "Lines": 461,
+    "LastWrite": "2026-12-03 16:24:38",
+    "SHA256": "B010162BD36B60DE8692C60C667A38D709CD7683876D1E6AB61D50CDBF65066B"
+  },
+  {
+    "Name": "03-业务规则总纲.md",
+    "Bytes": 39010,
+    "Lines": 528,
+    "LastWrite": "2026-12-04 11:01:51",
+    "SHA256": "A4450B47007CCACD6F8F337164A3861E850F5D3BC9FA9B932A9849A8D06C1C79"
+  },
+  {
+    "Name": "04-状态机与单据流转.md",
+    "Bytes": 33084,
+    "Lines": 536,
+    "LastWrite": "2026-12-04 11:00:36",
+    "SHA256": "EC64BD4340062FC4186015158CBCFB86628C65280AE400FE0FD7B99CA25F7283"
+  },
+  {
+    "Name": "07-1-渠道管理-FRS.md",
+    "Bytes": 12692,
+    "Lines": 217,
+    "LastWrite": "2026-12-04 09:55:27",
+    "SHA256": "160C36568BFA60B522157A20F138B29FD8EFB211E93E3226D94AAEB592BB4DA8"
+  },
+  {
+    "Name": "07-2-服务商管理-FRS.md",
+    "Bytes": 17136,
+    "Lines": 281,
+    "LastWrite": "2026-12-04 10:54:25",
+    "SHA256": "205EC21FF0D2D66EA14005298292B144E2FE6872F7793E3E626DB776FD42DEC9"
+  },
+  {
+    "Name": "07-3-商户管理-FRS.md",
+    "Bytes": 20580,
+    "Lines": 324,
+    "LastWrite": "2026-12-04 11:00:52",
+    "SHA256": "41F94F7EBDF11755E2733B018B02F6E6513D728C9708B5F49E7055B3F92A3CA0"
+  },
+  {
+    "Name": "07-4-路由管理-FRS.md",
+    "Bytes": 11107,
+    "Lines": 217,
+    "LastWrite": "2026-12-03 00:45:23",
+    "SHA256": "C219C283DF9193E2C6D59E875616069604E58093DE90B37A61B3D217424D3F62"
+  },
+  {
+    "Name": "07-5-交易管理-FRS.md",
+    "Bytes": 19500,
+    "Lines": 319,
+    "LastWrite": "2026-12-04 09:55:27",
+    "SHA256": "B2758383F5707F59F732A59F7B0307C3AD092406ED1B6A56E0AD93C9FD6F3049"
+  },
+  {
+    "Name": "07-6-财务对账-FRS.md",
+    "Bytes": 12078,
+    "Lines": 236,
+    "LastWrite": "2026-11-26 14:02:56",
+    "SHA256": "37AF3961CF469F22F58E58348A3430395A156035BFA709C0DE34C7BA462679FF"
+  },
+  {
+    "Name": "07-7-系统管理与商业化-FRS.md",
+    "Bytes": 25223,
+    "Lines": 365,
+    "LastWrite": "2026-12-04 10:59:59",
+    "SHA256": "F01B44CB85C6A835F6B01624BE81E3860B478F16399D927784B93C10298C4680"
+  },
+  {
+    "Name": "07-8-开放平台接入-FRS.md",
+    "Bytes": 22911,
+    "Lines": 384,
+    "LastWrite": "2026-12-04 10:59:46",
+    "SHA256": "3E85F2CC4810A75C8A29892BE6BD98B0BBA91FD788036A488A8817F85A4E7132"
+  },
+  {
+    "Name": "08-页面清单与交互规格.md",
+    "Bytes": 31992,
+    "Lines": 374,
+    "LastWrite": "2026-12-04 10:59:23",
+    "SHA256": "405B13BC01BF09D56DA9EB84DAB1A1BFD2B5EBA1FC6C1CDD08B0336FD68D7BA8"
+  },
+  {
+    "Name": "17-资金费率分润结算业务规则.md",
+    "Bytes": 25933,
+    "Lines": 425,
+    "LastWrite": "2026-12-04 11:01:03",
+    "SHA256": "7478A5F6E283336A91FFA2E2B98D50F651F8BA1BC2E06E520FF3CF4BAB179938"
+  },
+  {
+    "Name": "18-对账差异调账业务规则.md",
+    "Bytes": 18729,
+    "Lines": 319,
+    "LastWrite": "2026-12-04 10:56:49",
+    "SHA256": "C7354086616FA7C9158C0055D09307AAE379A7F67AD4537178E8E6D8044DCED1"
+  },
+  {
+    "Name": "19-风控规则与名单.md",
+    "Bytes": 17005,
+    "Lines": 286,
+    "LastWrite": "2026-12-04 10:55:07",
+    "SHA256": "016308204D43F9E707321AEF184FA248B0DB96B3EB484B5E7627B7DCDAB50F70"
+  }
+]

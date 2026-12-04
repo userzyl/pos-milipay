@@ -1,0 +1,14 @@
+schema	version	description	type	script	checksum	installed_on	success
+schema	version	description	type	script	checksum	installed_on	success
+platform	20261204100100	v1 base identity	SQL	V20261204100100__v1_base_identity.sql	-1947772234	2026-12-04 16:54:09	1
+platform	20261204100200	v2 channel route	SQL	V20261204100200__v2_channel_route.sql	688827397	2026-12-04 16:54:09	1
+platform	20261204100400	v4 trade reverse notify	SQL	V20261204100400__v4_trade_reverse_notify.sql	-1981898042	2026-12-04 16:54:10	1
+platform	20261204100500	v5 settle recon	SQL	V20261204100500__v5_settle_recon.sql	1589535767	2026-12-04 16:54:10	1
+platform	20261204100600	v6 risk open saas govern	SQL	V20261204100600__v6_risk_open_saas_govern.sql	673147339	2026-12-04 16:54:11	1
+tenant	20261204100100	v1 base identity	SQL	V20261204100100__v1_base_identity.sql	1551535329	2026-12-04 16:54:13	1
+tenant	20261204100300	v3 merchant	SQL	V20261204100300__v3_merchant.sql	1727029447	2026-12-04 16:54:13	1
+tenant	20261204100400	v4 trade reverse notify	SQL	V20261204100400__v4_trade_reverse_notify.sql	-1987602590	2026-12-04 16:54:13	1
+tenant	20261204100600	v6 risk open saas govern	SQL	V20261204100600__v6_risk_open_saas_govern.sql	2141831254	2026-12-04 16:54:13	1
+summary	20261204100700	v7 report	SQL	V20261204100700__v7_report.sql	-1576522047	2026-12-04 16:54:15	1
+archive	20261204100100	v1 baseline placeholder	SQL	V20261204100100__v1_baseline_placeholder.sql	-833368229	2026-12-04 16:54:17	1
+sandbox	20261204100100	v1 baseline placeholder	SQL	V20261204100100__v1_baseline_placeholder.sql	-1393696130	2026-12-04 16:54:19	1
