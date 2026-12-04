@@ -38,14 +38,35 @@ function Get-Level([string]$rel) {
     return 'technical'
 }
 
+function Get-NormalizedText([string]$path) {
+    $text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+    return ($text -replace "`r`n", "`n")
+}
+
+function Get-NormalizedHash([string]$path) {
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes((Get-NormalizedText $path))
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLower()
+    } finally {
+        $sha.Dispose()
+    }
+}
+
+function Get-NormalizedLines([string]$path) {
+    $normalized = (Get-NormalizedText $path).TrimEnd("`n")
+    if ([string]::IsNullOrEmpty($normalized)) { return 0 }
+    return ($normalized -split "`n").Count
+}
+
 $actual = foreach ($f in $files) {
     $rel = $f.FullName.Substring($docRoot.Length + 1)
     [pscustomobject]@{
         doc_id            = Get-DocId $rel ([System.IO.Path]::GetFileNameWithoutExtension($f.Name))
         path              = ($rel -replace '\\', '/')
         level             = Get-Level $rel
-        sha256            = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLower()
-        lines             = (Get-Content -LiteralPath $f.FullName -Encoding UTF8).Count
+        sha256            = (Get-NormalizedHash $f.FullName)
+        lines             = (Get-NormalizedLines $f.FullName)
         status            = 'active'
         changed_this_round = $false
     }
