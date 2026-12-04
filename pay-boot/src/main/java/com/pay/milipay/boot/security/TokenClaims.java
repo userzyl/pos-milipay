@@ -19,7 +19,8 @@ public record TokenClaims(String accountId,
                           long expiresAt,
                           int version,
                           String sessionId,
-                          boolean readonly) {
+                          boolean readonly,
+                          boolean pwdMustChange) {
 
     public TokenClaims {
         roles = roles == null ? List.of() : List.copyOf(roles);

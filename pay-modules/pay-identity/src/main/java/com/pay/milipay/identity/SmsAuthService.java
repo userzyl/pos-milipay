@@ -99,7 +99,7 @@ public class SmsAuthService {
         List<String> roles = repository.findRoles(tenantId, user.userNo());
         List<String> permissions = repository.findPermissions(tenantId, user.userNo());
         repository.recordLogin(user.userNo(), tenantId, entry.name(), "SMS", true, null, null, null);
-        return new AuthUser(user.userNo(), tenantId, user.ownerType(), user.loginName(), roles, permissions);
+        return new AuthUser(user.userNo(), tenantId, user.ownerType(), user.loginName(), roles, permissions, user.pwdMustChange());
     }
 
     private void requireSmsEntry(Entry entry) {

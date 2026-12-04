@@ -7,7 +7,7 @@ import java.util.List;
  */
 public record LoginResponse(String accountId, String tenantId, String tenantCode, Entry entry,
                             List<String> roles, List<String> permissions,
-                            String dataScope, boolean readonly) {
+                            String dataScope, boolean readonly, boolean pwdMustChange) {
 
     public LoginResponse {
         roles = roles == null ? List.of() : List.copyOf(roles);

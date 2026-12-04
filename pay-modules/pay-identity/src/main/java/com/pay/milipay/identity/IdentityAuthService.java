@@ -66,7 +66,7 @@ public class IdentityAuthService implements IdentityApi {
         }
         recordLogin(user.userNo(), user.tenantId(), entry, true, null);
         return new AuthUser(user.userNo(), user.tenantId(), user.ownerType(),
-                user.loginName(), roles, permissions);
+                user.loginName(), roles, permissions, user.pwdMustChange());
     }
 
     @Override

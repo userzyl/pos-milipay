@@ -33,10 +33,26 @@ class TokenAuthFilterTest {
     private InMemoryTokenState state;
 
     private String token() {
+        return token(false);
+    }
+
+    private String token(boolean pwdMustChange) {
         long now = Instant.now().getEpochSecond();
         return tokenService.issue(new TokenClaims("u1", "M0001", "SP0001",
                 List.of("ADMIN"), List.of("trade.order.read"), DataScope.MERCHANT,
-                "MCH", "INDIRECT", now, now + 600, 0, "s1", false));
+                "MCH", "INDIRECT", now, now + 600, 0, "s1", false, pwdMustChange));
+    }
+
+    @Test
+    void first_login_must_change_password_before_other_requests() throws Exception {
+        mockMvc.perform(get("/v1/account/me").header("Authorization", "Bearer " + token(true)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("70300001"));
+        mockMvc.perform(post("/v1/auth/password")
+                        .header("Authorization", "Bearer " + token(true))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"old_password\":\"x\",\"new_password\":\"NewPass123!\"}"))
+                .andExpect(status().isNotFound());
     }
 
     @AfterEach

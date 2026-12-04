@@ -35,7 +35,7 @@ public class MyBatisIdentityRepository implements IdentityRepository {
                 .map(row -> new UserRecord(
                         str(row, "userNo"), str(row, "tenantId"), str(row, "ownerType"),
                         str(row, "loginName"), str(row, "passwordHash"), str(row, "status"),
-                        integer(row, "tokenVersion")))
+                        integer(row, "tokenVersion"), bool(row, "pwdMustChange")))
                 .toList();
     }
 
@@ -84,7 +84,7 @@ public class MyBatisIdentityRepository implements IdentityRepository {
         Map<String, Object> row = rows.get(0);
         return Optional.of(new UserRecord(str(row, "userNo"), str(row, "tenantId"),
                 str(row, "ownerType"), str(row, "loginName"), str(row, "passwordHash"),
-                str(row, "status"), integer(row, "tokenVersion")));
+                str(row, "status"), integer(row, "tokenVersion"), bool(row, "pwdMustChange")));
     }
 
     @Override
@@ -169,6 +169,11 @@ public class MyBatisIdentityRepository implements IdentityRepository {
     private String str(Map<String, Object> row, String key) {
         Object value = row.get(key);
         return value == null ? null : value.toString();
+    }
+
+    private boolean bool(Map<String, Object> row, String key) {
+        Object value = row.get(key);
+        return value instanceof Number number ? number.intValue() != 0 : Boolean.TRUE.equals(value);
     }
 
     private int integer(Map<String, Object> row, String key) {

@@ -92,6 +92,13 @@ public class AuthGuardFilter extends OncePerRequestFilter {
                 writeError(response, CommonErrorCode.AUTH_INVALID, HttpServletResponse.SC_UNAUTHORIZED);
                 return;
             }
+            // 首登强制改密：除改密/登出外一律拒绝，避免“先用后改”。
+            if (claims.pwdMustChange()
+                    && !"/v1/auth/password".equals(path) && !"/v1/auth/logout".equals(path)) {
+                writeError(response, CommonErrorCode.NO_PERMISSION,
+                        HttpServletResponse.SC_FORBIDDEN, "首次登录必须修改密码");
+                return;
+            }
             SecurityContext.set(claims);
             MDC.put("tenant_id", claims.tenantId());
             MDC.put("user_id", claims.accountId());
@@ -157,7 +164,11 @@ public class AuthGuardFilter extends OncePerRequestFilter {
     }
 
     private void writeError(HttpServletResponse response, ErrorCode code, int status) throws IOException {
-        ApiError body = ApiError.of(code, code.message(), TraceContext.requestId(), TraceContext.traceId());
+        writeError(response, code, status, code.message());
+    }
+
+    private void writeError(HttpServletResponse response, ErrorCode code, int status, String message) throws IOException {
+        ApiError body = ApiError.of(code, message, TraceContext.requestId(), TraceContext.traceId());
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

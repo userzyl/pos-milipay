@@ -150,13 +150,15 @@ public class AuthController {
                 user.userNo(), user.tenantId(), null, user.roles(), user.permissions(),
                 scopeOf(user.ownerType()), entry.name(),
                 "DIRECT".equalsIgnoreCase(user.ownerType()) ? "DIRECT" : "INDIRECT",
-                now.getEpochSecond(), expire.getEpochSecond(), version, sessionId, false);
+                now.getEpochSecond(), expire.getEpochSecond(), version, sessionId, false,
+                user.pwdMustChange());
         String token = tokenService.issue(claims);
         identityApi.openSession(new SessionCommand(sessionId, user.tenantId(), user.userNo(),
                 entry.name(), sha256(token), now, expire, version));
         writeCookie(httpResponse, entry, token, SESSION_SECONDS);
         return new LoginResponse(user.userNo(), user.tenantId(), tenantCode, entry,
-                user.roles(), user.permissions(), claims.dataScope().name(), false);
+                user.roles(), user.permissions(), claims.dataScope().name(), false,
+                user.pwdMustChange());
     }
 
     /**
@@ -173,13 +175,13 @@ public class AuthController {
         TokenClaims renewed = new TokenClaims(current.accountId(), current.tenantId(), current.spNo(),
                 current.roles(), current.permissions(), current.dataScope(), current.entry(),
                 current.mode(), now.getEpochSecond(), expire.getEpochSecond(), current.version(),
-                current.sessionId(), current.readonly());
+                current.sessionId(), current.readonly(), current.pwdMustChange());
         String token = tokenService.issue(renewed);
         identityApi.refreshSession(current.sessionId(), sha256(token), expire);
         writeCookie(httpResponse, Entry.valueOf(current.entry()), token, SESSION_SECONDS);
         return Result.ok(new LoginResponse(current.accountId(), current.tenantId(),
                 null, Entry.valueOf(current.entry()), current.roles(), current.permissions(),
-                current.dataScope().name(), current.readonly()),
+                current.dataScope().name(), current.readonly(), current.pwdMustChange()),
                 TraceContext.requestId(), TraceContext.traceId());
     }
 

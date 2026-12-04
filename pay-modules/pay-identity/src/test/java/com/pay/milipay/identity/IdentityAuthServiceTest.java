@@ -130,7 +130,7 @@ class IdentityAuthServiceTest {
             if (!"admin".equals(loginName)) return List.of();
             String tenant = tenantId == null ? "0" : tenantId;
             return List.of(new UserRecord("U0001", tenant, "PLATFORM", "admin",
-                    "{noop}ChangeMe123!", userStatus, 1));
+                    "{noop}ChangeMe123!", userStatus, 1, false));
         }
 
         @Override
@@ -167,7 +167,7 @@ class IdentityAuthServiceTest {
         public java.util.Optional<UserRecord> findUserByMobileHash(String tenantId, String mobileHash) {
             if (!this.mobileHash.equals(mobileHash)) return java.util.Optional.empty();
             return java.util.Optional.of(new UserRecord("U0001", tenantId, "MCH", "admin",
-                    passwordHash, userStatus, 1));
+                    passwordHash, userStatus, 1, false));
         }
 
         @Override

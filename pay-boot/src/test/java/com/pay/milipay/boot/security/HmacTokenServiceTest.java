@@ -24,7 +24,7 @@ class HmacTokenServiceTest {
     private TokenClaims claims(long expiresAt, List<String> roles, DataScope scope, int version) {
         long now = Instant.now().getEpochSecond();
         return new TokenClaims("u1", "M0001", "SP0001", roles, List.of("trade.order.read"),
-                scope, "MCH", "INDIRECT", now, expiresAt, version, "s1", false);
+                scope, "MCH", "INDIRECT", now, expiresAt, version, "s1", false, false);
     }
 
     @Test

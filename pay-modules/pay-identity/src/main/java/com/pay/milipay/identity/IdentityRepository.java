@@ -10,7 +10,7 @@ import java.util.Optional;
 public interface IdentityRepository {
 
     record UserRecord(String userNo, String tenantId, String ownerType, String loginName,
-                      String passwordHash, String status, int tokenVersion) {
+                      String passwordHash, String status, int tokenVersion, boolean pwdMustChange) {
     }
 
     record LeaseRecord(String status, String suspendLevel) {
