@@ -1,0 +1,123 @@
++---------------------+-------+
+| check_item          | value |
++---------------------+-------+
+| logical_table_names |   132 |
++---------------------+-------+
++-----------------+-------------------+-------+
+| check_item      | TABLE_SCHEMA      | value |
++-----------------+-------------------+-------+
+| physical_tables | mili_pay_platform |    97 |
+| physical_tables | mili_pay_summary  |     5 |
+| physical_tables | mili_pay_tenant   |    42 |
++-----------------+-------------------+-------+
++---------------------+-------------------+-------+
+| check_item          | table_schema      | value |
++---------------------+-------------------+-------+
+| flyway_history_rows | mili_pay_platform |     1 |
+| flyway_history_rows | mili_pay_tenant   |     1 |
+| flyway_history_rows | mili_pay_summary  |     1 |
+| flyway_history_rows | mili_pay_archive  |     1 |
+| flyway_history_rows | mili_pay_sandbox  |     1 |
++---------------------+-------------------+-------+
++------------+-------------------+-------+
+| check_item | TABLE_SCHEMA      | value |
++------------+-------------------+-------+
+| columns    | mili_pay_platform |  1646 |
+| columns    | mili_pay_summary  |    71 |
+| columns    | mili_pay_tenant   |   689 |
++------------+-------------------+-------+
++-----------------+-------------------+--------------+-----------------+
+| check_item      | TABLE_SCHEMA      | TABLE_NAME   | pk_columns      |
++-----------------+-------------------+--------------+-----------------+
+| P0-1_pk_columns | mili_pay_platform | account_flow | id,created_at   |
+| P0-1_pk_columns | mili_pay_platform | api_log      | id,requested_at |
+| P0-1_pk_columns | mili_pay_platform | pay_order    | id,created_at   |
+| P0-1_pk_columns | mili_pay_platform | recon_detail | id,settle_date  |
++-----------------+-------------------+--------------+-----------------+
++-------------+------------------+-----------------+--------------+
+| check_item  | TABLE_SCHEMA     | TABLE_NAME      | pk_columns   |
++-------------+------------------+-----------------+--------------+
+| P0-1_rpt_pk | mili_pay_summary | rpt_trade_daily | id,stat_date |
++-------------+------------------+-----------------+--------------+
++--------------------------+------------+------------------------------+
+| check_item               | INDEX_NAME | columns_in_index             |
++--------------------------+------------+------------------------------+
+| P0-2_account_flow_unique | PRIMARY    | id,created_at                |
+| P0-2_account_flow_unique | uk_1       | tenant_id,flow_no,created_at |
++--------------------------+------------+------------------------------+
++---------------------------------+-------------+-------------+
+| check_item                      | COLUMN_NAME | COLUMN_TYPE |
++---------------------------------+-------------+-------------+
+| P0-3_recon_detail_partition_col | settle_date | date        |
++---------------------------------+-------------+-------------+
++--------------------------+------------+---------------------------------+
+| check_item               | INDEX_NAME | columns_in_index                |
++--------------------------+------------+---------------------------------+
+| P0-3_recon_detail_unique | PRIMARY    | id,settle_date                  |
+| P0-3_recon_detail_unique | uk_1       | tenant_id,settle_date,detail_no |
++--------------------------+------------+---------------------------------+
++---------------------+-------------------+-----------------+-------------+-------------+
+| check_item          | TABLE_SCHEMA      | TABLE_NAME      | COLUMN_NAME | COLUMN_TYPE |
++---------------------+-------------------+-----------------+-------------+-------------+
+| P0-4_status_columns | mili_pay_platform | chargeback_case | status      | varchar(16) |
+| P0-4_status_columns | mili_pay_tenant   | purge_progress  | status      | varchar(16) |
++---------------------+-------------------+-----------------+-------------+-------------+
++--------------+-------------------+-----------------+------------+------------------------------+
+| check_item   | TABLE_SCHEMA      | TABLE_NAME      | INDEX_NAME | columns_in_index             |
++--------------+-------------------+-----------------+------------+------------------------------+
+| P0-4_indexes | mili_pay_platform | chargeback_case | idx_1      | tenant_id,status,created_at  |
+| P0-4_indexes | mili_pay_platform | chargeback_case | idx_2      | result,evidence_deadline     |
+| P0-4_indexes | mili_pay_platform | chargeback_case | idx_3      | channel_code,channel_case_no |
+| P0-4_indexes | mili_pay_platform | chargeback_case | PRIMARY    | id                           |
+| P0-4_indexes | mili_pay_tenant   | purge_progress  | idx_1      | tenant_id,status             |
+| P0-4_indexes | mili_pay_tenant   | purge_progress  | idx_2      | mch_no,occurred_at           |
+| P0-4_indexes | mili_pay_tenant   | purge_progress  | PRIMARY    | id                           |
++--------------+-------------------+-----------------+------------+------------------------------+
++----------------------+-------------+------------------+-------------+
+| check_item           | TABLE_NAME  | COLUMN_NAME      | COLUMN_TYPE |
++----------------------+-------------+------------------+-------------+
+| P0-5_version_columns | profit_rule | rule_version     | varchar(16) |
+| P0-5_version_columns | profit_rule | version          | int         |
+| P0-5_version_columns | sp_contract | contract_version | varchar(16) |
+| P0-5_version_columns | sp_contract | version          | int         |
++----------------------+-------------+------------------+-------------+
++---------------------+------------+-------------+-------------+
+| check_item          | TABLE_NAME | COLUMN_NAME | IS_NULLABLE |
++---------------------+------------+-------------+-------------+
+| P1_recon_diff_owner | recon_diff | owner       | YES         |
++---------------------+------------+-------------+-------------+
++--------------------+------------+-------------+-------------+
+| check_item         | TABLE_NAME | COLUMN_NAME | IS_NULLABLE |
++--------------------+------------+-------------+-------------+
+| P1_sms_code_tenant | sms_code   | tenant_id   | NO          |
++--------------------+------------+-------------+-------------+
++--------------------+------------+----------------------------------------+
+| check_item         | INDEX_NAME | columns_in_index                       |
++--------------------+------------+----------------------------------------+
+| P1_sms_code_unique | PRIMARY    | id                                     |
+| P1_sms_code_unique | uk_1       | tenant_id,mobile_hash,scene,created_at |
++--------------------+------------+----------------------------------------+
++----------------------------+------------+-----------------------+
+| check_item                 | INDEX_NAME | columns_in_index      |
++----------------------------+------------+-----------------------+
+| P1_webhook_delivery_unique | PRIMARY    | id                    |
+| P1_webhook_delivery_unique | uk_1       | tenant_id,delivery_no |
++----------------------------+------------+-----------------------+
++-----------------------------------+------------+-------------------------------+
+| check_item                        | INDEX_NAME | columns_in_index              |
++-----------------------------------+------------+-------------------------------+
+| P1_settlement_account_blind_index | idx_1      | tenant_id,owner_type,owner_no |
+| P1_settlement_account_blind_index | idx_2      | status                        |
+| P1_settlement_account_blind_index | idx_3      | tenant_id,account_no_hash     |
+| P1_settlement_account_blind_index | PRIMARY    | id                            |
++-----------------------------------+------------+-------------------------------+
++----------------+-------------------+------------------+-----------+
+| check_item     | TABLE_SCHEMA      | TABLE_NAME       | index_cnt |
++----------------+-------------------+------------------+-----------+
+| indexes_over_5 | mili_pay_tenant   | cashier_session  |         7 |
+| indexes_over_5 | mili_pay_platform | pay_order        |         7 |
+| indexes_over_5 | mili_pay_platform | recon_detail     |         6 |
+| indexes_over_5 | mili_pay_platform | recon_diff       |         6 |
+| indexes_over_5 | mili_pay_platform | saas_entitlement |         6 |
+| indexes_over_5 | mili_pay_platform | sys_user         |         6 |
++----------------+-------------------+------------------+-----------+

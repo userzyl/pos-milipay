@@ -20,7 +20,7 @@
 
 ```bash
 # 1. 创建五个 schema（只需一次）
-mysql -h127.0.0.1 -P3307 -uroot -e "CREATE DATABASE IF NOT EXISTS platform; CREATE DATABASE IF NOT EXISTS tenant; CREATE DATABASE IF NOT EXISTS summary; CREATE DATABASE IF NOT EXISTS archive; CREATE DATABASE IF NOT EXISTS sandbox;"
+mysql -h127.0.0.1 -P3307 -uroot -e "CREATE DATABASE IF NOT EXISTS mili_pay_platform; CREATE DATABASE IF NOT EXISTS mili_pay_tenant; CREATE DATABASE IF NOT EXISTS mili_pay_summary; CREATE DATABASE IF NOT EXISTS mili_pay_archive; CREATE DATABASE IF NOT EXISTS mili_pay_sandbox;"
 
 # 2. 复制本地配置（该文件不入库）
 cp pay-boot/src/main/resources/application-local.yml.example pay-boot/src/main/resources/application-local.yml

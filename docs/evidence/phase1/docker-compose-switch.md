@@ -45,9 +45,9 @@ Memurai 已执行 `shutdown nosave` 停止；本机 3307 旧 MySQL 已 `mysqladm
 ## 4. 容器 MySQL 与 Flyway
 
 - 容器 `milipay-mysql` 3307，root 空密码（仅本地 dev）。
-- 新建 `platform/tenant/summary/archive/sandbox` 五个 schema。
-- Flyway：platform 8 个迁移（V1/V2/V4/V5/V6/V8 seed/V9 mobile_hash/V11 tenant_code），tenant 4，summary 1，archive/sandbox 各 1 占位。
-- 表数：platform 97 业务表（+history）、tenant 42、summary 5。
+- 新建 `mili_pay_platform/mili_pay_tenant/mili_pay_summary/mili_pay_archive/mili_pay_sandbox` 五个 schema。
+- Flyway：mili_pay_platform 8 个迁移（V1/V2/V4/V5/V6/V8 seed/V9 mobile_hash/V11 tenant_code），mili_pay_tenant 4，mili_pay_summary 1，archive/sandbox 各 1 占位。
+- 表数：mili_pay_platform 97 业务表（+history）、mili_pay_tenant 42、mili_pay_summary 5。
 
 ## 5. 应用回归
 

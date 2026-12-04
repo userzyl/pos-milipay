@@ -55,7 +55,7 @@ mvn -pl pay-boot flyway:validate
 
 # 启动（local，五库）
 java -jar pay-boot/target/pay-boot.jar --spring.profiles.active=local
-# 结果：/actuator/health = UP，platform/tenant/summary/archive/sandbox 五个数据源均为 UP
+# 结果：/actuator/health = UP，mili_pay_platform/tenant/summary/archive/sandbox 五个数据源均为 UP
 
 # 统一信封
 curl -s http://localhost:8080/v1/helper/ping

@@ -44,7 +44,7 @@ jobs:
 
       - name: Create five schemas
         run: |
-          mysql -h127.0.0.1 -P3306 -uroot -e "CREATE DATABASE platform CHARACTER SET utf8mb4; CREATE DATABASE tenant CHARACTER SET utf8mb4; CREATE DATABASE summary CHARACTER SET utf8mb4; CREATE DATABASE archive CHARACTER SET utf8mb4; CREATE DATABASE sandbox CHARACTER SET utf8mb4;"
+          mysql -h127.0.0.1 -P3306 -uroot -e "CREATE DATABASE mili_pay_platform CHARACTER SET utf8mb4; CREATE DATABASE mili_pay_tenant CHARACTER SET utf8mb4; CREATE DATABASE mili_pay_summary CHARACTER SET utf8mb4; CREATE DATABASE mili_pay_archive CHARACTER SET utf8mb4; CREATE DATABASE mili_pay_sandbox CHARACTER SET utf8mb4;"
 
       - name: Flyway clean + migrate + validate
         env:
@@ -55,7 +55,7 @@ jobs:
         run: |
           chmod +x ./scripts/db/migrate-local.sh
           ./scripts/db/migrate-local.sh
-          mvn -N -q flyway:validate -Dflyway.url="jdbc:mysql://127.0.0.1:3306/platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true" -Dflyway.user=root -Dflyway.password= -Dflyway.locations=filesystem:db/flyway/platform
+          mvn -N -q flyway:validate -Dflyway.url="jdbc:mysql://127.0.0.1:3306/mili_pay_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true" -Dflyway.user=root -Dflyway.password= -Dflyway.locations=filesystem:db/flyway/platform
 
       - name: Build and test
         run: mvn -B -T 1C clean verify

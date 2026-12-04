@@ -41,7 +41,7 @@
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <springdoc.version>2.5.0</springdoc.version>
         <archunit.version>1.3.0</archunit.version>
-        <flyway.url>jdbc:mysql://127.0.0.1:3307/platform?useUnicode=true&amp;characterEncoding=utf8&amp;serverTimezone=Asia/Shanghai&amp;useSSL=false&amp;allowPublicKeyRetrieval=true</flyway.url>
+        <flyway.url>jdbc:mysql://127.0.0.1:3307/mili_pay_platform?useUnicode=true&amp;characterEncoding=utf8&amp;serverTimezone=Asia/Shanghai&amp;useSSL=false&amp;allowPublicKeyRetrieval=true</flyway.url>
         <flyway.user>root</flyway.user>
         <flyway.password></flyway.password>
         <flyway.locations>filesystem:${maven.multiModuleProjectDirectory}/db/flyway/platform</flyway.locations>

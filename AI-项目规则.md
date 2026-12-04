@@ -24,7 +24,7 @@ scope: 单个项目生效；通用行为规则见 AI-全局规则.md
 | 构建命令 | 后端 `mvn -B -T 1C clean package`；前端 `pnpm -r build` |
 | 测试命令 | 后端 `mvn -B test`；前端 `pnpm -r test`；契约/集成按 `02/21` |
 | 启动命令 | 后端 `java -jar pay-boot/target/pay-boot.jar --spring.profiles.active=local`（8080）；前端 `pnpm dev:op` / `dev:sp` / `dev:mch` / `dev:dm`（5173–5176） |
-| 数据库 | MySQL 8.0；本地 3307；5 个 schema：`platform`（资金真相，可写）、`tenant`（租户业务，可写）、`summary`（报表，只读）、`archive`（归档，只读）、`sandbox`（沙箱，隔离）；连接串不含密码 |
+| 数据库 | MySQL 8.0；本地 3307；5 个物理 schema 统一 `mili_pay_` 前缀：`mili_pay_platform`（资金真相，可写）、`mili_pay_tenant`（租户业务，可写）、`mili_pay_summary`（报表，只读）、`mili_pay_archive`（归档，只读）、`mili_pay_sandbox`（沙箱，隔离）；Flyway 目录仍按逻辑名 platform/tenant/... 分组；连接串不含密码 |
 | 中间件 | Redis 7.x、RocketMQ 5.x、MinIO、XXL-JOB |
 | 部署方式 | 四种形态共用同一个 `pay-boot` 镜像/同一套 Flyway：Docker Compose、systemd、宝塔、1Panel；Nginx 前置 |
 | 环境 | `local/dev/test/staging/prod/sandbox` 六套；差异只在配置，镜像与脚本同一套；生产与 CI 的 JDK 发行版/主版本、MySQL 小版本尽量对齐 |
