@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pay.milipay.common.error.BizException;
 import com.pay.milipay.common.error.CommonErrorCode;
 import com.pay.milipay.contracts.merchant.AppCredentialApi;
+import com.pay.milipay.contracts.notify.NotifyApi;
+import com.pay.milipay.contracts.notify.NotifyApi.NotifyEvent;
 import com.pay.milipay.contracts.notify.WebhookEndpointApi;
 import com.pay.milipay.notify.entity.OutboxMessagePO;
 import com.pay.milipay.notify.mapper.OutboxMessageMapper;
@@ -40,7 +42,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @ConditionalOnProperty(prefix = "pay.notify", name = "enabled", havingValue = "true")
-public class NotifyService {
+public class NotifyService implements NotifyApi {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyService.class);
     /** 第 2–9 阶等待秒数；第 1 次立即发送。 */
@@ -67,11 +69,8 @@ public class NotifyService {
     }
 
     /** 发布事件。同一 (aggregateType, aggregateId, eventType) 只落一条 Outbox。 */
-    public record Event(String tenantId, String aggregateType, String aggregateId, String eventType,
-                        String payloadJson) {
-    }
-
-    public String publish(Event event) {
+    @Override
+    public String publish(NotifyEvent event) {
         if (event == null || isBlank(event.aggregateType()) || isBlank(event.aggregateId())
                 || isBlank(event.eventType()) || isBlank(event.payloadJson())) {
             throw new BizException(CommonErrorCode.PARAM_MISSING);

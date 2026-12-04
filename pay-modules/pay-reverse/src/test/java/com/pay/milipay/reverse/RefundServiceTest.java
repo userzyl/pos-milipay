@@ -70,7 +70,7 @@ class RefundServiceTest {
 
     private RefundService service() {
         return new RefundService(refundMapper, traceMapper, idempotencyMapper, tradeQueryApi,
-                List.of(adapter), template, objectMapper);
+                List.of(adapter), template, objectMapper, mock(org.springframework.beans.factory.ObjectProvider.class));
     }
 
     private RefundService.ApplyCommand command(long amount) {
@@ -151,7 +151,7 @@ class RefundServiceTest {
                 .when(refundMapper).insert(any(RefundOrderPO.class));
         when(refundMapper.selectOne(any())).thenAnswer(inv -> stored.get());
         RefundService s = new RefundService(refundMapper, traceMapper, idempotencyMapper, tradeQueryApi,
-                List.of(processing), template, objectMapper);
+                List.of(processing), template, objectMapper, mock(org.springframework.beans.factory.ObjectProvider.class));
 
         RefundService.RefundView view = s.apply(command(100));
 

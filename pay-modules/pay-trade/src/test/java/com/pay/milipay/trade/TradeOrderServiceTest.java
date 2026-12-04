@@ -80,7 +80,7 @@ class TradeOrderServiceTest {
         };
         service = new TradeOrderService(orderMapper, traceMapper, attributionMapper, routeLogMapper,
                 idempotencyMapper, appCredentialApi, merchantQueryApi, riskApi, routeApi,
-                attributionSnapshotApi, List.of(adapter), template, objectMapper);
+                attributionSnapshotApi, List.of(adapter), template, objectMapper, mock(org.springframework.beans.factory.ObjectProvider.class));
         when(appCredentialApi.find("APP1")).thenReturn(Optional.of(new AppCredentialApi.AppSnapshot(
                 "APP1", "T0001", "M0001", "ACTIVE", "HMAC_SHA256", Set.of("127.0.0.1"))));
         when(merchantQueryApi.find("T0001", "M0001")).thenReturn(Optional.of(
@@ -189,7 +189,7 @@ class TradeOrderServiceTest {
         };
         TradeOrderService s = new TradeOrderService(orderMapper, traceMapper, attributionMapper,
                 routeLogMapper, idempotencyMapper, appCredentialApi, merchantQueryApi, riskApi,
-                routeApi, attributionSnapshotApi, List.of(notReady), template, objectMapper);
+                routeApi, attributionSnapshotApi, List.of(notReady), template, objectMapper, mock(org.springframework.beans.factory.ObjectProvider.class));
 
         assertThatThrownBy(() -> s.create(command())).isInstanceOf(BizException.class);
         verify(orderMapper, never()).insert(any(com.pay.milipay.trade.entity.PayOrderPO.class));

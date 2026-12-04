@@ -7,6 +7,7 @@ import com.pay.milipay.adapters.spi.ChannelAdapter;
 import com.pay.milipay.common.error.BizException;
 import com.pay.milipay.common.error.CommonErrorCode;
 import com.pay.milipay.contracts.trade.TradeQueryApi;
+import com.pay.milipay.contracts.notify.NotifyApi;
 import com.pay.milipay.kernel.channel.ChannelState;
 import com.pay.milipay.reverse.entity.IdempotencyRecordPO;
 import com.pay.milipay.reverse.entity.RefundOrderPO;
@@ -50,11 +51,13 @@ public class RefundService {
     private final Map<String, ChannelAdapter> adapters;
     private final TransactionTemplate transactionTemplate;
     private final ObjectMapper objectMapper;
+    private final org.springframework.beans.factory.ObjectProvider<NotifyApi> notifyApiProvider;
 
     public RefundService(RefundOrderMapper refundMapper, RefundOrderTraceMapper traceMapper,
                          RefundIdempotencyMapper idempotencyMapper, TradeQueryApi tradeQueryApi,
                          List<ChannelAdapter> adapterList, TransactionTemplate transactionTemplate,
-                         ObjectMapper objectMapper) {
+                         ObjectMapper objectMapper,
+                         org.springframework.beans.factory.ObjectProvider<NotifyApi> notifyApiProvider) {
         this.refundMapper = refundMapper;
         this.traceMapper = traceMapper;
         this.idempotencyMapper = idempotencyMapper;
@@ -64,6 +67,7 @@ public class RefundService {
         this.adapters = Map.copyOf(map);
         this.transactionTemplate = transactionTemplate;
         this.objectMapper = objectMapper;
+        this.notifyApiProvider = notifyApiProvider;
     }
 
     public record ApplyCommand(String tenantId, String payNo, String outRefundNo, long amount,
@@ -110,6 +114,7 @@ public class RefundService {
         ChannelState state = callChannel(adapter, command, refundNo);
         RefundView result = applyChannelState(initial, state, pay);
         updateIdem(command.tenantId(), command.outRefundNo(), result);
+        publishRefundEvent(result, command.tenantId());
         return result;
     }
 
@@ -126,6 +131,21 @@ public class RefundService {
             throw new BizException(CommonErrorCode.RESOURCE_NOT_FOUND);
         }
         return toView(po);
+    }
+
+    private void publishRefundEvent(RefundView view, String tenantId) {
+        NotifyApi api = notifyApiProvider.getIfAvailable();
+        if (api == null) {
+            return;
+        }
+        String eventType = "SUCCESS".equals(view.status()) ? "refund.success"
+                : "FAILED".equals(view.status()) ? "refund.failed" : "refund.processing";
+        try {
+            api.publish(new NotifyApi.NotifyEvent(tenantId, "REFUND", view.refundNo(), eventType,
+                    writeJson(view)));
+        } catch (RuntimeException e) {
+            log.warn("notify publish failed refundNo={}", view.refundNo());
+        }
     }
 
     private void persist(ApplyCommand command, RefundView view, String requestHash) {

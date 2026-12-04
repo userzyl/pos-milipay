@@ -11,6 +11,7 @@ import com.pay.milipay.contracts.merchant.AppCredentialApi;
 import com.pay.milipay.contracts.merchant.MerchantQueryApi;
 import com.pay.milipay.contracts.risk.RiskApi;
 import com.pay.milipay.contracts.route.RouteApi;
+import com.pay.milipay.contracts.notify.NotifyApi;
 import com.pay.milipay.kernel.channel.ChannelState;
 import com.pay.milipay.kernel.money.FeeCalculator;
 import com.pay.milipay.kernel.money.Rounding;
@@ -67,6 +68,7 @@ public class TradeOrderService implements com.pay.milipay.contracts.trade.TradeQ
     private final Map<String, ChannelAdapter> adapters;
     private final TransactionTemplate transactionTemplate;
     private final ObjectMapper objectMapper;
+    private final org.springframework.beans.factory.ObjectProvider<NotifyApi> notifyApiProvider;
 
     public TradeOrderService(PayOrderMapper orderMapper, PayOrderTraceMapper traceMapper,
                              OrderAttributionSnapshotMapper attributionMapper,
@@ -76,7 +78,8 @@ public class TradeOrderService implements com.pay.milipay.contracts.trade.TradeQ
                              RiskApi riskApi, RouteApi routeApi,
                              AttributionSnapshotApi attributionSnapshotApi,
                              List<ChannelAdapter> adapterList,
-                             TransactionTemplate transactionTemplate, ObjectMapper objectMapper) {
+                             TransactionTemplate transactionTemplate, ObjectMapper objectMapper,
+                             org.springframework.beans.factory.ObjectProvider<NotifyApi> notifyApiProvider) {
         this.orderMapper = orderMapper;
         this.traceMapper = traceMapper;
         this.attributionMapper = attributionMapper;
@@ -92,6 +95,7 @@ public class TradeOrderService implements com.pay.milipay.contracts.trade.TradeQ
         this.adapters = Map.copyOf(map);
         this.transactionTemplate = transactionTemplate;
         this.objectMapper = objectMapper;
+        this.notifyApiProvider = notifyApiProvider;
     }
 
     /** 下单命令。金额单位分。 */
@@ -182,6 +186,7 @@ public class TradeOrderService implements com.pay.milipay.contracts.trade.TradeQ
         ChannelState state = callChannel(adapter, command, payNo);
         OrderView finalView = applyChannelState(initial, state, app.tenantId());
         updateIdempotentResponse(app.tenantId(), command.outTradeNo(), finalView);
+        publishOrderEvent(finalView, app.tenantId());
         return finalView;
     }
 
@@ -364,6 +369,22 @@ public class TradeOrderService implements com.pay.milipay.contracts.trade.TradeQ
         }
         orderMapper.updateById(order);
         return toView(order);
+    }
+
+    /** 通知只出不进；发布失败不影响交易响应。 */
+    private void publishOrderEvent(OrderView view, String tenantId) {
+        NotifyApi api = notifyApiProvider.getIfAvailable();
+        if (api == null) {
+            return;
+        }
+        String eventType = "SUCCESS".equals(view.status()) ? "payment.success"
+                : "FAILED".equals(view.status()) ? "payment.failed" : "payment.processing";
+        try {
+            api.publish(new NotifyApi.NotifyEvent(tenantId, "PAY_ORDER", view.payNo(), eventType,
+                    writeJson(view)));
+        } catch (RuntimeException e) {
+            log.warn("notify publish failed payNo={}", view.payNo());
+        }
     }
 
     private void transition(PayOrderPO order, String to, String channelStatus, String source) {

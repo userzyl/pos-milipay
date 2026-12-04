@@ -32,3 +32,16 @@ NotifyServiceTest 6 个全绿：重复事件去重、成功投递、失败退避
 | 交易/退款事件生产者接线 | 未接线：trade/reverse 未调用 `NotifyApi`；Outbox 可发布但尚无业务调用方 |
 | 真实商户端点 | 未联调：隧道 `3a959b2978.xicp.fun:443` 当前映射到 `192.168.0.135:3389`（RDP），不是本地 8080 |
 | 回调收敛/异常池/24h | P2-07 剩余，未完成 |
+
+## 4. 事件生产者接线（2026-12-04 补充）
+
+- `NotifyApi` 扩展 `NotifyEvent` + `publish`；`NotifyService` 实现。
+- trade 下单后发布 `payment.processing/success/failed`；reverse 退款后发布 `refund.processing/success/failed`。
+- 发布为 best-effort：通知模块缺失或发布异常只记日志，不影响交易/退款响应；Outbox 幂等去重。
+- 单测覆盖构造函数接线；通知失败不影响主链的语义由 try/catch 与 Outbox 异步投递保证。
+
+## 5. 仍未实现
+
+- 站内信/邮件/短信渠道、频控/退订（当前仅 Webhook）。
+- 真实商户端点投递（隧道映射仍指向 3389）。
+- 回调收敛/异常池/24h 终态（P2-07 剩余，隧道未通）。

@@ -94,7 +94,7 @@ class NotifyServiceTest {
         when(outboxMapper.insert(any(OutboxMessagePO.class)))
                 .thenThrow(new DuplicateKeyException("dup"));
 
-        String result = service(false).publish(new NotifyService.Event("T0001", "PAY_ORDER", "PAY1",
+        String result = service(false).publish(new com.pay.milipay.contracts.notify.NotifyApi.NotifyEvent("T0001", "PAY_ORDER", "PAY1",
                 "payment.success", "{\"a\":1}"));
 
         assertThat(result).isEqualTo("DUPLICATE");
