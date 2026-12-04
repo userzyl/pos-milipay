@@ -83,6 +83,17 @@ class SplitServiceTest {
     }
 
     @Test
+    void reverse_requires_reason_and_valid_state() {
+        com.pay.milipay.settle.entity.SplitOrderPO po = new com.pay.milipay.settle.entity.SplitOrderPO();
+        po.splitNo = "SP1";
+        po.status = "PROCESSING";
+        when(orderMapper.selectOne(any())).thenReturn(po);
+        assertThatThrownBy(() -> service.reverse("T1", "SP1", " "))
+                .isInstanceOf(BizException.class);
+        assertThat(service.reverse("T1", "SP1", "refund").status).isEqualTo("REVERSED");
+    }
+
+    @Test
     void valid_split_creates_orders() {
         when(receiverMapper.selectOne(any())).thenReturn(receiver("AUTHORIZED", 3000));
         List<?> result = service.apply("T1", "PAY1", "OS1",

@@ -44,6 +44,26 @@ public class SplitService {
     public record Share(String receiverNo, long amountFen, Integer ratioBp) {
     }
 
+    /** 分账回退：仅允许 PROCESSING/SUCCESS；记录原因，不改历史金额。 */
+    public SplitOrderPO reverse(String tenantId, String splitNo, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING, "回退原因必填");
+        }
+        SplitOrderPO po = orderMapper.selectOne(new QueryWrapper<SplitOrderPO>()
+                .eq("tenant_id", tenantId).eq("split_no", splitNo).last("LIMIT 1"));
+        if (po == null) {
+            throw new BizException(CommonErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (!"PROCESSING".equals(po.status) && !"SUCCESS".equals(po.status)) {
+            throw new BizException(CommonErrorCode.ILLEGAL_STATE_TRANSITION);
+        }
+        po.status = "REVERSED";
+        po.reversedRef = reason;
+        po.finishedAt = LocalDateTime.now();
+        orderMapper.updateById(po);
+        return po;
+    }
+
     public List<SplitOrderPO> apply(String tenantId, String payNo, String outSplitNo,
                                     List<Share> shares) {
         if (shares == null || shares.isEmpty()) {
