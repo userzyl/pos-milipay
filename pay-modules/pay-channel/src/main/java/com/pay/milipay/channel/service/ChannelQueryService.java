@@ -69,4 +69,16 @@ public class ChannelQueryService implements ChannelQueryApi {
                 .eq("channel_code", channelCode).last("LIMIT 1"));
         return channel != null && "ONLINE".equals(channel.status);
     }
+
+    @Override
+    public boolean directExclusive(String channelCode, String sourceNo) {
+        if (sourceNo != null && !sourceNo.isBlank()) {
+            SourcePO source = sourceMapper.selectOne(new QueryWrapper<SourcePO>()
+                    .eq("source_no", sourceNo).last("LIMIT 1"));
+            return source != null && "DIRECT".equals(source.upstreamType);
+        }
+        ChannelPO channel = channelMapper.selectOne(new QueryWrapper<ChannelPO>()
+                .eq("channel_code", channelCode).last("LIMIT 1"));
+        return channel != null && "L0".equals(channel.coopLevel);
+    }
 }

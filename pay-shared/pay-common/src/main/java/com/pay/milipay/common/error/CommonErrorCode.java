@@ -11,6 +11,7 @@ public enum CommonErrorCode implements ErrorCode {
     AUTH_DECLARATION_MISSING("70300004", "令牌缺失租户声明", 0, ErrorAction.NONE),
     AUTH_INVALID("70300005", "令牌已失效（改密/停用/降权）", 0, ErrorAction.NONE),
     TENANT_SUSPENDED("10200014", "租户停机（L4 停新交易）", 0, ErrorAction.CONTACT_SUPPORT),
+    ONBOARD_TYPE_CONFLICT("10200015", "入驻方式判定冲突", 0, ErrorAction.CONTACT_SUPPORT),
     NO_PERMISSION("70300001", "无该功能权限", 0, ErrorAction.NONE),
     RESOURCE_NOT_FOUND("70300002", "资源不存在或无权访问（同形返回）", 0, ErrorAction.NONE),
     READONLY_WRITE_REJECTED("70300009", "只读模式下不允许写操作", 0, ErrorAction.NONE),

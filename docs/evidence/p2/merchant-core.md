@@ -26,7 +26,14 @@
 - `ApplymentStateMachine`：七步 + 补件回环 + 终态不可逆，2 个测试。
 - 全量 **113 个，0 失败**。
 
-## 4. 未完成
+## 4. 剩余表与入口判定（补充）
+
+- 22 张表通用管理：`GET/POST /v1/admin/merchant/entity/{type}?tenant_id=...`、`/v1/mch/entity/{type}`；`app_secret` 只回显 tail。
+- 入口三步判定：渠道直连标记（`ChannelQueryApi.directExclusive`）+ 既有服务商绑定 + 合同类型；冲突返回 `10200015`，成功写 `entry_mode_evid`。
+- 验收：store 新增/列表；DIRECT 进件成功且 evid 含 `channelMode/contractType/boundSpNo`；渠道直连+INDIRECT 合同被拒绝 10200015。
+- KYC/KYB 表设计草案：`docs/db/KYC-KYB补充表设计草案.md`（待评审，不落库）。
+
+## 5. 未完成
 
 - 进件入口间连/直连的“三步判定”当前按 sourceNo 是否为空近似，证据快照 `entry_mode_evid` 未写；见 Q-26。
 - 其余 22 张表的服务/管理接口、KYC/KYB、密钥/费率/门店/终端完整流程待后续。

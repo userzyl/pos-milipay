@@ -26,4 +26,7 @@ public interface ChannelQueryApi {
 
     /** 渠道是否可路由：开关开启、当前不在维护窗口。 */
     boolean routable(String channelCode);
+
+    /** 该渠道/号源是否直连专属（进件入口判定第①步）。 */
+    boolean directExclusive(String channelCode, String sourceNo);
 }

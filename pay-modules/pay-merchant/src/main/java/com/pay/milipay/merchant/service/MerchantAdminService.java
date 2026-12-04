@@ -33,7 +33,8 @@ public class MerchantAdminService {
     }
 
     public record ApplyCommand(String mchNo, String spNo, String channelCode, String sceneCode,
-                               String sourceNo, String categoryCode, String mchName) {
+                               String sourceNo, String categoryCode, String mchName,
+                               String contractType) {
     }
 
     private final MchProfileMapper mchMapper;
@@ -73,12 +74,24 @@ public class MerchantAdminService {
                 || command.channelCode() == null) {
             throw new BizException(CommonErrorCode.PARAM_MISSING);
         }
-        boolean direct = command.sourceNo() == null || command.sourceNo().isBlank();
-        String entryMode = direct ? "DIRECT" : "INDIRECT";
-        String spNo = direct ? "0" : command.spNo();
-        if (!direct) {
+        boolean directFlag = channelQueryApi.directExclusive(command.channelCode(), command.sourceNo());
+        MchProfilePO existing = command.mchNo() == null ? null : mchMapper.selectOne(
+                new QueryWrapper<MchProfilePO>().eq("tenant_id", tenantId)
+                        .eq("mch_no", command.mchNo()).last("LIMIT 1"));
+        String boundSpNo = existing == null ? null : existing.spNo;
+        EntryModeResolver.Decision decision = EntryModeResolver.resolve(
+                directFlag, boundSpNo, command.contractType());
+        if (!decision.ok()) {
+            throw new BizException(CommonErrorCode.ONBOARD_TYPE_CONFLICT, decision.conflictReason());
+        }
+        String entryMode = decision.entryMode();
+        String spNo = "DIRECT".equals(entryMode) ? "0" : command.spNo();
+        if ("INDIRECT".equals(entryMode) && (spNo == null || spNo.isBlank())) {
+            throw new BizException(CommonErrorCode.ONBOARD_TYPE_CONFLICT, "间连进件缺少服务商");
+        }
+        if (!"DIRECT".equals(entryMode)) {
             boolean available = channelQueryApi.availableSources(tenantId, command.channelCode(), command.sceneCode())
-                    .stream().anyMatch(s -> command.sourceNo().equals(s.sourceNo()));
+                    .stream().anyMatch(s -> command.sourceNo() != null && command.sourceNo().equals(s.sourceNo()));
             if (!available) {
                 throw new BizException(CommonErrorCode.NO_ROUTE, "号源不可用或不属于当前租户");
             }
@@ -89,6 +102,12 @@ public class MerchantAdminService {
         po.mchNo = command.mchNo();
         po.spNo = spNo;
         po.entryMode = entryMode;
+        try {
+            po.entryModeEvid = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .writeValueAsString(decision.evidence());
+        } catch (Exception e) {
+            throw new IllegalStateException("cannot serialize entry mode evidence", e);
+        }
         po.step = "SUBMITTED";
         po.status = "PENDING";
         po.submittedAt = LocalDateTime.now();
