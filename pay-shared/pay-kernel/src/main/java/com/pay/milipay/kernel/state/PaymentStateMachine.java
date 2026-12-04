@@ -10,6 +10,10 @@ public final class PaymentStateMachine {
     private PaymentStateMachine() {
     }
 
+    /**
+     * 支付单合法流转：INIT→PAYING→SUCCESS/FAILED/CLOSED；退款是成功态叠加。
+     * 终态（FAILED/CLOSED/REFUNDED）不可逆，任何非法 event 返回 10500002 而不是抛异常。
+     */
     public static TransitionDecision apply(PaymentState current, PaymentEvent event) {
         if (current == null || event == null) {
             return TransitionDecision.deny(ILLEGAL_TRANSITION);

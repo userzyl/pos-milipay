@@ -37,6 +37,10 @@ public final class ChannelStateNormalizer {
     private ChannelStateNormalizer() {
     }
 
+    /**
+     * 判定顺序不可调：适配器故障/验签 → 不可解析/网络/5xx → 成功码+金额 → 失败码 → 处理中码 → 未知。
+     * 成功码但金额不符必须落 UNKNOWN，绝不能判成功；未知/接口错/系统错都保持处理中。
+     */
     public static ChannelState normalize(NormalizeInput input) {
         if (input.adapterFault()) {
             return ChannelState.SYSTEM_ERROR;

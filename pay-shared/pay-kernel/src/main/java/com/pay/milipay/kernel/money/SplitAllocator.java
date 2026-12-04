@@ -42,6 +42,10 @@ public final class SplitAllocator {
     private SplitAllocator() {
     }
 
+    /**
+     * 按"定额 + 比例"拆分总额。比例部分先向下取整，剩余尾差统一给最后一个比例接收方，
+     * 保证"各接收方之和 == 总额"；没有比例接收方时给最后一位。
+     */
     public static SplitResult allocate(long totalFen, List<SplitShare> shares) {
         if (totalFen < 0) {
             throw new IllegalArgumentException("totalFen must not be negative");

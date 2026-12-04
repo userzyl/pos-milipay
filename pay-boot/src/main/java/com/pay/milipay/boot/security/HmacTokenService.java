@@ -41,6 +41,9 @@ public class HmacTokenService {
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * 签发紧凑令牌。只签名声明，不加密；令牌必须只经 HttpOnly Cookie/Bearer 传递，禁止 localStorage。
+     */
     public String issue(TokenClaims claims) {
         try {
             byte[] payload = objectMapper.writeValueAsBytes(claims);
@@ -53,6 +56,10 @@ public class HmacTokenService {
         }
     }
 
+    /**
+     * 六步校验顺序固定（签名→过期→版本→租约→角色→数据域）。任一步失败即拒绝，不降级；
+     * 签名用常量时间比较，避免时序侧信道。
+     */
     public TokenResult validate(String token) {
         if (token == null || token.isBlank()) {
             return TokenResult.fail(CommonErrorCode.AUTH_DECLARATION_MISSING);

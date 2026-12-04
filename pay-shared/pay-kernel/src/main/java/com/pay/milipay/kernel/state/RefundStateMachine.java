@@ -10,6 +10,10 @@ public final class RefundStateMachine {
     private RefundStateMachine() {
     }
 
+    /**
+     * 退款单合法流转：APPLIED→APPROVING→PROCESSING→SUCCESS/FAILED/CLOSED。
+     * 渠道未知时保持 PROCESSING（由查单收敛），不能直接落 FAILED；终态不可逆。
+     */
     public static TransitionDecision apply(RefundState current, RefundEvent event) {
         if (current == null || event == null) {
             return TransitionDecision.deny(ILLEGAL_TRANSITION);

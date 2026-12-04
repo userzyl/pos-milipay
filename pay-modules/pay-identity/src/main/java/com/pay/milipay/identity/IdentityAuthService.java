@@ -28,6 +28,10 @@ public class IdentityAuthService implements IdentityApi {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /**
+     * 密码认证。账号不存在/密码错统一返回 BAD_CREDENTIALS；停用与租户停用分别拒绝。
+     * 只有唯一匹配账号才允许登录：同名跨租户需先确认租户解析方式（Q-19）。
+     */
     @Override
     public AuthUser authenticate(String loginName, String rawPassword, Entry entry) {
         List<IdentityRepository.UserRecord> users = repository.findUsers(loginName);
@@ -65,6 +69,9 @@ public class IdentityAuthService implements IdentityApi {
         repository.openSession(command);
     }
 
+    /**
+     * 登出/踢下线必须落服务端失效；只清 Cookie 不算登出。
+     */
     @Override
     public void revokeSession(String sessionId, String reason) {
         repository.revokeSession(sessionId, reason);
@@ -75,6 +82,9 @@ public class IdentityAuthService implements IdentityApi {
         return repository.sessionActive(sessionId);
     }
 
+    /**
+     * 刷新只更新会话哈希与过期时间，不改变角色/数据域/只读状态。
+     */
     @Override
     public void refreshSession(String sessionId, String newTokenHash, Instant expireAt) {
         repository.refreshSession(sessionId, newTokenHash, expireAt);

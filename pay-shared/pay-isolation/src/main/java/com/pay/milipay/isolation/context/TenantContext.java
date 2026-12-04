@@ -18,6 +18,9 @@ public final class TenantContext {
         return HOLDER.get();
     }
 
+    /**
+     * fail-closed：拿不到上下文直接抛错，禁止以系统身份兜底。
+     */
     public static TenantPrincipal require() {
         TenantPrincipal principal = HOLDER.get();
         if (principal == null) {

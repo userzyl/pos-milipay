@@ -76,6 +76,7 @@ pos-milipay/
 | 权限 | 四端后台 HttpOnly Cookie；开放 API HMAC 签名；权限码注册；数据域五档；`view-as` 只读；越权 404 同形 |
 | 测试 | JUnit 5 + Mockito + Testcontainers；前端 Vitest + @vue/test-utils + jsdom；核心领域覆盖率 ≥90%，整体 ≥70%；Z1–Z14 每 PR 必跑 |
 | 前端 | Vue `<script setup lang="ts">`；禁止 `any`/`@ts-ignore`；金额只 `<PayAmount>`；状态只 `<PayStatusTag>`；敏感字段掩码；权限不足按钮不显示 |
+| 注释 | 新代码必须写用途/关键规则/原因；公共类/接口写用途，关键业务方法写"做什么、约束"，复杂分支、状态机、金额/费率/限额/幂等/租户逻辑必须解释原因；不逐行复述代码；核心公共模块收尾时补齐 |
 | 其他 | 时区 `Asia/Shanghai`；ID 生成用项目统一生成器；禁止 `double/float/BigDecimal` 金额；禁止运行时 `page-schema`；生产 sourcemap 关闭 |
 
 ---
@@ -124,6 +125,7 @@ pos-milipay/
 ## 6 DoD 补充（全局 DoD 之外）
 
 - [ ] 功能与 `07-x` 的 AC 逐条对齐，验收人签字。
+- [ ] 注释覆盖关键逻辑：公共类/接口有用途说明，状态机/金额/费率/限额/幂等/租户校验有"为什么/约束"说明，无逐行复述。
 - [ ] 单测覆盖核心分支；Z1–Z14 通过；核心领域 ≥90%，整体 ≥70%。
 - [ ] OpenAPI 已更新并通过字段门禁（4xx/5xx、schema、示例、权限码、幂等）。
 - [ ] 错误码已注册；权限码已注册；`doc_url` 可查。
@@ -163,6 +165,7 @@ pos-milipay/
 | R-019 | 启动报 `BeanDefinitionOverrideException: requestContextFilter`，应用起不来 | 自定义过滤器类名/Bean 名与 Spring Boot `WebMvcAutoConfiguration.requestContextFilter` 撞名 | 自定义过滤器显式命名，如 `@Component("payRequestContextFilter")` | `mvn -pl pay-boot test` 能加载上下文；启动后 `/actuator/health` = UP |
 | R-020 | `verify-doc-baseline.ps1` 报解析错误或 `ConvertFrom-Json` 无效，退出 1/2 | PowerShell 5.1 默认按 ANSI 读无 BOM 的 UTF-8 中文，字符串引号被多字节字符吞掉 | 脚本存 UTF-8 BOM；所有 `Get-Content` 加 `-Encoding UTF8`；无 pwsh 的机器用 `powershell.exe -File` | `powershell -NoProfile -File scripts/verify-doc-baseline.ps1 -Quiet` 输出 `PASS 52/52` 且退出 0 |
 | R-021 | Flyway 9 连 MySQL 8.4 报 unsupported database | Boot 3.2 默认 Flyway 9；本机 MySQL 8.4 | 用 Boot 3.3（Flyway 10.10 + `flyway-mysql`）；Flyway 仍只在 P1-07/P1-08 通过后启用 | `mvn -pl pay-boot dependency:tree` 显示 flyway-core/mysql 10.10.0；P1-08 前 `FlywayAutoConfiguration` 保持排除 |
+| R-022 | 关键逻辑（状态机/金额/尾差/租户谓词/会话撤销）无注释，后人只能从代码猜规则，改动易破坏资金或隔离约束 | 只追求"代码能跑"，把约束留在文档/口头 | 新代码按注释规范：公共类/接口写用途；关键方法写做什么+约束；复杂分支/状态流转/金额费率限额/幂等/租户校验写原因；不逐行复述 | PR 自检勾选"注释覆盖关键逻辑"；抽查 `pay-kernel`/`pay-isolation`/`pay-boot` 关键类是否有用途与约束注释 |
 
 ### 7.1 26 号 P0/P1 台账（防遗忘）
 
@@ -190,6 +193,7 @@ pos-milipay/
 |---|---|---|
 | 2026-12-04 | 首次填实：项目事实、目录分层、18 条已知坑、26 号 P0/P1 台账、F15/F14/版本/页面口径 | 产品需求、01/02/03 分层文档、26 号校验报告、全流程开发清单 v1.0 |
 | 2026-12-04 | 新增 R-019～R-021（过滤器 Bean 撞名、PowerShell UTF-8 读取、Flyway/MySQL 8.4 版本）；P1 骨架实测回填 | P1 实施证据（`docs/evidence/phase1/verification.md`） |
+| 2026-12-04 | 新增注释规范与 R-022；DoD/进度自检增加"注释覆盖关键逻辑"；P2-01 代码按规范补齐 | 用户固定规范 |
 
 ---
 

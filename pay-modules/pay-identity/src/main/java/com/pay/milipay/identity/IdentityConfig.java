@@ -11,6 +11,10 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+/**
+ * 仅在 pay.identity.enabled=true（local/staging/prod）时装配身份持久层；
+ * 默认测试上下文不连库，保持 P1 快速冒烟。
+ */
 @Configuration
 @ConditionalOnProperty(prefix = "pay.identity", name = "enabled", havingValue = "true")
 @MapperScan("com.pay.milipay.identity.mapper")

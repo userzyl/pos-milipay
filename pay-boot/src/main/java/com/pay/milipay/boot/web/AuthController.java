@@ -48,6 +48,10 @@ public class AuthController {
         this.tokenService = tokenService;
     }
 
+    /**
+     * 密码登录：认证成功后签发令牌、登记服务端会话、下发 HttpOnly Cookie。
+     * 账号不存在/密码错/停用一律 401，避免账号枚举；租户停用 403。
+     */
     @PostMapping("/login")
     public Result<LoginResponse> login(@RequestBody LoginRequest request,
                                        HttpServletRequest httpRequest,
@@ -83,6 +87,9 @@ public class AuthController {
                 TraceContext.requestId(), TraceContext.traceId());
     }
 
+    /**
+     * 刷新只续期，不扩大角色/数据域/只读状态（02/06 §3.3）；同时更新服务端会话哈希与过期时间。
+     */
     @PostMapping("/refresh")
     public Result<LoginResponse> refresh(HttpServletResponse httpResponse) {
         TokenClaims current = SecurityContext.claims();
@@ -104,6 +111,9 @@ public class AuthController {
                 TraceContext.requestId(), TraceContext.traceId());
     }
 
+    /**
+     * 登出必须服务端失效：写 user_session.revoked_at，不只清前端 Cookie。
+     */
     @PostMapping("/logout")
     public Result<Void> logout(HttpServletResponse httpResponse) {
         TokenClaims current = SecurityContext.claims();

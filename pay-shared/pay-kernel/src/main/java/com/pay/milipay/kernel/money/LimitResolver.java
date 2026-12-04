@@ -23,6 +23,10 @@ public final class LimitResolver {
     private LimitResolver() {
     }
 
+    /**
+     * 四层限额取最小值；0/null 视为"该层未配置"而不是 0 元限额。
+     * 四层都没配置时返回 configured=false，调用方必须拒绝，不能默认放行。
+     */
     public static LimitResolution resolve(LimitLayer regulatory, LimitLayer channel,
                                           LimitLayer platform, LimitLayer merchant) {
         LimitLayer[] layers = {regulatory, channel, platform, merchant};

@@ -10,6 +10,10 @@ import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
+/**
+ * 身份持久化适配器：把 MyBatis 行映射为服务层记录。
+ * 会话只存令牌 SHA-256 哈希，登出写 revoked_at；禁止在 SQL 外拼字符串。
+ */
 @Repository
 @ConditionalOnProperty(prefix = "pay.identity", name = "enabled", havingValue = "true")
 public class MyBatisIdentityRepository implements IdentityRepository {

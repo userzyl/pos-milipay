@@ -39,6 +39,10 @@ public final class TenantSqlGuard {
             "pay_order_trace", "refund_order_trace", "account_flow", "entry", "route_decision_log",
             "op_log", "access_log", "login_log", "act_as_log", "view_as_log", "callback_record");
 
+    /**
+     * 闸四：校验 SQL 是否带租户/归属谓词。缺谓词、未登记表、租户访问 C 类、租户写 B/F 类、
+     * 轨迹表 UPDATE/DELETE 一律拒绝；只校验不补全，避免线上静默带条件掩盖缺陷。
+     */
     public CheckResult check(String sql, TenantPrincipal principal) {
         if (sql == null || sql.isBlank()) {
             throw new IsolationViolationException("empty SQL is not allowed");
@@ -83,6 +87,10 @@ public final class TenantSqlGuard {
         return new CheckResult(tables, platformScoped);
     }
 
+    /**
+     * 按数据域校验谓词形状：SERVICE_PROVIDER 必须同时有 tenant_id 与 sp_no；
+     * DIRECT_MERCHANT 必须把 sp_no 钉为 '0'；E 类资源表只允许服务商按 owner_tenant_id 查。
+     */
     private void verifyPredicate(String table, TableClass tableClass, StatementKind kind,
                                  String lower, TenantPrincipal principal) {
         String tenantColumn = tableClass.tenantColumn();

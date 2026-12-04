@@ -80,6 +80,7 @@ public class AuthGuardFilter extends OncePerRequestFilter {
                 return;
             }
             TokenClaims claims = result.claims();
+            // 令牌签名有效不代表会话仍有效：登出/踢下线必须在服务端会话层再拦一次。
             IdentityApi identityApi = identityApiProvider.getIfAvailable();
             if (identityApi != null && claims.sessionId() != null
                     && !identityApi.sessionActive(claims.sessionId())) {

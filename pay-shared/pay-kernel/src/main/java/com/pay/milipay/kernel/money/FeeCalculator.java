@@ -36,6 +36,10 @@ public final class FeeCalculator {
     private FeeCalculator() {
     }
 
+    /**
+     * 按费率快照算费：先四舍五入，再依次应用封顶/保底。
+     * 封顶与保底在舍入后生效，避免"先封顶再舍入"产生第二种结果；手续费必须小于本金，否则拒绝。
+     */
     public static FeeResult calculate(FeeRequest request) {
         long numerator = Math.multiplyExact(request.amountFen(), (long) request.rateBp());
         long fee = request.rounding().apply(numerator, 10_000L);
