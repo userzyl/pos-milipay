@@ -45,9 +45,9 @@
 ## 3. 已验证命令与结果（2026-12-04）
 
 ```bash
-# 构建 + 单测 + 打包（92 个测试）
+# 构建 + 单测 + 打包（94 个测试）
 mvn -B -T 1C clean package
-# 结果：BUILD SUCCESS；Tests run: 92, Failures: 0, Errors: 0
+# 结果：BUILD SUCCESS；Tests run: 94, Failures: 0, Errors: 0
 
 # Flyway（G1 固定命令；需先 mvn install 一次）
 mvn -pl pay-boot flyway:validate
@@ -73,7 +73,7 @@ curl -s http://localhost:8080/actuator/prometheus | wc -l                  # 指
 
 # 文档基线
 powershell -NoProfile -File scripts/verify-doc-baseline.ps1 -Quiet
-# PASS 68/68，exit 0
+# PASS 52/52，exit 0
 ```
 
 ## 4. 偏差与冲突登记

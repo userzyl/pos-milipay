@@ -18,6 +18,7 @@
 - 首次执行 `flyway:clean + migrate`；已验证 `flyway:validate` 全部通过。
 - 迁移明细（版本、脚本、checksum、执行时间、success）：`schema-history.tsv`。
 - P0/P1 验证输出：`docs/evidence/staging/ddl-verification.txt`。
+- 应用连通：使用 staging 配置启动 `pay-boot`，`/actuator/health` 为 `UP`，5 个数据源全部 `UP`（2026-12-04）。
 
 ## 2. 未触碰对象
 

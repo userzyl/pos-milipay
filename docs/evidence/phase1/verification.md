@@ -66,11 +66,11 @@ GET /actuator/prometheus  -> 含 jvm_memory_used_bytes / http_server_requests �
 
 ```bash
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-doc-baseline.ps1 -Quiet
-# PASS 68/68
+# PASS 52/52
 # exit 0
 ```
 
-修复内容：脚本补 UTF-8 BOM，所有 `Get-Content` 增加 `-Encoding UTF8`，注册表按实际 68 份 Markdown 重建。
+修复内容：脚本补 UTF-8 BOM；哈希按 CRLF→LF 归一化；排除 `.bak-*` 备份目录；注册表按 52 份权威 Markdown 重建（16 份 `.bak` 不计）。
 
 ## 6. Flyway / DDL
 

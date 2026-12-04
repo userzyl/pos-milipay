@@ -41,7 +41,15 @@ Node 回滚：把用户 PATH 的 `node-v22.13.0-win-x64` 换回 `node-v24.22.2-w
 - **生产/长期方案**：Compose `redis:7` 或授权的 Redis 7 服务；本地到期前重启进程。
 - Docker 在本机不存在（`docker` 不在 PATH，标准安装目录与服务均无），因此 Compose 未实跑，见 Q-13。
 
-## 4. 回归
+## 4. Docker（已安装，引擎未启动）
+
+- Docker Desktop **4.101.0** 已通过 winget 安装；`docker` CLI 存在（Engine 29.10.1）。
+- 启动结果：`com.docker.service` = Stopped；`Start-Service` 被拒绝（需管理员）。
+- 后端日志明确：`engine linux/wsl failed to start: checking WSL version ... exit status 1 / CommandTimedOut`；本机 WSL 仍为 `REGDB_E_CLASSNOTREG`。
+- 未执行 WSL 安装或重启（按要求只报告）；Compose 六服务未启动，`redis:7` 容器未落地。
+- 解除：管理员启动服务 + 修复 WSL2（可能需重启），或使用等价 Docker 主机；之后执行 `docker compose -f deploy/docker/docker-compose.dev.yml up -d`。
+
+## 5. 回归
 
 ```text
 mvn -B -T 1C clean package      -> BUILD SUCCESS，92 测试

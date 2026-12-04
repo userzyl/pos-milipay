@@ -161,7 +161,7 @@ pos-milipay/
 | R-017 | 收银台范围偷跑，本期延期 | 需求未冻结 | 需求变更单；独立工程/预算；架构评审 | 仓库无 `apps/cashier`；上线清单不含收银台 |
 | R-018 | 同类问题反复出现 | 问题只口头说，没入规则库 | 当日入库；G9 检查；P4-14 终检 | 本文件增量；每条有现象/原因/规避/校验 |
 | R-019 | 启动报 `BeanDefinitionOverrideException: requestContextFilter`，应用起不来 | 自定义过滤器类名/Bean 名与 Spring Boot `WebMvcAutoConfiguration.requestContextFilter` 撞名 | 自定义过滤器显式命名，如 `@Component("payRequestContextFilter")` | `mvn -pl pay-boot test` 能加载上下文；启动后 `/actuator/health` = UP |
-| R-020 | `verify-doc-baseline.ps1` 报解析错误或 `ConvertFrom-Json` 无效，退出 1/2 | PowerShell 5.1 默认按 ANSI 读无 BOM 的 UTF-8 中文，字符串引号被多字节字符吞掉 | 脚本存 UTF-8 BOM；所有 `Get-Content` 加 `-Encoding UTF8`；无 pwsh 的机器用 `powershell.exe -File` | `powershell -NoProfile -File scripts/verify-doc-baseline.ps1 -Quiet` 输出 `PASS 68/68` 且退出 0 |
+| R-020 | `verify-doc-baseline.ps1` 报解析错误或 `ConvertFrom-Json` 无效，退出 1/2 | PowerShell 5.1 默认按 ANSI 读无 BOM 的 UTF-8 中文，字符串引号被多字节字符吞掉 | 脚本存 UTF-8 BOM；所有 `Get-Content` 加 `-Encoding UTF8`；无 pwsh 的机器用 `powershell.exe -File` | `powershell -NoProfile -File scripts/verify-doc-baseline.ps1 -Quiet` 输出 `PASS 52/52` 且退出 0 |
 | R-021 | Flyway 9 连 MySQL 8.4 报 unsupported database | Boot 3.2 默认 Flyway 9；本机 MySQL 8.4 | 用 Boot 3.3（Flyway 10.10 + `flyway-mysql`）；Flyway 仍只在 P1-07/P1-08 通过后启用 | `mvn -pl pay-boot dependency:tree` 显示 flyway-core/mysql 10.10.0；P1-08 前 `FlywayAutoConfiguration` 保持排除 |
 
 ### 7.1 26 号 P0/P1 台账（防遗忘）

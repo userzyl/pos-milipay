@@ -36,3 +36,6 @@ jacoco.exec
 # local secrets (never commit)
 deploy/config/local/.env.local
 .env.local
+
+deploy/config/local/*.yml
+pay-boot/src/main/resources/application-staging.yml

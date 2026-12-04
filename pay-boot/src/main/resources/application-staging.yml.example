@@ -1,0 +1,33 @@
+# staging 示例配置；真实凭据只放本地未跟踪文件或环境变量。
+pay:
+  security:
+    token-secret: ${PAY_TOKEN_SECRET}
+  db:
+    enabled: true
+    platform:
+      url: jdbc:mysql://${PAY_DB_HOST:127.0.0.1}:${PAY_DB_PORT:3306}/platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USER}
+      password: ${PAY_DB_PASSWORD}
+      maximum-pool-size: 10
+    tenant:
+      url: jdbc:mysql://${PAY_DB_HOST:127.0.0.1}:${PAY_DB_PORT:3306}/tenant?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USER}
+      password: ${PAY_DB_PASSWORD}
+      maximum-pool-size: 10
+    summary:
+      url: jdbc:mysql://${PAY_DB_HOST:127.0.0.1}:${PAY_DB_PORT:3306}/summary?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USER}
+      password: ${PAY_DB_PASSWORD}
+      maximum-pool-size: 4
+      read-only: true
+    archive:
+      url: jdbc:mysql://${PAY_DB_HOST:127.0.0.1}:${PAY_DB_PORT:3306}/archive?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USER}
+      password: ${PAY_DB_PASSWORD}
+      maximum-pool-size: 2
+      read-only: true
+    sandbox:
+      url: jdbc:mysql://${PAY_DB_HOST:127.0.0.1}:${PAY_DB_PORT:3306}/sandbox?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${PAY_DB_USER}
+      password: ${PAY_DB_PASSWORD}
+      maximum-pool-size: 4
