@@ -60,6 +60,12 @@ public class NotifyService implements NotifyApi {
     @Value("${pay.notify.allow-http:false}")
     private boolean allowHttp;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
+
+    @Value("${pay.notify.max-per-minute:600}")
+    private int maxPerMinute;
+
     public NotifyService(OutboxMessageMapper outboxMapper, WebhookEndpointApi endpointApi,
                          AppCredentialApi credentialApi, ObjectMapper objectMapper) {
         this.outboxMapper = outboxMapper;
@@ -105,6 +111,66 @@ public class NotifyService implements NotifyApi {
         return due.size();
     }
 
+    /** 租户+事件类型分钟级频控；Redis 不可用时不阻断投递（可用性优先）。 */
+    private boolean rateLimited(OutboxMessagePO message) {
+        if (redisTemplate == null) {
+            return false;
+        }
+        try {
+            String key = "pay:notify:rate:" + message.tenantId + ":" + message.eventType
+                    + ":" + (System.currentTimeMillis() / 60000);
+            Long count = redisTemplate.opsForValue().increment(key);
+            if (count != null && count == 1L) {
+                redisTemplate.expire(key, java.time.Duration.ofMinutes(2));
+            }
+            return count != null && count > maxPerMinute;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** 退订：停用端点；已入 Outbox 的消息仍按原记录投递，后续事件不再匹配。 */
+    public void unsubscribe(String tenantId, String endpointNo) {
+        endpointApi.setStatus(tenantId, endpointNo, "DISABLED");
+    }
+
+    public void subscribe(String tenantId, String endpointNo) {
+        endpointApi.setStatus(tenantId, endpointNo, "ACTIVE");
+    }
+
+    /** 站内信：以 Outbox 作为消息记录，发布即完成（不走 HTTP 投递）。 */
+    public String sendInbox(String tenantId, String title, String content) {
+        String payload = writePayload(title, content);
+        String messageNo = "MSG" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 4);
+        OutboxMessagePO po = new OutboxMessagePO();
+        po.messageNo = messageNo;
+        po.tenantId = tenantId;
+        po.aggregateType = "INBOX";
+        po.aggregateId = messageNo;
+        po.eventType = "inbox.message";
+        po.payloadJson = payload;
+        po.status = "PUBLISHED";
+        po.retryCount = 0;
+        po.publishedAt = LocalDateTime.now();
+        outboxMapper.insert(po);
+        return messageNo;
+    }
+
+    public List<OutboxMessagePO> inbox(String tenantId, int limit) {
+        return outboxMapper.selectList(new QueryWrapper<OutboxMessagePO>()
+                .eq("tenant_id", tenantId).eq("aggregate_type", "INBOX")
+                .orderByDesc("id").last("LIMIT " + Math.max(1, limit)));
+    }
+
+    private String writePayload(String title, String content) {
+        try {
+            return objectMapper.writeValueAsString(Map.of("title", title == null ? "" : title,
+                    "content", content == null ? "" : content));
+        } catch (Exception e) {
+            throw new IllegalStateException("payload encode failed", e);
+        }
+    }
+
     public String resend(String messageNo) {
         OutboxMessagePO po = outboxMapper.selectOne(new QueryWrapper<OutboxMessagePO>()
                 .eq("message_no", messageNo).last("LIMIT 1"));
@@ -129,6 +195,14 @@ public class NotifyService implements NotifyApi {
     }
 
     private void dispatchOne(OutboxMessagePO message) {
+        if (rateLimited(message)) {
+            outboxMapper.update(null, new UpdateWrapper<OutboxMessagePO>()
+                    .eq("id", message.id)
+                    .set("status", "FAILED")
+                    .set("next_retry_at", LocalDateTime.now().plusSeconds(60))
+                    .set("last_error", "RATE_LIMITED"));
+            return;
+        }
         List<WebhookEndpointApi.Endpoint> endpoints =
                 endpointApi.activeForTenant(message.tenantId, message.eventType);
         if (endpoints.isEmpty()) {

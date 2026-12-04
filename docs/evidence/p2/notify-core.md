@@ -45,3 +45,10 @@ NotifyServiceTest 6 个全绿：重复事件去重、成功投递、失败退避
 - 站内信/邮件/短信渠道、频控/退订（当前仅 Webhook）。
 - 真实商户端点投递（隧道映射仍指向 3389）。
 - 回调收敛/异常池/24h 终态（P2-07 剩余，隧道未通）。
+
+## 6. 频控/退订/站内信（2026-12-04 补充）
+
+- 频控：租户+事件类型分钟级 Redis 计数，默认 600/分钟，超限消息置 FAILED 并 60s 后重试（`RATE_LIMITED`）；Redis 不可用时不阻断投递。
+- 退订/恢复：`WebhookEndpointApi.setStatus` + `/v1/admin/notify/endpoint/status`，停用端点后后续事件不再匹配。
+- 站内信：Outbox 作为消息记录（`aggregate_type=INBOX`），`GET /v1/account/notifications` 按会话租户查询；发布即完成，不走 HTTP。
+- 邮件/短信：无 SMTP/短信服务商凭据，未实现真实发送，显式标记缺口。

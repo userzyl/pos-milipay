@@ -48,6 +48,13 @@ public class WebhookEndpointService implements WebhookEndpointApi {
     }
 
     @Override
+    public void setStatus(String tenantId, String endpointNo, String status) {
+        endpointMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<WebhookEndpointPO>()
+                .eq("tenant_id", tenantId).eq("endpoint_no", endpointNo)
+                .set("status", status));
+    }
+
+    @Override
     public void recordDelivery(Delivery d) {
         WebhookDeliveryPO po = new WebhookDeliveryPO();
         po.deliveryNo = d.deliveryNo();

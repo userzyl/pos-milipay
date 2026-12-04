@@ -25,6 +25,9 @@ public class NotifyAdminController {
     public record ResendRequest(String messageNo) {
     }
 
+    public record EndpointStatusRequest(String tenantId, String endpointNo, boolean subscribe) {
+    }
+
     private final NotifyService notifyService;
 
     public NotifyAdminController(NotifyService notifyService) {
@@ -45,6 +48,20 @@ public class NotifyAdminController {
             throw new BizException(CommonErrorCode.PARAM_MISSING);
         }
         notifyService.resend(request.messageNo());
+        return Result.ok(TraceContext.requestId(), TraceContext.traceId());
+    }
+
+    @PostMapping("/v1/admin/notify/endpoint/status")
+    public Result<Void> endpointStatus( EndpointStatusRequest request) {
+        requirePlatform();
+        if (request == null || request.tenantId() == null || request.endpointNo() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        if (request.subscribe()) {
+            notifyService.subscribe(request.tenantId(), request.endpointNo());
+        } else {
+            notifyService.unsubscribe(request.tenantId(), request.endpointNo());
+        }
         return Result.ok(TraceContext.requestId(), TraceContext.traceId());
     }
 

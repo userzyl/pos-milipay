@@ -28,4 +28,7 @@ public interface WebhookEndpointApi {
 
     /** 追加一条投递明细（每次尝试一行）。 */
     void recordDelivery(Delivery delivery);
+
+    /** 启用/停用端点（退订与恢复）。 */
+    void setStatus(String tenantId, String endpointNo, String status);
 }
