@@ -55,6 +55,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.risk.tenantmapper", "tenantSqlSessionTemplate");
     }
 
+    /** 开放接入 4 表（P 类）在平台库。 */
+    @Bean(name = "accessMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.access", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer accessMapperScanner() {
+        return scanner("com.pay.milipay.access.mapper", "platformSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);

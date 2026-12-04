@@ -91,6 +91,10 @@ public class MerchantEntityService {
 
     public Object save(String type, Map<String, Object> body, String tenantId) {
         Handler handler = require(type);
+        if ("app_secret".equals(type)) {
+            // 密钥只能经 AppCredentialService 生成/轮换：禁止通用 CRUD 写入明文或密文，避免绕过加密
+            throw new BizException(CommonErrorCode.NO_PERMISSION, "应用密钥请使用生成/轮换接口");
+        }
         Object entity = objectMapper.convertValue(body, handler.type());
         setField(entity, "tenantId", tenantId);
         Object id = getField(entity, "id");

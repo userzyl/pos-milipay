@@ -9,6 +9,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * 平台库与租户库的 MyBatis 会话工厂（按库分离，避免默认数据源写错 schema）。
@@ -48,5 +50,16 @@ public class MybatisSessionConfig {
     public SqlSessionTemplate tenantSqlSessionTemplate(
             @Qualifier("tenantSqlSessionFactory") SqlSessionFactory tenantSqlSessionFactory) {
         return new SqlSessionTemplate(tenantSqlSessionFactory);
+    }
+
+    /**
+     * 平台库事务管理器（主事务）。配额预占等需要 select-for-update + update 的原子段使用它；
+     * 租户库写入目前无跨库事务需求，后续需要时再单独声明限定符事务管理器。
+     */
+    @Bean(name = "platformTransactionManager")
+    @Primary
+    public PlatformTransactionManager platformTransactionManager(
+            @Qualifier("platformDataSource") DataSource platformDataSource) {
+        return new DataSourceTransactionManager(platformDataSource);
     }
 }

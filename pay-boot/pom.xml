@@ -29,6 +29,10 @@
         </dependency>
         <dependency>
             <groupId>com.pay.milipay</groupId>
+            <artifactId>pay-crypto</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.pay.milipay</groupId>
             <artifactId>pay-isolation</artifactId>
         </dependency>
         <dependency>

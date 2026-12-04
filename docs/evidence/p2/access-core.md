@@ -1,44 +1,63 @@
-# P2-06 pay-access 接入层 证据（核心切片）
+# P2-06 pay-access 接入层 证据
 
 > 日期：2026-12-04
-> 结论：**部分完成**。已落地开放接入域 4 张表数据层、签名规范化/HMAC、路径族与免签判定，12 个单测通过。
-> 未完成且**不计为完成**：入口过滤器链（验签/限流/净化/响应签名/api_log）、配额（QPS/日配额）、helper 的 `POST ping`、`sign/verify`、`callback/test`、`fee/estimate`。
-> 阻塞原因：`app_secret` 只存 `secret_cipher`，仓库尚无密钥加解密/KEK 服务；开放 API 验签不能在没有真实密钥来源时伪造实现。
+> 结论：**核心完成，两个 helper 明确未实现**。已落地共享密钥服务、应用凭据契约、验签过滤器链、QPS/日配额、响应签名、api_log、`POST ping` 与 `sign/verify`；`callback/test`、`fee/estimate` 因 P2-09/P2-07 依赖返回明确“能力未开通”，未伪造。
+> 生产 KMS：**未接入**；配置 `pay.crypto.provider=kms` 会在启动时显式失败，不回退开发密钥。
 
-## 1. 文档引用
+## 1. 决策落地
+
+| 决策 | 实现 |
+|---|---|
+| D1 shared_crypto | 新增 Maven 模块 `pay-shared/pay-crypto`：`SecretCipher`/`AesGcmSecretCipher`/`KekProvider`；AES-256-GCM + HKDF-SHA256 按租户派生 DEK，租户作 AAD；密文 `v1.<keyId>.<base64url(iv|ct)>`；env KEK 用于 local/dev/test，KMS 占位显式失败 |
+| D2 app_credential_api | `pay-contracts/merchant/AppCredentialApi`：应用快照（含 IP 白名单）、`sign`、`verify`、`currentKeyId`；merchant `AppCredentialService` 内部解密，明文不跨模块；access 不直连商户表 |
+| D3 log_sign_auth | 过滤器顺序：`AccessLog @Order(1)` → `OpenApiSignatureFilter @Order(2)` → `AuthGuardFilter @Order(3)` → 业务 |
+
+## 2. 文档引用
 
 | 文档/章节 | 用途 |
 |---|---|
-| `02-技术实现层/12-API契约与OpenAPI.md` §2.1/§3.1–§3.5/§9/§11 | Header 三件套、待签串顺序、5 分钟窗、响应签名、429+`80500002`、reset_at、六族前缀、helper 环境限制、试算复用 kernel |
-| `02-技术实现层/20-安全设计与密钥规范.md` §4.2/§4.4 | `app_secret` 只写不读、密文+末4位、轮换 7 天、响应签名覆盖 4xx/5xx/429 |
-| `02-技术实现层/26-全量数据库设计与表结构.md` §14 T-95～T-98 | 4 表字段、唯一键、日配额 UTC+8 口径、api_log 分区 |
+| `02/12` §2.1/§3.1–§3.5/§9/§11 | Header 三件套、待签串顺序、5 分钟窗、响应签名、429/`reset_at`、六族、helper 环境限制 |
+| `02/20` §4.2/§4.4 | app_secret 只写不读、密文+末4位、轮换 7 天、响应签名覆盖 4xx/5xx/429 |
+| `02/26` §14 T-95～T-98 | 配额/用量/日志/版本表字段与日配额 UTC+8 口径 |
 
-## 2. 已交付
+## 3. 交付
 
-| 项 | 内容 |
+- 数据层：`api_quota`/`quota_usage`/`api_log`/`open_api_version` PO+Mapper；配额行在事务内 `FOR UPDATE` 锁。
+- `OpenApiSignatureFilter`：缺头/错签/时间偏移/nonce 重放 401；IP 白名单为空或不匹配 403；配额 429 + `X-RateLimit-*`/`Retry-After`/`reset_at`；依赖故障 503；所有已识别应用响应（含 4xx/429）带 `X-Response-Signature`/`-Alg`/`-Timestamp`/`X-Key-Id`；`GET /v1/helper/ping` 免签免限流。
+- `QuotaService`：Redis 秒级固定窗口 QPS + `quota_usage` 自然日原子累加；未配置配额档使用保守默认值；Redis 故障 fail-closed。
+- `ApiLogService`：只记元数据，不落正文；写失败不影响响应。
+- `HelperController`：`POST ping`（返回 app/key id）、`sign/verify`（仅沙箱，返回规范化串与 valid，不回显密钥）。
+- `MerchantEntityService`：禁止通用 CRUD 写 `app_secret`，密钥只能经 `AppCredentialService` 加密写入。
+
+## 4. 测试与运行冒烟
+
+```text
+./mvnw -B -T 1C clean package → BUILD SUCCESS
+新增：pay-crypto 8、AppCredential 5、access 12（合计见进度表）
+```
+
+真实 3306 + Redis 冒烟（临时本地配置，运行后删除；KEK 仅进程环境变量）：
+
+| 场景 | 结果 |
 |---|---|
-| 数据层 | `ApiQuotaPO`/`QuotaUsagePO`/`ApiLogPO`/`OpenApiVersionPO` + 4 个 Mapper（平台库 P 类） |
-| `SignatureCanonicalizer` | 请求/响应待签串固定顺序；HMAC-SHA256 Base64；常量时间比较；ISO-8601/epoch 时间窗；空 body SHA-256 |
-| `PathFamily` | TRADE/QUERY/EXT/ASSIST/IDENTITY/BACKEND/UNREGISTERED；开放族签名判定；`GET /v1/helper/ping` 免签、POST 必须签；沙箱专属 helper 识别 |
+| 正确签名 POST `/v1/helper/ping` | 200；`app_id=APP_SMOKE`、`key_id=AS_SMOKE`；响应签名客户端复算 **valid=true** |
+| 同一 nonce 重放 | 401 `10300001` |
+| 篡改签名 | 401 `10300001` |
+| 时间偏移 6 分钟 | 401 `10300001` |
+| IP 白名单 `[]` | 403 `10300002`；恢复后正常 |
+| QPS=1 连续请求 | 429 `80500002` |
+| 日配额=3 | 第 3 次 429，`data` 含 `quota_type/limit/used/reset_at`，`Retry-After` 有值 |
+| `sign/verify` | 200，`valid=true`，返回 canonical |
+| `callback/test`、`fee/estimate` | 400 `10200013`，消息明确依赖 P2-09/P2-07 |
+| `api_log` | 6 条，含 200/401/429；`quota_usage.used` 与拒绝次数正确 |
 
-测试：`./mvnw -B -pl pay-modules/pay-access -am test` → **12 个测试全绿**（含 HMAC 已知向量、篡改 body、时间偏移 6 分钟、未登记前缀）。
+冒烟数据已按 `APP_SMOKE/T_SMOKE` 精确清理；未执行 Q-25 seed 清理；KEK/密文未入库仓库。
 
-## 3. 阻塞项（需要决策）
+## 5. 未完成（显式）
 
-| 编号 | 问题 | 为什么不能自行决定 | 建议 |
-|---|---|---|---|
-| D1 | `app_secret.secret_cipher` 的加解密服务归属与格式 | 涉及 KEK 托管、轮换与审计，属 20 §4 安全设计，不是接入层可临时发明 | 在 `pay-merchant` 或独立密钥服务实现 AES-256-GCM（KEK 环境变量），提供内部 `AppCredentialApi`；P2-06 只消费 |
-| D2 | 跨模块读取应用（app_id/租户/IP 白名单/状态/sign_type）的契约 | 接入层不得直连商户表（项目规则 §4） | 扩展 `MerchantQueryApi` 或新增 `AppCredentialApi`（只读快照，不含密文） |
-| D3 | 过滤器链与现有 `AuthGuardFilter`/`AccessLogFilter` 的顺序整合 | 现有后台会话链已占 `@Order(2)`；开放 API 验签要在鉴权前但可观测后 | 明确顺序：RequestContext → OpenApi 验签 → AuthGuard → AccessLog；统一 401/403/429 信封 |
-
-在上述决策前继续写“验签过滤器”只能使用假密钥，违反 R-023（mock 不得写成真实实现），故停在此处。
-
-## 4. 后续任务拆分（决策后）
-
-1. `AppCredentialApi` 只读快照 + 密文解密（D1/D2）。
-2. `OpenApiSignatureFilter`：验签、时间窗、nonce Redis 防重放、IP 白名单为空拒绝、未登记路径拒绝、生产禁用沙箱 helper。
-3. 响应包装：对 4xx/5xx/429 统一签名，回显 `X-Key-Id`/`X-Nonce`。
-4. 配额：QPS Redis 令牌桶/滑动窗口 + 日配额 `quota_usage` 原子累加，429 带 `X-RateLimit-*`/`Retry-After`/`reset_at`。
-5. `api_log` 异步落库（不含 body），按 `trace_id` 可查。
-6. helper：`POST /v1/helper/ping`、`sign/verify`、`callback/test`（仅沙箱）、`fee/estimate`（复用 `FeeCalculator`/`SplitAllocator`）。
-7. 过滤器链单测 + 真实 3306 冒烟。
+| 项 | 状态 | 解除条件 |
+|---|---|---|
+| 生产 KMS | 未接 | 提供 KMS 凭据与接口后替换 `KmsKekProvider` |
+| `callback/test` | 未实现 | P2-09 通知投递 + P2-07 交易事件 |
+| `fee/estimate` | 未实现 | P2-07 费率快照/号源查询契约，且 kernel 增加固定费口径 |
+| 响应签名单元测试 | 以真实库冒烟覆盖 | 可补 MockMvc 过滤器测试 |

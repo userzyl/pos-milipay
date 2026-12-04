@@ -36,7 +36,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Cookie → 内部 Bearer 的载体转换、view-as 只读限制、审计留痕、401/403 统一信封。</p>
  */
 @Component
-@Order(2)
+@Order(3)
 public class AuthGuardFilter extends OncePerRequestFilter {
 
     private static final Logger AUDIT = LoggerFactory.getLogger("AUDIT");

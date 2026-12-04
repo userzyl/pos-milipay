@@ -20,6 +20,15 @@ pay:
     eval-timeout-ms: 80
     # 取证包生成岗位白名单，逗号分隔；与令牌 roles 比对
     evidence-generator-roles: RISK_COMPLIANCE,PLATFORM_ADMIN
+  access:
+    enabled: true
+    default-qps: 50
+    default-daily-limit: 100000
+  crypto:
+    # local/dev/test 用 env；生产必须改 kms（当前 KMS 未接，配置 kms 会显式失败）
+    provider: env
+    kek: ${PAY_CRYPTO_KEK:}
+    key-id: env-1
   identity:
     enabled: true
     sms-provider: mock   # mock|sandbox|prod；当前仅 mock 链路

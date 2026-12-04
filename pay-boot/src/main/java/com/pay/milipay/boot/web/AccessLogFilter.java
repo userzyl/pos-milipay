@@ -15,9 +15,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * 访问日志：只记路径、方法、状态、耗时，不记请求体与查询串。
+ * 顺序固定为链路最外层（P2-06 D3）：AccessLog → 开放验签 → AuthGuard → 业务。
  */
 @Component
-@Order(Ordered.LOWEST_PRECEDENCE)
+@Order(1)
 public class AccessLogFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger("ACCESS");

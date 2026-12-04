@@ -13,6 +13,7 @@
 
     <modules>
         <module>pay-shared/pay-common</module>
+        <module>pay-shared/pay-crypto</module>
         <module>pay-shared/pay-kernel</module>
         <module>pay-shared/pay-contracts</module>
         <module>pay-shared/pay-isolation</module>
@@ -80,6 +81,11 @@
             <dependency>
                 <groupId>com.pay.milipay</groupId>
                 <artifactId>pay-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.pay.milipay</groupId>
+                <artifactId>pay-crypto</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
