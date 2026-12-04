@@ -104,6 +104,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.govern.mapper", "platformSqlSessionTemplate");
     }
 
+    /** SaaS 订阅/用量/账单是 T 类表，走 tenant 会话。 */
+    @Bean(name = "governTenantMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.govern", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer governTenantMapperScanner() {
+        return scanner("com.pay.milipay.govern.tenantmapper", "tenantSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);
