@@ -31,3 +31,9 @@ JobServiceTest 5 个全绿：资金重跑无审批拒绝、同人审批拒绝、
 - `/v1/admin/job/definitions`、`/start`、`/finish`、`/rerun` 平台域接口。
 - OpenAPI 快照更新为 **87 paths / 95 operations**。
 - 仍未接 XXL-JOB 执行器，登记不等于任务已运行。
+
+## 5. cron 校验与分片计划（补充）
+
+- `JobShardPlanner`：Quartz CronExpression 校验；SINGLE/CHANNEL/TENANT/MOD 分片计划，分片数 1..64。
+- 4 个单测：38 项 cron 全部合法、单实例、MOD 确定性、非法分片数拒绝。
+- 实际执行器/XXL-JOB 仍未接入。
