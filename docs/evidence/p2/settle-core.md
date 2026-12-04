@@ -27,3 +27,8 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 - 分账/分润/保证金/发票/管理接口未实现。
 - 真实 DB 模拟过账冒烟未执行（本轮仅单测）；下一增量补。
 - 划付只做到状态机，无真实银行/渠道回执（安全边界：不自动划付）。
+
+## 4. 管理查询接口（补充）
+
+- `/v1/admin/settle/balances|flows|vouchers|orders|payouts` 平台域只读查询。
+- 与 recon/govern 的查询接口一起，OpenAPI 快照更新为 **99 paths / 107 operations**。

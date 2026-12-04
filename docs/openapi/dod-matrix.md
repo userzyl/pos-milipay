@@ -1,7 +1,7 @@
 # P2 模块 DoD 收口矩阵（2026-12-04）
 
 > 口径：核心完成 = 有表/服务/单测/证据；未完成项必须在本表可见。
-> OpenAPI 快照：`docs/openapi/openapi-v1.json`，本地全模块启动生成 **87 paths / 95 operations**。
+> OpenAPI 快照：`docs/openapi/openapi-v1.json`，本地全模块启动生成 **99 paths / 107 operations**。
 > 与清单目标 345 路径/388 operation 的差距来自后台/自助页面接口尚未实现，不能写成已达标。
 
 | 模块 | 核心 | 主要未完成 |
