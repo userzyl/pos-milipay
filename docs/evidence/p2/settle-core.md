@@ -50,3 +50,8 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 
 - `ProfitService`：金额=基数×比例四舍五入；未确认不可发放；发放单一次一行、PENDING→PAID 人工回填凭证。
 - 3 个单测；分润链多级求和校验/自动打款（永不允许）未做。
+
+## 8. 分账/分润管理接口（补充）
+
+- `/v1/admin/settle/profits`、`/split`、`/profit/confirm`、`/profit/bill`。
+- OpenAPI 更新为 **110 paths / 119 operations**；字段门禁 119/119。

@@ -14,6 +14,11 @@ import com.pay.milipay.settle.entity.SettleOrderPO;
 import com.pay.milipay.settle.entity.VoucherPO;
 import com.pay.milipay.settle.service.SettleQueryService;
 import com.pay.milipay.settle.service.InvoiceService;
+import com.pay.milipay.settle.service.ProfitService;
+import com.pay.milipay.settle.service.SplitService;
+import com.pay.milipay.settle.entity.ProfitOrderPO;
+import com.pay.milipay.settle.entity.ProfitBillPO;
+import com.pay.milipay.settle.entity.SplitOrderPO;
 import com.pay.milipay.settle.entity.InvoicePO;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,10 +35,60 @@ public class SettleAdminController {
 
     private final SettleQueryService queryService;
     private final InvoiceService invoiceService;
+    private final ProfitService profitService;
+    private final SplitService splitService;
 
-    public SettleAdminController(SettleQueryService queryService, InvoiceService invoiceService) {
+    public SettleAdminController(SettleQueryService queryService, InvoiceService invoiceService,
+                                 ProfitService profitService, SplitService splitService) {
         this.queryService = queryService;
         this.invoiceService = invoiceService;
+        this.profitService = profitService;
+        this.splitService = splitService;
+    }
+
+    public record SplitShareRequest(String receiverNo, Long amountFen, Integer ratioBp) {
+    }
+
+    public record SplitApplyRequest(String tenantId, String payNo, String outSplitNo,
+                                    java.util.List<SplitShareRequest> shares) {
+    }
+
+    public record ProfitConfirmRequest(String tenantId, String profitNo) {
+    }
+
+    public record ProfitBillRequest(String tenantId, String profitNo, String payChannel) {
+    }
+
+    @GetMapping("/v1/admin/settle/profits")
+    public Result<java.util.List<ProfitOrderPO>> profits(@RequestParam(name = "tenant_id", required = false) String tenantId) {
+        requirePlatform();
+        return ok(profitService.list(tenantId));
+    }
+
+    @PostMapping("/v1/admin/settle/split")
+    public Result<java.util.List<SplitOrderPO>> split(@RequestBody SplitApplyRequest request) {
+        requirePlatform();
+        if (request == null || request.tenantId() == null || request.payNo() == null || request.shares() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        java.util.List<SplitService.Share> shares = request.shares().stream()
+                .map(s -> new SplitService.Share(s.receiverNo(), s.amountFen() == null ? 0 : s.amountFen(), s.ratioBp()))
+                .toList();
+        return ok(splitService.apply(request.tenantId(), request.payNo(), request.outSplitNo(), shares));
+    }
+
+    @PostMapping("/v1/admin/settle/profit/confirm")
+    public Result<ProfitOrderPO> confirmProfit(@RequestBody ProfitConfirmRequest request) {
+        requirePlatform();
+        if (request == null) throw new BizException(CommonErrorCode.PARAM_MISSING);
+        return ok(profitService.confirm(request.tenantId(), request.profitNo(), "ADMIN"));
+    }
+
+    @PostMapping("/v1/admin/settle/profit/bill")
+    public Result<ProfitBillPO> profitBill(@RequestBody ProfitBillRequest request) {
+        requirePlatform();
+        if (request == null) throw new BizException(CommonErrorCode.PARAM_MISSING);
+        return ok(profitService.createBill(request.tenantId(), request.profitNo(), request.payChannel()));
     }
 
     public record IssueInvoiceRequest(String tenantId, String invoiceType, String originInvoiceNo,
