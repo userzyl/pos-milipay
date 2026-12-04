@@ -30,13 +30,15 @@ pay:
     enabled: true
   notify:
     enabled: true
+    # 本地测试允许 http/loopback；生产必须 https
+    allow-http: false
+    poll-ms: 60000
   settle:
     enabled: true
   recon:
     enabled: true
-    # 本地测试允许 http/loopback；生产必须 https
-    allow-http: false
-    poll-ms: 60000
+  govern:
+    enabled: true
   channel:
     wxpay:
       mode: simulation   # simulation|sandbox|prod；sandbox/prod 需真实商户号/证书

@@ -97,6 +97,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.recon.mapper", "platformSqlSessionTemplate");
     }
 
+    /** 审批/配置/能力位（P 类）在平台库。 */
+    @Bean(name = "governMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.govern", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer governMapperScanner() {
+        return scanner("com.pay.milipay.govern.mapper", "platformSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);

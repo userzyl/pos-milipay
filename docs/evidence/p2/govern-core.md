@@ -1,0 +1,30 @@
+# P2-12 pay-govern 治理与 SaaS 证据（核心切片）
+
+> 日期：2026-12-04
+> 结论：**串行审批、配置发布/回滚、能力位校验核心完成**；工单/任务/告警/导出/销毁/公告、SaaS 订阅/账单/用量、租户六态编排未完成。
+
+## 1. 交付
+
+| 项 | 内容 |
+|---|---|
+| 数据层 | `approval_order`、`approval_node`、`config_item`、`config_version`、`saas_plan`、`saas_entitlement` PO/Mapper |
+| `ApprovalService` | 草稿→审批中→通过/驳回→已执行；串行节点；驳回必须填意见；通过只发状态，业务执行后 markExecuted |
+| `ConfigService` | 分层配置发布写 `config_version`（before/after）；一键回滚恢复 before 并标记，已回滚不可重复 |
+| `EntitlementService` | `enabled=0/未生效` 返回 `CAPABILITY_NOT_ENABLED`；配额型能力位超限拒绝 |
+| 配置 | `pay.govern.enabled` + 平台库 Mapper 扫描 |
+
+## 2. 测试
+
+```text
+GovernCoreTest 6 个全绿：串行推进、最后节点通过、驳回必填意见、
+配置回滚、能力位未开通、配额超限
+全仓 236 个执行用例 0 失败
+```
+
+## 3. 缺口
+
+- 审批：会签/或签、金额阈值、超时升级、审批事件投递未做。
+- 配置：热更新边界、冲突检测、高危配置强制审批未做。
+- SaaS：订阅/用量/账单/争议/能力位授予流程未做；`saas_plan` 仅数据层。
+- 租户六态：需经 `IdentityApi` 读写 T-131，当前未接。
+- 工单/任务看板/告警/导出/销毁/公告/报表未做。
