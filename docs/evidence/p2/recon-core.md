@@ -31,3 +31,9 @@ ReconServiceTest 4 个全绿：匹配/金额差/平台单边/渠道单边、下�
 - `PriceTaxService`：应计≠实计即 FAIL；`assertNoOpenFailure` 供结算前阻断。
 - `AdjustService`：挂原单、原因码必填、双人复核（不得同人/操作人）、未复核不可执行；执行回填凭证号。
 - 新增 4 单测；调账实际记账仍由结算域执行，文件解析未做。
+
+## 5. 账单文件解析（补充）
+
+- `ReconFileService`：CSV（pay_no,amount,fee,status）解析、金额合计、文件 SHA-256 摘要去重、坏行记 FAILED。
+- 重复文件不重复解析；解析失败保留记录，区分“没对账/没收到文件”。
+- 3 个单测；对象存储下载/拉取任务仍未做。
