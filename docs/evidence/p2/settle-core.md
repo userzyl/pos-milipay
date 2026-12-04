@@ -45,3 +45,8 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 - `SplitService`：合计不超过支付金额、接收方必须 AUTHORIZED/ACTIVE、单接收方不超过 effective_cap_bp 上限；每接收方一条 split_order。
 - 3 个单测；渠道分账与回退、分润账单/发放未做。
 - CI 增加快照字段门禁步骤 `node scripts/check-openapi-fields.mjs`。
+
+## 7. 分润与发放（补充）
+
+- `ProfitService`：金额=基数×比例四舍五入；未确认不可发放；发放单一次一行、PENDING→PAID 人工回填凭证。
+- 3 个单测；分润链多级求和校验/自动打款（永不允许）未做。
