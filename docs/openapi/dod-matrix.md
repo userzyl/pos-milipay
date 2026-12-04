@@ -29,3 +29,13 @@ node scripts/verify-openapi-snapshot.mjs http://127.0.0.1:8080/v3/api-docs
 ```
 
 脚本对比 path+method 集合；不一致退出 1。CI 尚未启动应用执行该脚本（需要 DB/KEK），当前为本地门禁。
+
+## 字段门禁现状（2026-12-04）
+
+`node scripts/check-openapi-fields.mjs` 结果：
+
+```text
+operations=115 http4xx5xx=0 governanceExtensions=0
+```
+
+即 115 个 operation 均未声明 4xx/5xx 响应与 `x-permission-code`/`x-idempotency`/`x-tenant-scope`/`x-audit-action`。门禁脚本已就绪，**尚未接入 CI 阻断**；需逐接口补注解后才能启用。
