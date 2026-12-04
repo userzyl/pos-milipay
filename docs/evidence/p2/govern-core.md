@@ -34,3 +34,9 @@ GovernCoreTest 6 个全绿：串行推进、最后节点通过、驳回必填意
 - `SaasService`：单租户仅一个 ACTIVE 订阅；用量记录规则版本；账单 payable=amount−discount、同租户账期唯一、缴费状态机。
 - 订阅/用量/账单 PO/Mapper 走 tenant 会话。
 - 4 个单测；租户六态、工单告警、账单争议/红冲未做。
+
+## 5. 租户六态（补充）
+
+- `TenantLifecycleService`：TRIAL→ACTIVE→ARREARS→FROZEN→CLOSED，CAS 版本迁移；注销必须填原因并写 `purge_due_at=+180d`。
+- 冻结/注销停新增交易，退款/查询/对账/结算恒可用。
+- 4 个单测；工单/告警/审批编排未做。
