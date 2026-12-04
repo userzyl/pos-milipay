@@ -1,0 +1,41 @@
+-- Placeholder-based formal admin creation. __BCRYPT_HASH__ is replaced by formal-admin.ps1.
+-- Never commit a real hash/password; the generated temp SQL is deleted after execution.
+START TRANSACTION;
+
+INSERT INTO tenant_lease
+  (tenant_id, tenant_code, tenant_type, isolation_level, status, arrears_amount,
+   lease_start, lease_end, last_change_reason, created_by)
+VALUES
+  ('0', 'PLATFORM', 'PLATFORM', 'T0', 'ACTIVE', 0, NOW(3), NULL, 'formal admin', 'formal')
+ON DUPLICATE KEY UPDATE tenant_code = VALUES(tenant_code);
+
+INSERT INTO role
+  (role_code, role_name, tenant_id, owner_type, builtin, status, remark, created_by)
+VALUES
+  ('ADMIN', '平台管理员', '0', 'PLATFORM', 1, 'ACTIVE', 'formal admin', 'formal')
+ON DUPLICATE KEY UPDATE role_name = VALUES(role_name);
+
+INSERT INTO sys_user
+  (user_no, tenant_id, owner_type, owner_no, login_name, mobile_cipher, mobile_mask, mobile_hash,
+   password_hash, status, pwd_must_change, password_changed_at, token_version, first_login_at, created_by)
+VALUES
+  ('__ADMIN_USER_NO__', '0', 'PLATFORM', '0', '__ADMIN_LOGIN__', NULL, NULL, NULL,
+   '__BCRYPT_HASH__', 'ACTIVE', 1, NULL, 1, NULL, 'formal');
+
+INSERT INTO user_role (tenant_id, user_id, role_id, is_primary, granted_by)
+SELECT '0', '__ADMIN_USER_NO__', id, 1, 'formal'
+FROM role WHERE tenant_id = '0' AND role_code = 'ADMIN';
+
+-- Permission grants are already registered by V8/V11 seeds; keep the registry,
+-- and ensure this formal admin gets the same platform baseline.
+INSERT IGNORE INTO role_permission (tenant_id, role_id, perm_code, granted_by, granted_at)
+SELECT '0', r.id, p.perm_code, 'formal', NOW(3)
+FROM role r
+JOIN permission_code p ON p.perm_code IN
+  ('trade.order.read','finance.settlement.read','merchant.profile.read','gov.config.read','ticket.write')
+WHERE r.tenant_id='0' AND r.role_code='ADMIN';
+
+SELECT 'formal_admin' AS phase, user_no, login_name, tenant_id, status, pwd_must_change
+FROM sys_user WHERE tenant_id='0' AND user_no='__ADMIN_USER_NO__';
+
+COMMIT;
