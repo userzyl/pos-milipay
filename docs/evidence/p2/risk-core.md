@@ -114,3 +114,9 @@ BUILD SUCCESS
 | op_log 审计 | 未写；接口已保留操作人/依据字段 | P2-12 治理域接入 |
 | 频次维度 | `recentCount` 由调用方统计传入 | P2-07 交易统计接入 |
 | 规则条件窗口 | 条件 JSON 支持 op/value/value2，窗口统计在调用方 | 如引入窗口聚合需单独设计 |
+
+## 6. CI
+
+- 提交 `ed296b8` 推送 `origin/main` 触发 CI run **#18**（workflow `ci`，run id 47348490515）。
+- 结果：`completed / success`；`https://github.com/userzyl/pos-milipay/actions/runs/47348490515`。
+- 说明：CI 在 GitHub 托管 Runner 运行文档基线 → JDK21 → `mvn verify` → SHA 制品；与此前 Q-16 的“无远端 Runner”状态不同，本次已实跑。
