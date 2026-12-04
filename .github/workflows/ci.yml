@@ -70,6 +70,10 @@ jobs:
             if curl -sf http://127.0.0.1:18080/actuator/health > /dev/null; then break; fi
             sleep 2
           done
+          if ! curl -sf http://127.0.0.1:18080/actuator/health > /dev/null; then
+            cat /tmp/ci-openapi.log
+            exit 1
+          fi
           node scripts/verify-openapi-snapshot.mjs http://127.0.0.1:18080/v3/api-docs
           pkill -f pay-boot.jar || true
 

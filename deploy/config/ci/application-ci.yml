@@ -14,7 +14,20 @@ spring:
       port: 6379
 pay:
   identity: { enabled: true, sms-provider: mock }
-  channel: { enabled: true }
+  channel:
+    enabled: true
+    wxpay:
+      api-v3-key: "01234567890123456789012345678901"
+      platform-public-key-pem: |
+        -----BEGIN PUBLIC KEY-----
+        MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr4HMU1ZH/Gv4a451qFyb
+        x+MoYIz7a8yEd93LLv79U2FVgm4lwnSQqa+VkrjaEgtpaeonXP+VYUc5i8bdbeQd
+        GCGCaqS80tCfVtsuN37y+EU/zuDlGnjyyhklSfWggaWm67KDFiUIRf9Eu8E9Wsg8
+        pZfJG/UFcopzx3dKSUE8oaa2MW/MGvcJ0roSEPhwis7ktxUMEFBNhYthk5SdZ0Be
+        53D0S9vBZj64cm221ENnCTqOnqoWXIiLPIW9nGASc2C3MtYaSHuJOoN3oZu9AOhd
+        srBUsq6+hmhWwol1Xag+NB3aGbJDu22ZrKaP9AcncwfAYP8rtvawjfwrAH1VCi+j
+        UwIDAQAB
+        -----END PUBLIC KEY-----
   merchant: { enabled: true }
   route: { enabled: true }
   risk: { enabled: true }
