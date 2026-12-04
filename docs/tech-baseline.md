@@ -45,9 +45,9 @@
 ## 3. 已验证命令与结果（2026-12-04）
 
 ```bash
-# 构建 + 单测 + 打包（94 个测试）
+# 构建 + 单测 + 打包（99 个测试）
 mvn -B -T 1C clean package
-# 结果：BUILD SUCCESS；Tests run: 94, Failures: 0, Errors: 0
+# 结果：BUILD SUCCESS；Tests run: 99, Failures: 0, Errors: 0
 
 # Flyway（G1 固定命令；需先 mvn install 一次）
 mvn -pl pay-boot flyway:validate

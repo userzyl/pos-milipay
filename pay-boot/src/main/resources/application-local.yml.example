@@ -1,5 +1,14 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
 # 本地示例配置。真实 application-local.yml 不入库；密码通过环境变量注入。
 pay:
+  identity:
+    enabled: true
   security:
     token-secret: ${PAY_TOKEN_SECRET:local-dev-only-change-me}
   db:

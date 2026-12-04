@@ -1,5 +1,7 @@
 package com.pay.milipay.boot.security;
 
+import com.pay.milipay.contracts.identity.TenantLeaseStore;
+import com.pay.milipay.contracts.identity.TokenVersionStore;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;

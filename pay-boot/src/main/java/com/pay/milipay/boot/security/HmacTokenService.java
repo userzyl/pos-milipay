@@ -3,6 +3,8 @@ package com.pay.milipay.boot.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pay.milipay.common.error.CommonErrorCode;
 import com.pay.milipay.common.error.ErrorCode;
+import com.pay.milipay.contracts.identity.TenantLeaseStore;
+import com.pay.milipay.contracts.identity.TokenVersionStore;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;

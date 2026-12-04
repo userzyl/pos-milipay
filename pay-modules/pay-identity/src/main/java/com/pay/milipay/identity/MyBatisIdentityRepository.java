@@ -1,0 +1,106 @@
+package com.pay.milipay.identity;
+
+import com.pay.milipay.contracts.identity.SessionCommand;
+import com.pay.milipay.identity.mapper.IdentityMapper;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@ConditionalOnProperty(prefix = "pay.identity", name = "enabled", havingValue = "true")
+public class MyBatisIdentityRepository implements IdentityRepository {
+
+    private final IdentityMapper mapper;
+
+    public MyBatisIdentityRepository(IdentityMapper mapper) {
+        this.mapper = mapper;
+    }
+
+    @Override
+    public List<UserRecord> findUsers(String loginName) {
+        return mapper.findUsers(loginName).stream()
+                .map(row -> new UserRecord(
+                        str(row, "userNo"), str(row, "tenantId"), str(row, "ownerType"),
+                        str(row, "loginName"), str(row, "passwordHash"), str(row, "status"),
+                        integer(row, "tokenVersion")))
+                .toList();
+    }
+
+    @Override
+    public Optional<LeaseRecord> findLease(String tenantId) {
+        Map<String, Object> row = mapper.findLease(tenantId);
+        if (row == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new LeaseRecord(str(row, "status"), str(row, "suspendLevel")));
+    }
+
+    @Override
+    public List<String> findRoles(String tenantId, String userNo) {
+        return mapper.findRoles(tenantId, userNo);
+    }
+
+    @Override
+    public List<String> findPermissions(String tenantId, String userNo) {
+        return mapper.findPermissions(tenantId, userNo);
+    }
+
+    @Override
+    public Optional<MeRecord> findMe(String userNo) {
+        Map<String, Object> row = mapper.findMe(userNo);
+        if (row == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new MeRecord(str(row, "userNo"), str(row, "loginName"),
+                str(row, "tenantId"), str(row, "ownerType")));
+    }
+
+    @Override
+    public Optional<Integer> findTokenVersion(String userNo) {
+        return Optional.ofNullable(mapper.findTokenVersion(userNo));
+    }
+
+    @Override
+    public void openSession(SessionCommand command) {
+        mapper.insertSession(command.sessionId(), command.tenantId(), command.userNo(),
+                command.entry(), command.tokenHash(),
+                Timestamp.from(command.issuedAt()), Timestamp.from(command.expireAt()),
+                command.tokenVersion());
+    }
+
+    @Override
+    public boolean sessionActive(String sessionId) {
+        return mapper.countActiveSession(sessionId) > 0;
+    }
+
+    @Override
+    public void revokeSession(String sessionId, String reason) {
+        mapper.revokeSession(sessionId, reason);
+    }
+
+    @Override
+    public void refreshSession(String sessionId, String tokenHash, Instant expireAt) {
+        mapper.refreshSession(sessionId, tokenHash, Timestamp.from(expireAt));
+    }
+
+    @Override
+    public void recordLogin(String userNo, String tenantId, String entry, String loginType,
+                            boolean success, String failReason, String ip, String userAgent) {
+        mapper.insertLoginLog(userNo, tenantId, entry, loginType,
+                success ? "SUCCESS" : "FAIL", failReason, ip, userAgent);
+    }
+
+    private String str(Map<String, Object> row, String key) {
+        Object value = row.get(key);
+        return value == null ? null : value.toString();
+    }
+
+    private int integer(Map<String, Object> row, String key) {
+        Object value = row.get(key);
+        return value instanceof Number number ? number.intValue() : 0;
+    }
+}

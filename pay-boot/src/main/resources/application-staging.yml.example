@@ -1,5 +1,14 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
 # staging 示例配置；真实凭据只放本地未跟踪文件或环境变量。
 pay:
+  identity:
+    enabled: true
   security:
     token-secret: ${PAY_TOKEN_SECRET}
   db:

@@ -8,6 +8,7 @@ import com.pay.milipay.boot.security.HmacTokenService;
 import com.pay.milipay.common.error.CommonErrorCode;
 import com.pay.milipay.common.error.ErrorCode;
 import com.pay.milipay.common.trace.TraceContext;
+import com.pay.milipay.contracts.identity.IdentityApi;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -20,6 +21,7 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.http.MediaType;
@@ -44,18 +46,22 @@ public class AuthGuardFilter extends OncePerRequestFilter {
     private final ObjectMapper objectMapper;
     private final HmacTokenService tokenService;
     private final Environment environment;
+    private final ObjectProvider<IdentityApi> identityApiProvider;
 
-    public AuthGuardFilter(ObjectMapper objectMapper, HmacTokenService tokenService, Environment environment) {
+    public AuthGuardFilter(ObjectMapper objectMapper, HmacTokenService tokenService,
+                           Environment environment, ObjectProvider<IdentityApi> identityApiProvider) {
         this.objectMapper = objectMapper;
         this.tokenService = tokenService;
         this.environment = environment;
+        this.identityApiProvider = identityApiProvider;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
-        boolean guarded = path.startsWith("/v1/account/") || path.startsWith("/v1/admin/");
+        boolean guarded = path.startsWith("/v1/account/") || path.startsWith("/v1/admin/")
+                || path.equals("/v1/auth/logout") || path.equals("/v1/auth/refresh");
         if (!guarded) {
             filterChain.doFilter(request, response);
             return;
@@ -74,6 +80,12 @@ public class AuthGuardFilter extends OncePerRequestFilter {
                 return;
             }
             TokenClaims claims = result.claims();
+            IdentityApi identityApi = identityApiProvider.getIfAvailable();
+            if (identityApi != null && claims.sessionId() != null
+                    && !identityApi.sessionActive(claims.sessionId())) {
+                writeError(response, CommonErrorCode.AUTH_INVALID, HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
             SecurityContext.set(claims);
             MDC.put("tenant_id", claims.tenantId());
             MDC.put("user_id", claims.accountId());
