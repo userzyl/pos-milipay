@@ -24,6 +24,12 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.channel.mapper", "platformSqlSessionTemplate");
     }
 
+    @Bean(name = "routeMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.route", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer routeMapperScanner() {
+        return scanner("com.pay.milipay.route.mapper", "platformSqlSessionTemplate");
+    }
+
     @Bean(name = "merchantMapperScanner")
     @ConditionalOnProperty(prefix = "pay.merchant", name = "enabled", havingValue = "true")
     public static MapperScannerConfigurer merchantMapperScanner() {

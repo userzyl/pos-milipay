@@ -12,6 +12,8 @@ pay:
     enabled: true
   merchant:
     enabled: true
+  route:
+    enabled: true
   identity:
     enabled: true
     sms-provider: mock   # mock|sandbox|prod；当前仅 mock 链路
