@@ -37,3 +37,8 @@ ReconServiceTest 4 个全绿：匹配/金额差/平台单边/渠道单边、下�
 - `ReconFileService`：CSV（pay_no,amount,fee,status）解析、金额合计、文件 SHA-256 摘要去重、坏行记 FAILED。
 - 重复文件不重复解析；解析失败保留记录，区分“没对账/没收到文件”。
 - 3 个单测；对象存储下载/拉取任务仍未做。
+
+## 6. 账单文件拉取（补充）
+
+- `ReconFileService.pullAndParse`：从短时签名 URL HTTP GET 后解析；非 200 不落 PARSED；不持有对象存储密钥。
+- 新增 1 个回环 HttpServer 单测。

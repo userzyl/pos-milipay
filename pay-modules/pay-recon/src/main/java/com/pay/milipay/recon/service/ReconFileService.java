@@ -31,6 +31,31 @@ public class ReconFileService {
     public record ParseResult(ReconFilePO file, List<ReconService.Line> lines) {
     }
 
+    /**
+     * 从短时签名 URL 拉取账单文件再解析。只做 HTTP GET，不持有对象存储密钥；
+     * 非 200 视为下载失败，不落 PARSED。
+     */
+    public ParseResult pullAndParse(String channelCode, LocalDate settleDate, String url,
+                                    String fileName) {
+        try {
+            java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
+                    .connectTimeout(java.time.Duration.ofSeconds(5)).build();
+            java.net.http.HttpRequest request = java.net.http.HttpRequest
+                    .newBuilder(java.net.URI.create(url))
+                    .timeout(java.time.Duration.ofSeconds(10)).GET().build();
+            java.net.http.HttpResponse<String> response = client.send(request,
+                    java.net.http.HttpResponse.BodyHandlers.ofString(java.nio.charset.StandardCharsets.UTF_8));
+            if (response.statusCode() != 200) {
+                throw new IllegalStateException("bill download failed: " + response.statusCode());
+            }
+            return registerAndParse(channelCode, settleDate, fileName, response.body());
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException("bill download failed", e);
+        }
+    }
+
     public ParseResult registerAndParse(String channelCode, LocalDate settleDate, String fileName,
                                         String content) {
         String hash = sha256(content == null ? "" : content);

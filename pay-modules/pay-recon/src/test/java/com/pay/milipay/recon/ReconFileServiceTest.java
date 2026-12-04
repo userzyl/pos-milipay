@@ -45,6 +45,28 @@ class ReconFileServiceTest {
     }
 
     @Test
+    void pull_from_url_parses_file() throws Exception {
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer
+                .create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/bill", exchange -> {
+            byte[] bytes = "P1,100,1,SUCCESS".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+        try {
+            when(mapper.selectOne(any())).thenReturn(null);
+            ReconFileService.ParseResult result = new ReconFileService(mapper).pullAndParse(
+                    "WXPAY", LocalDate.of(2026, 12, 4),
+                    "http://127.0.0.1:" + server.getAddress().getPort() + "/bill", "bill.csv");
+            assertThat(result.lines()).hasSize(1);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void malformed_row_marks_file_failed() {
         when(mapper.selectOne(any())).thenReturn(null);
 
