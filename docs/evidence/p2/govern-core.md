@@ -40,3 +40,9 @@ GovernCoreTest 6 个全绿：串行推进、最后节点通过、驳回必填意
 - `TenantLifecycleService`：TRIAL→ACTIVE→ARREARS→FROZEN→CLOSED，CAS 版本迁移；注销必须填原因并写 `purge_due_at=+180d`。
 - 冻结/注销停新增交易，退款/查询/对账/结算恒可用。
 - 4 个单测；工单/告警/审批编排未做。
+
+## 6. 工单/告警（补充）
+
+- `TicketAlertService`：工单五态、首响/解决分开记、P0–P3 SLA 判定；告警触发/认领/恢复留痕。
+- `/v1/admin/govern/tickets`（GET/POST）、`/alerts`（GET）、`/alerts/ack`（POST）。
+- 3 个单测；OpenAPI 更新为 **104 paths / 113 operations**。

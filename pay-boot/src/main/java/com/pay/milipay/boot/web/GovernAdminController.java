@@ -11,10 +11,15 @@ import com.pay.milipay.govern.entity.ConfigItemPO;
 import com.pay.milipay.govern.entity.SaasEntitlementPO;
 import com.pay.milipay.govern.entity.SaasPlanPO;
 import com.pay.milipay.govern.service.GovernQueryService;
+import com.pay.milipay.govern.service.TicketAlertService;
+import com.pay.milipay.govern.entity.TicketPO;
+import com.pay.milipay.govern.entity.AlertRecordPO;
 import com.pay.milipay.isolation.context.DataScope;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,9 +29,50 @@ import org.springframework.web.bind.annotation.RestController;
 public class GovernAdminController {
 
     private final GovernQueryService queryService;
+    private final TicketAlertService ticketAlertService;
 
-    public GovernAdminController(GovernQueryService queryService) {
+    public GovernAdminController(GovernQueryService queryService,
+                                 TicketAlertService ticketAlertService) {
         this.queryService = queryService;
+        this.ticketAlertService = ticketAlertService;
+    }
+
+    public record CreateTicketRequest(String ticketType, String tenantId, String priority,
+                                      String source, String subject) {
+    }
+
+    public record AckAlertRequest(String alertNo, String handler) {
+    }
+
+    @GetMapping("/v1/admin/govern/tickets")
+    public Result<List<TicketPO>> tickets(@RequestParam(name = "status", required = false) String status) {
+        requirePlatform();
+        return ok(ticketAlertService.tickets(status));
+    }
+
+    @PostMapping("/v1/admin/govern/tickets")
+    public Result<TicketPO> createTicket(@RequestBody CreateTicketRequest request) {
+        requirePlatform();
+        if (request == null || request.ticketType() == null || request.subject() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        return ok(ticketAlertService.createTicket(request.ticketType(), request.tenantId(),
+                request.priority(), request.source(), request.subject()));
+    }
+
+    @GetMapping("/v1/admin/govern/alerts")
+    public Result<List<AlertRecordPO>> alerts(@RequestParam(name = "level", required = false) String level) {
+        requirePlatform();
+        return ok(ticketAlertService.alerts(level));
+    }
+
+    @PostMapping("/v1/admin/govern/alerts/ack")
+    public Result<AlertRecordPO> ackAlert(@RequestBody AckAlertRequest request) {
+        requirePlatform();
+        if (request == null || request.alertNo() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        return ok(ticketAlertService.ackAlert(request.alertNo(), request.handler()));
     }
 
     @GetMapping("/v1/admin/govern/approvals")
