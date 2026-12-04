@@ -33,6 +33,9 @@ management:
   health:
     defaults:
       enabled: true
+    redis:
+      # 本地/CI 无 Redis 时不影响基础健康；CAPACITY 预占在容器环境单独验证。
+      enabled: false
   metrics:
     tags:
       application: ${spring.application.name}
