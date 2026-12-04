@@ -126,8 +126,31 @@ public class AlipayAdapter implements ChannelAdapter {
             return ChannelState.SYSTEM_ERROR;
         }
     }
+    /** 支付宝异步通知验签：除 sign/sign_type 外按字典序拼接，RSA2 公钥验签。 */
+    public boolean verifyNotify(java.util.Map<String, String> params) {
+        if (params == null || params.get("sign") == null || config.alipayPublicKeyPem() == null) {
+            return false;
+        }
+        String content = params.entrySet().stream()
+                .filter(e -> !"sign".equals(e.getKey()) && !"sign_type".equals(e.getKey()))
+                .filter(e -> e.getValue() != null && !e.getValue().isEmpty())
+                .sorted(java.util.Map.Entry.comparingByKey())
+                .map(e -> e.getKey() + "=" + e.getValue())
+                .reduce((a, b) -> a + "&" + b).orElse("");
+        try {
+            java.security.Signature verifier = java.security.Signature.getInstance("SHA256withRSA");
+            String pem = config.alipayPublicKeyPem().replace("-----BEGIN PUBLIC KEY-----", "")
+                    .replace("-----END PUBLIC KEY-----", "").replaceAll("\s", "");
+            verifier.initVerify(java.security.KeyFactory.getInstance("RSA")
+                    .generatePublic(new java.security.spec.X509EncodedKeySpec(
+                            java.util.Base64.getDecoder().decode(pem))));
+            verifier.update(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return verifier.verify(java.util.Base64.getDecoder().decode(params.get("sign")));
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
-    @Override
     public String probe() {
         if (config.mode() == Mode.SIMULATION) {
             return "SIMULATION";
