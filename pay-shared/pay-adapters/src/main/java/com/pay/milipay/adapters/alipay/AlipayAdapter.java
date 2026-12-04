@@ -105,6 +105,10 @@ public class AlipayAdapter implements ChannelAdapter {
 
     @Override
     public ChannelState refund(RefundCommand command) {
+        if (config.mode() == Mode.SIMULATION) {
+            // 仿真只用于资金链路测试，不触达渠道；真实退款仍要求凭据与沙箱联调
+            return ChannelState.PROCESSING;
+        }
         throw new AdapterNotReadyException(channelCode());
     }
 

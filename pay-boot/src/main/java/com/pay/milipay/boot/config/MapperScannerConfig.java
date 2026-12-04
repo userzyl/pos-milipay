@@ -69,6 +69,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.trade.mapper", "platformSqlSessionTemplate");
     }
 
+    /** 退款/争议表（P 类）在平台库。 */
+    @Bean(name = "reverseMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.reverse", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer reverseMapperScanner() {
+        return scanner("com.pay.milipay.reverse.mapper", "platformSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);

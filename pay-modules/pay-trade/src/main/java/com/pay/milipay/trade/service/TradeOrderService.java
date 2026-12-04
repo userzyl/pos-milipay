@@ -50,7 +50,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 @ConditionalOnProperty(prefix = "pay.trade", name = "enabled", havingValue = "true")
-public class TradeOrderService {
+public class TradeOrderService implements com.pay.milipay.contracts.trade.TradeQueryApi {
 
     private static final Logger log = LoggerFactory.getLogger(TradeOrderService.class);
 
@@ -183,6 +183,35 @@ public class TradeOrderService {
         OrderView finalView = applyChannelState(initial, state, app.tenantId());
         updateIdempotentResponse(app.tenantId(), command.outTradeNo(), finalView);
         return finalView;
+    }
+
+    @Override
+    public java.util.Optional<com.pay.milipay.contracts.trade.TradeQueryApi.PaySnapshot> find(
+            String tenantId, String payNo) {
+        PayOrderPO po = orderMapper.selectOne(new QueryWrapper<PayOrderPO>()
+                .eq("tenant_id", tenantId).eq("pay_no", payNo).last("LIMIT 1"));
+        if (po == null) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(new com.pay.milipay.contracts.trade.TradeQueryApi.PaySnapshot(
+                po.payNo, po.tenantId, po.mchNo, po.channelCode, po.amount,
+                po.paidAmount == null ? 0 : po.paidAmount, po.status));
+    }
+
+    @Override
+    public void markRefunded(String tenantId, String payNo, boolean full) {
+        PayOrderPO po = orderMapper.selectOne(new QueryWrapper<PayOrderPO>()
+                .eq("tenant_id", tenantId).eq("pay_no", payNo).last("LIMIT 1"));
+        if (po == null) {
+            return;
+        }
+        String next = full ? "REFUNDED" : "PARTIAL_REFUNDED";
+        if (next.equals(po.status)) {
+            return;
+        }
+        transition(po, next, null, "SYSTEM");
+        po.status = next;
+        orderMapper.updateById(po);
     }
 
     /** 查单：按平台单号或商户单号，必须带租户。 */

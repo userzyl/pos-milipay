@@ -17,6 +17,7 @@ public enum CommonErrorCode implements ErrorCode {
     IP_NOT_ALLOWED("10300002", "来源 IP 不在白名单", 0, ErrorAction.NONE),
     SIGN_ALG_NOT_SUPPORTED("10300003", "签名算法不支持或与应用配置不一致", 0, ErrorAction.NONE),
     ADAPTER_NOT_READY("10500001", "渠道适配器未注册或凭据未配置", 1, ErrorAction.RETRY),
+    REFUND_EXCEED("20100002", "退款金额超可退基数", 0, ErrorAction.NONE),
     AUTH_DECLARATION_MISSING("70300004", "令牌缺失租户声明", 0, ErrorAction.NONE),
     AUTH_INVALID("70300005", "令牌已失效（改密/停用/降权）", 0, ErrorAction.NONE),
     TENANT_SUSPENDED("10200014", "租户停机（L4 停新交易）", 0, ErrorAction.CONTACT_SUPPORT),

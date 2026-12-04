@@ -26,6 +26,8 @@ pay:
     default-daily-limit: 100000
   trade:
     enabled: true
+  reverse:
+    enabled: true
   channel:
     wxpay:
       mode: simulation   # simulation|sandbox|prod；sandbox/prod 需真实商户号/证书
