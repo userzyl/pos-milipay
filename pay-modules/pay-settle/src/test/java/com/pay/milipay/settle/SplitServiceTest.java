@@ -42,7 +42,16 @@ class SplitServiceTest {
             org.springframework.transaction.support.TransactionCallback<?> cb = inv.getArgument(0);
             return cb.doInTransaction(null);
         }).when(template).execute(any());
-        service = new SplitService(orderMapper, receiverMapper, tradeQueryApi, template);
+        com.pay.milipay.adapters.spi.ChannelAdapter adapter = new com.pay.milipay.adapters.spi.ChannelAdapter() {
+            public String channelCode() { return "WXPAY"; }
+            public java.util.Set<String> capabilities() { return java.util.Set.of(); }
+            public com.pay.milipay.kernel.channel.ChannelState pay(PayCommand c) { return com.pay.milipay.kernel.channel.ChannelState.PROCESSING; }
+            public com.pay.milipay.kernel.channel.ChannelState query(QueryCommand c) { return com.pay.milipay.kernel.channel.ChannelState.PROCESSING; }
+            public com.pay.milipay.kernel.channel.ChannelState refund(RefundCommand c) { return com.pay.milipay.kernel.channel.ChannelState.PROCESSING; }
+            public com.pay.milipay.kernel.channel.ChannelState close(CloseCommand c) { return com.pay.milipay.kernel.channel.ChannelState.PROCESSING; }
+            public com.pay.milipay.kernel.channel.ChannelState split(SplitCommand c) { return com.pay.milipay.kernel.channel.ChannelState.PROCESSING; }
+        };
+        service = new SplitService(orderMapper, receiverMapper, tradeQueryApi, template, java.util.List.of(adapter));
         when(tradeQueryApi.find("T1", "PAY1")).thenReturn(Optional.of(
                 new TradeQueryApi.PaySnapshot("PAY1", "T1", "M1", "WXPAY", 1000, 1000, "SUCCESS")));
     }

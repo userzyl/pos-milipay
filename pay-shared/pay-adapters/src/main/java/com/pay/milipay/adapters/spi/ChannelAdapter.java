@@ -46,4 +46,13 @@ public interface ChannelAdapter {
 
     record CloseCommand(String tenantId, String payNo, String channelOrderNo) {
     }
+
+    record SplitCommand(String tenantId, String splitNo, String payNo, String receiverNo,
+                        long amountFen) {
+    }
+
+    /** 渠道分账；未实现的适配器返回 UNKNOWN，不判成功。 */
+    default ChannelState split(SplitCommand command) {
+        return ChannelState.UNKNOWN;
+    }
 }

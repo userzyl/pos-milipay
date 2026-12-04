@@ -27,13 +27,18 @@ public class SplitService {
     private final SplitReceiverMapper receiverMapper;
     private final TradeQueryApi tradeQueryApi;
     private final TransactionTemplate transactionTemplate;
+    private final java.util.Map<String, com.pay.milipay.adapters.spi.ChannelAdapter> adapters;
 
     public SplitService(SplitOrderMapper orderMapper, SplitReceiverMapper receiverMapper,
-                        TradeQueryApi tradeQueryApi, TransactionTemplate transactionTemplate) {
+                        TradeQueryApi tradeQueryApi, TransactionTemplate transactionTemplate,
+                        java.util.List<com.pay.milipay.adapters.spi.ChannelAdapter> adapterList) {
         this.orderMapper = orderMapper;
         this.receiverMapper = receiverMapper;
         this.tradeQueryApi = tradeQueryApi;
         this.transactionTemplate = transactionTemplate;
+        java.util.Map<String, com.pay.milipay.adapters.spi.ChannelAdapter> map = new java.util.LinkedHashMap<>();
+        adapterList.forEach(a -> map.put(a.channelCode(), a));
+        this.adapters = java.util.Map.copyOf(map);
     }
 
     public record Share(String receiverNo, long amountFen, Integer ratioBp) {
@@ -63,6 +68,10 @@ public class SplitService {
                 throw new BizException(CommonErrorCode.ILLEGAL_STATE_TRANSITION, "超过分账上限");
             }
         }
+        com.pay.milipay.adapters.spi.ChannelAdapter adapter = adapters.get(pay.channelCode());
+        if (adapter == null || !adapter.ready()) {
+            throw new BizException(CommonErrorCode.ADAPTER_NOT_READY, "渠道分账未配置");
+        }
         String batch = outSplitNo == null ? "SP" + System.currentTimeMillis() : outSplitNo;
         return transactionTemplate.execute(status -> shares.stream().map(share -> {
             SplitOrderPO po = new SplitOrderPO();
@@ -76,6 +85,13 @@ public class SplitService {
             po.status = "PROCESSING";
             po.appliedAt = LocalDateTime.now();
             orderMapper.insert(po);
+            com.pay.milipay.kernel.channel.ChannelState state = adapter.split(
+                    new com.pay.milipay.adapters.spi.ChannelAdapter.SplitCommand(tenantId,
+                            po.splitNo, payNo, share.receiverNo(), share.amountFen()));
+            if (state == com.pay.milipay.kernel.channel.ChannelState.FAILED) {
+                po.status = "FAILED";
+                orderMapper.updateById(po);
+            }
             return po;
         }).toList());
     }

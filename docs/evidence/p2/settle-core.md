@@ -55,3 +55,9 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 
 - `/v1/admin/settle/profits`、`/split`、`/profit/confirm`、`/profit/bill`。
 - OpenAPI 更新为 **110 paths / 119 operations**；字段门禁 119/119。
+
+## 9. 渠道分账调用（补充）
+
+- `ChannelAdapter.split` SPI；微信/支付宝 simulation 返回 PROCESSING，真实缺凭据明确未就绪。
+- `SplitService` 先校验适配器 ready，再落 split_order 并调用渠道；渠道 FAILED 时订单置 FAILED。
+- 渠道回退（split reverse）仍未实现。
