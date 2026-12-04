@@ -62,6 +62,13 @@ public class MapperScannerConfig {
         return scanner("com.pay.milipay.access.mapper", "platformSqlSessionTemplate");
     }
 
+    /** 交易主链表（P 类）在平台库。 */
+    @Bean(name = "tradeMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.trade", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer tradeMapperScanner() {
+        return scanner("com.pay.milipay.trade.mapper", "platformSqlSessionTemplate");
+    }
+
     private static MapperScannerConfigurer scanner(String basePackage, String sqlSessionTemplate) {
         MapperScannerConfigurer configurer = new MapperScannerConfigurer();
         configurer.setBasePackage(basePackage);

@@ -10,6 +10,14 @@ public interface ChannelAdapter {
 
     String channelCode();
 
+    /**
+     * 适配器是否具备发起真实请求的条件。simulation 模式恒为 true；
+     * sandbox/prod 缺证书、密钥或商户号时为 false，trade 在落单前拒绝，避免产生无法支付的订单。
+     */
+    default boolean ready() {
+        return true;
+    }
+
     Set<String> capabilities();
 
     ChannelState pay(PayCommand command);

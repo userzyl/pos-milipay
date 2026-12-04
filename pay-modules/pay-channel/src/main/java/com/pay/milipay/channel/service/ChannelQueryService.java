@@ -3,14 +3,18 @@ package com.pay.milipay.channel.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.pay.milipay.channel.entity.ChannelCapabilityPO;
 import com.pay.milipay.channel.entity.ChannelPO;
+import com.pay.milipay.channel.entity.CostVersionPO;
 import com.pay.milipay.channel.entity.SourcePO;
 import com.pay.milipay.channel.entity.SourceScenePO;
 import com.pay.milipay.channel.mapper.ChannelCapabilityMapper;
 import com.pay.milipay.channel.mapper.ChannelMapper;
+import com.pay.milipay.channel.mapper.CostVersionMapper;
 import com.pay.milipay.channel.mapper.SourceMapper;
 import com.pay.milipay.channel.mapper.SourceSceneMapper;
 import com.pay.milipay.contracts.channel.ChannelQueryApi;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,14 +32,17 @@ public class ChannelQueryService implements ChannelQueryApi {
     private final SourceMapper sourceMapper;
     private final SourceSceneMapper sceneMapper;
     private final ChannelCapabilityMapper capabilityMapper;
+    private final CostVersionMapper costVersionMapper;
 
     public ChannelQueryService(ChannelMapper channelMapper, SourceMapper sourceMapper,
                                SourceSceneMapper sceneMapper,
-                               ChannelCapabilityMapper capabilityMapper) {
+                               ChannelCapabilityMapper capabilityMapper,
+                               CostVersionMapper costVersionMapper) {
         this.channelMapper = channelMapper;
         this.sourceMapper = sourceMapper;
         this.sceneMapper = sceneMapper;
         this.capabilityMapper = capabilityMapper;
+        this.costVersionMapper = costVersionMapper;
     }
 
     @Override
@@ -68,6 +75,29 @@ public class ChannelQueryService implements ChannelQueryApi {
         ChannelPO channel = channelMapper.selectOne(new QueryWrapper<ChannelPO>()
                 .eq("channel_code", channelCode).last("LIMIT 1"));
         return channel != null && "ONLINE".equals(channel.status);
+    }
+
+    @Override
+    public Optional<CostSnapshot> currentCost(String channelCode, String sourceNo) {
+        if (channelCode == null || channelCode.isBlank()) {
+            return Optional.empty();
+        }
+        LocalDateTime now = LocalDateTime.now();
+        QueryWrapper<CostVersionPO> query = new QueryWrapper<CostVersionPO>()
+                .eq("channel_code", channelCode)
+                .eq("status", "EFFECTIVE")
+                .le("effective_from", now)
+                .orderByDesc("effective_from").orderByDesc("id")
+                .last("LIMIT 1");
+        if (sourceNo != null && !sourceNo.isBlank()) {
+            query.eq("source_no", sourceNo);
+        }
+        CostVersionPO po = costVersionMapper.selectOne(query);
+        if (po == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new CostSnapshot(po.channelCode, po.sourceNo, po.versionNo,
+                po.ownerTenantId, po.effectiveFrom));
     }
 
     @Override

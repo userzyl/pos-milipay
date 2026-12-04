@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 交易入口占位。P2-07 实现前只保证：参数校验统一、失败信封统一、无半成品落单。
  */
 @RestController
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(prefix = "pay.trade", name = "enabled", havingValue = "false", matchIfMissing = true)
 public class TradeStubController {
 
     public record UnifiedPayRequest(@NotBlank String outTradeNo,

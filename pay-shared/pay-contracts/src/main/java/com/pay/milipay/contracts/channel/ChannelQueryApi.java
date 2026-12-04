@@ -9,7 +9,17 @@ import java.util.Set;
  */
 public interface ChannelQueryApi {
 
-    String CONTRACT_VERSION = "v2";
+    String CONTRACT_VERSION = "v3";
+
+    /**
+     * 当前生效成本版本快照。归属快照要求可追溯的成本版本号，路由决策 VO 不再重复携带。
+     *
+     * @param channelCode 渠道
+     * @param sourceNo    号源；空表示取该渠道任一当前成本版本
+     */
+    record CostSnapshot(String channelCode, String sourceNo, String versionNo, String ownerTenantId,
+                        java.time.LocalDateTime effectiveFrom) {
+    }
 
     /**
      * 可用号源快照。只返回状态、额度、成本、能力位、健康等路由所需字段。
@@ -29,4 +39,7 @@ public interface ChannelQueryApi {
 
     /** 该渠道/号源是否直连专属（进件入口判定第①步）。 */
     boolean directExclusive(String channelCode, String sourceNo);
+
+    /** 当前生效成本版本；无配置返回 empty（调用方不得用占位版本落单）。 */
+    java.util.Optional<CostSnapshot> currentCost(String channelCode, String sourceNo);
 }
