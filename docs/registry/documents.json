@@ -1,9 +1,9 @@
 {
     "schema_version":  "1.0",
-    "generated_at":  "2026-12-04T17:02:11+08:00",
+    "generated_at":  "2026-12-04T17:07:58+08:00",
     "root":  "开发文档-分层版",
     "algorithm":  "SHA-256",
-    "count":  68,
+    "count":  52,
     "changed_count":  0,
     "docs":  [
                  {
@@ -21,150 +21,6 @@
                      "level":  "root",
                      "sha256":  "43afffd576c045b20c7b08381ac7869e767080ecaff571f61e4f9ecc99dedd16",
                      "lines":  228,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-01",
-                     "path":  "01-产品业务层/.bak-20261204/01-范围与模块边界.md",
-                     "level":  "business",
-                     "sha256":  "cac7820eb31c8a2eae522d8f23e3c4033b7405e131b6030d162dedc18615419d",
-                     "lines":  696,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-02",
-                     "path":  "01-产品业务层/.bak-20261204/02-领域模型与术语表.md",
-                     "level":  "business",
-                     "sha256":  "9661209a34afc31039905763a732e726875c3be4dd8965ab1f7734e25e634e27",
-                     "lines":  461,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-03",
-                     "path":  "01-产品业务层/.bak-20261204/03-业务规则总纲.md",
-                     "level":  "business",
-                     "sha256":  "a4450b47007ccacd6f8f337164a3861e850f5d3bc9fa9b932a9849a8d06c1c79",
-                     "lines":  528,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-04",
-                     "path":  "01-产品业务层/.bak-20261204/04-状态机与单据流转.md",
-                     "level":  "business",
-                     "sha256":  "ec64bd4340062fc4186015158cbcfb86628c65280ae400fe0fd7b99ca25f7283",
-                     "lines":  536,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-1-",
-                     "path":  "01-产品业务层/.bak-20261204/07-1-渠道管理-FRS.md",
-                     "level":  "business",
-                     "sha256":  "ccb0d6f16b47df8771e9d886476e780d9612586166fda944626665fde9e42780",
-                     "lines":  217,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-2-",
-                     "path":  "01-产品业务层/.bak-20261204/07-2-服务商管理-FRS.md",
-                     "level":  "business",
-                     "sha256":  "537af88cf97ccc45a74aae3cec018173efab07274730532ee9bf043148140a51",
-                     "lines":  281,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-3-",
-                     "path":  "01-产品业务层/.bak-20261204/07-3-商户管理-FRS.md",
-                     "level":  "business",
-                     "sha256":  "4ab4ade538405cfbabd6e36f68b7ecabfba4835b90a9f5df7908b03fdf5032dd",
-                     "lines":  324,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-4-",
-                     "path":  "01-产品业务层/.bak-20261204/07-4-路由管理-FRS.md",
-                     "level":  "business",
-                     "sha256":  "6be30687c477b4e229321f9f473b5789ccd31f9a45252ddc58235197a2b9abad",
-                     "lines":  217,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-5-",
-                     "path":  "01-产品业务层/.bak-20261204/07-5-交易管理-FRS.md",
-                     "level":  "business",
-                     "sha256":  "16a4c3d447ce7915847d32d5c68775b5c157d3e3a0d6b713325776e431f409b5",
-                     "lines":  319,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-6-",
-                     "path":  "01-产品业务层/.bak-20261204/07-6-财务对账-FRS.md",
-                     "level":  "business",
-                     "sha256":  "1030527d8b396ccf5fe1059c12039921c5670f8d4c0c48fc31592ed40d14f208",
-                     "lines":  236,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-7-",
-                     "path":  "01-产品业务层/.bak-20261204/07-7-系统管理与商业化-FRS.md",
-                     "level":  "business",
-                     "sha256":  "f01b44cb85c6a835f6b01624be81e3860b478f16399d927784b93c10298c4680",
-                     "lines":  365,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-07-8-",
-                     "path":  "01-产品业务层/.bak-20261204/07-8-开放平台接入-FRS.md",
-                     "level":  "business",
-                     "sha256":  "3e85f2cc4810a75c8a29892be6bd98b0bba91fd788036a488a8817f85a4e7132",
-                     "lines":  384,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-08",
-                     "path":  "01-产品业务层/.bak-20261204/08-页面清单与交互规格.md",
-                     "level":  "business",
-                     "sha256":  "405b13bc01bf09d56da9eb84dab1a1bfd2b5eba1fc6c1cdd08b0336fd68d7ba8",
-                     "lines":  374,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-17",
-                     "path":  "01-产品业务层/.bak-20261204/17-资金费率分润结算业务规则.md",
-                     "level":  "business",
-                     "sha256":  "7478a5f6e283336a91ffa2e2b98d50f651f8ba1bc2e06e520ff3cf4bab179938",
-                     "lines":  425,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-18",
-                     "path":  "01-产品业务层/.bak-20261204/18-对账差异调账业务规则.md",
-                     "level":  "business",
-                     "sha256":  "254e1bbc32cb2948bbe65565f0de7918a03a19e702ee6b8193277bf01b22d323",
-                     "lines":  319,
-                     "status":  "active",
-                     "changed_this_round":  false
-                 },
-                 {
-                     "doc_id":  "DOC-19",
-                     "path":  "01-产品业务层/.bak-20261204/19-风控规则与名单.md",
-                     "level":  "business",
-                     "sha256":  "7d4c9bfc6db86bdc6357bdd7aadc41049649a7782c2b77de99415a9e0b4ba33c",
-                     "lines":  286,
                      "status":  "active",
                      "changed_this_round":  false
                  },

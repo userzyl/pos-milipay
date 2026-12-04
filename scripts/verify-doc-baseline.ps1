@@ -21,8 +21,8 @@ $registry = Join-Path $Root 'docs/registry/documents.json'
 
 if (-not (Test-Path -LiteralPath $docRoot)) { throw "文档目录不存在：$docRoot" }
 
-$files = Get-ChildItem -LiteralPath $docRoot -Recurse -Filter *.md |
-    Where-Object { $_.Name -notlike '*.bak*' } |
+$files = Get-ChildItem -LiteralPath $docRoot -Recurse -Filter *.md -Force |
+    Where-Object { $_.Name -notlike '*.bak*' -and $_.FullName -notmatch '[\\/]\.bak' } |
     Sort-Object FullName
 
 function Get-DocId([string]$rel, [string]$name) {
