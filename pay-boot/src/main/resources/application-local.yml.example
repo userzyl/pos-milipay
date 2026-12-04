@@ -14,6 +14,12 @@ pay:
     enabled: true
   route:
     enabled: true
+  risk:
+    enabled: true
+    # 同步判定超时预算（毫秒）；超时 fail-closed 返回 REJECT + RISK_UNAVAILABLE
+    eval-timeout-ms: 80
+    # 取证包生成岗位白名单，逗号分隔；与令牌 roles 比对
+    evidence-generator-roles: RISK_COMPLIANCE,PLATFORM_ADMIN
   identity:
     enabled: true
     sms-provider: mock   # mock|sandbox|prod；当前仅 mock 链路

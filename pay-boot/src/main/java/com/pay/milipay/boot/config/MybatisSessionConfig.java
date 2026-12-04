@@ -11,15 +11,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
 /**
- * 租户库（tenant）独立 MyBatis 会话工厂。
+ * 平台库与租户库的 MyBatis 会话工厂（按库分离，避免默认数据源写错 schema）。
  *
- * <p>platform 是资金/渠道主库，tenant 是商户经营库；商户 Mapper 必须走 tenant 数据源，
- * 不能因为默认 @Primary 数据源而误查 platform（否则报 applyment 表不存在/写错库）。
- * 该工厂只在 pay.merchant.enabled=true 时装配。</p>
+ * <p>platform 承载资金/渠道/风控规则等 P 类表；tenant 承载商户经营、处置记录等 T 类表。
+ * 装配条件绑定 pay.db.enabled：不连库的 standalone/测试上下文不创建会话工厂。</p>
  */
 @Configuration
-@ConditionalOnProperty(prefix = "pay.merchant", name = "enabled", havingValue = "true")
-public class TenantMybatisConfig {
+@ConditionalOnProperty(prefix = "pay.db", name = "enabled", havingValue = "true")
+public class MybatisSessionConfig {
 
     @Bean(name = "platformSqlSessionFactory")
     @Primary
