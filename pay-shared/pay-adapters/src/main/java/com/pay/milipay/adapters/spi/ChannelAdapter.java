@@ -55,4 +55,9 @@ public interface ChannelAdapter {
     default ChannelState split(SplitCommand command) {
         return ChannelState.UNKNOWN;
     }
+
+    /** 渠道分账回退；未实现返回 UNKNOWN，不判成功。 */
+    default ChannelState splitReverse(SplitCommand command) {
+        return ChannelState.UNKNOWN;
+    }
 }

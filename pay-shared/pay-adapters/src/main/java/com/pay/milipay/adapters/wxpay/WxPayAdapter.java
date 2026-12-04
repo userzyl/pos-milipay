@@ -126,6 +126,14 @@ public class WxPayAdapter implements ChannelAdapter {
     }
 
     @Override
+    public ChannelState splitReverse(SplitCommand command) {
+        if (config.mode() == Mode.SIMULATION) {
+            return ChannelState.PROCESSING;
+        }
+        throw new AdapterNotReadyException(channelCode());
+    }
+
+    @Override
     public ChannelState close(CloseCommand command) {
         if (config.mode() == Mode.SIMULATION) {
             return ChannelState.PROCESSING;

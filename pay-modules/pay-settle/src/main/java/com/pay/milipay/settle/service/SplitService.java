@@ -57,6 +57,18 @@ public class SplitService {
         if (!"PROCESSING".equals(po.status) && !"SUCCESS".equals(po.status)) {
             throw new BizException(CommonErrorCode.ILLEGAL_STATE_TRANSITION);
         }
+        com.pay.milipay.contracts.trade.TradeQueryApi.PaySnapshot pay = tradeQueryApi.find(tenantId, po.payNo)
+                .orElseThrow(() -> new BizException(CommonErrorCode.RESOURCE_NOT_FOUND));
+        com.pay.milipay.adapters.spi.ChannelAdapter adapter = adapters.get(pay.channelCode());
+        if (adapter == null || !adapter.ready()) {
+            throw new BizException(CommonErrorCode.ADAPTER_NOT_READY, "渠道分账回退未配置");
+        }
+        com.pay.milipay.kernel.channel.ChannelState state = adapter.splitReverse(
+                new com.pay.milipay.adapters.spi.ChannelAdapter.SplitCommand(tenantId, splitNo,
+                        po.payNo, po.receiverNo, po.amount));
+        if (state == com.pay.milipay.kernel.channel.ChannelState.FAILED) {
+            throw new BizException(CommonErrorCode.ILLEGAL_STATE_TRANSITION, "渠道回退失败");
+        }
         po.status = "REVERSED";
         po.reversedRef = reason;
         po.finishedAt = LocalDateTime.now();

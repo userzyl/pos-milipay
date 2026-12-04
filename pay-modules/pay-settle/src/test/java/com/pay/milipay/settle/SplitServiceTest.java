@@ -87,7 +87,12 @@ class SplitServiceTest {
         com.pay.milipay.settle.entity.SplitOrderPO po = new com.pay.milipay.settle.entity.SplitOrderPO();
         po.splitNo = "SP1";
         po.status = "PROCESSING";
+        po.payNo = "PAY1";
+        po.receiverNo = "R1";
+        po.amount = 200L;
         when(orderMapper.selectOne(any())).thenReturn(po);
+        when(tradeQueryApi.find("T1", "PAY1")).thenReturn(Optional.of(
+                new TradeQueryApi.PaySnapshot("PAY1", "T1", "M1", "WXPAY", 1000, 1000, "SUCCESS")));
         assertThatThrownBy(() -> service.reverse("T1", "SP1", " "))
                 .isInstanceOf(BizException.class);
         assertThat(service.reverse("T1", "SP1", "refund").status).isEqualTo("REVERSED");

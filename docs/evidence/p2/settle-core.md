@@ -65,3 +65,8 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 ## 10. 分账回退（补充）
 
 - `SplitService.reverse`：仅 PROCESSING/SUCCESS 可回退，原因必填，置 REVERSED 并留原因；渠道回退调用未实现。
+
+## 11. 渠道分账回退调用（补充）
+
+- `ChannelAdapter.splitReverse` SPI；微信/支付宝 simulation 返回 PROCESSING，真实缺凭据未就绪。
+- `SplitService.reverse` 查找原单渠道适配器，未配置拒绝；渠道 FAILED 时不置 REVERSED。
