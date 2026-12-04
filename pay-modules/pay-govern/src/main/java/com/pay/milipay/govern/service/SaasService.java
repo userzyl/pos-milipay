@@ -90,6 +90,24 @@ public class SaasService {
         return po;
     }
 
+    /** 争议处理：原账单只置 VOID，不改金额；后续以新账期或调账单重开，不覆盖原单。 */
+    public SaasBillPO voidBill(String tenantId, String billNo, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING, "账单作废必须填写原因");
+        }
+        SaasBillPO po = billMapper.selectOne(new QueryWrapper<SaasBillPO>()
+                .eq("tenant_id", tenantId).eq("bill_no", billNo).last("LIMIT 1"));
+        if (po == null) {
+            throw new BizException(CommonErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if ("PAID".equals(po.status)) {
+            throw new BizException(CommonErrorCode.ILLEGAL_STATE_TRANSITION, "已支付账单不可作废");
+        }
+        po.status = "VOID";
+        billMapper.updateById(po);
+        return po;
+    }
+
     public SaasBillPO markPaid(String tenantId, String billNo) {
         SaasBillPO po = billMapper.selectOne(new QueryWrapper<SaasBillPO>()
                 .eq("tenant_id", tenantId).eq("bill_no", billNo).last("LIMIT 1"));

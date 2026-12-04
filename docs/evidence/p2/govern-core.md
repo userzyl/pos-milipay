@@ -46,3 +46,8 @@ GovernCoreTest 6 个全绿：串行推进、最后节点通过、驳回必填意
 - `TicketAlertService`：工单五态、首响/解决分开记、P0–P3 SLA 判定；告警触发/认领/恢复留痕。
 - `/v1/admin/govern/tickets`（GET/POST）、`/alerts`（GET）、`/alerts/ack`（POST）。
 - 3 个单测；OpenAPI 更新为 **104 paths / 113 operations**。
+
+## 7. 账单争议作废（补充）
+
+- `SaasService.voidBill`：争议时原账单只置 VOID、金额不变，已支付不可作废；后续新账期/调账单重开。
+- 1 个单测；红字账单/替代单流程未做。

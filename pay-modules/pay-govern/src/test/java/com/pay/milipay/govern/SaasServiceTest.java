@@ -57,6 +57,18 @@ class SaasServiceTest {
     }
 
     @Test
+    void dispute_voids_unpaid_bill_without_touching_amount() {
+        SaasBillPO bill = new SaasBillPO();
+        bill.billNo = "BL1";
+        bill.status = "UNPAID";
+        bill.amount = 1000L;
+        when(billMapper.selectOne(any())).thenReturn(bill);
+        SaasBillPO after = service().voidBill("T1", "BL1", "dispute");
+        assertThat(after.status).isEqualTo("VOID");
+        assertThat(after.amount).isEqualTo(1000L);
+    }
+
+    @Test
     void negative_payable_rejected() {
         assertThatThrownBy(() -> service().generateBill("T1", "202612", "P1", 100, 200,
                 LocalDateTime.now())).isInstanceOf(BizException.class);
