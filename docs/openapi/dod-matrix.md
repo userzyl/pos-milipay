@@ -1,7 +1,7 @@
 # P2 模块 DoD 收口矩阵（2026-12-04）
 
 > 口径：核心完成 = 有表/服务/单测/证据；未完成项必须在本表可见。
-> OpenAPI 快照：`docs/openapi/openapi-v1.json`，本地全模块启动生成 **110 paths / 119 operations**。
+> OpenAPI 快照：`docs/openapi/openapi-v1.json`，本地全模块启动生成 **111 paths / 120 operations**。
 > 与清单目标 345 路径/388 operation 的差距来自后台/自助页面接口尚未实现，不能写成已达标。
 
 | 模块 | 核心 | 主要未完成 |
@@ -66,3 +66,10 @@ operations=115 http4xx5xx=115 governanceExtensions=115
 - job 145173233530 有 13 个 step success、1 个 failure；失败点在“OpenAPI snapshot compare (start app)”。
 - 原因：启动命令漏 `--spring.profiles.active=ci`，`application-ci.yml` 未生效，健康检查等 18080 拿不到 UP。
 - 已修复为 `--spring.profiles.active=ci --spring.config.additional-location=file:./deploy/config/ci/`；下次运行确认。
+
+## CI 真实结论（2026-12-05，认证后读取）
+
+- #33=run 47365202117（1bc5b6f）：cancelled；#34=run 47365499856（ba6b7ab）：cancelled。
+- #53=47372147184（d463055）：failure，日志显示 `WxCallbackVerifier: wechat apiV3 key and platform public key are required`。
+- #59=47376791561（a8bfee6）：failure，同一根因；字段门禁 step 已通过（119/119）。
+- 根因：`TradeConfig.readPem` 把内联 APIv3 key 当文件路径，返回 null。已修复（内联值原样返回，file: 才读文件）。

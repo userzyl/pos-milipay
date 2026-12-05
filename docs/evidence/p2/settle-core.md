@@ -70,3 +70,9 @@ SettleCoreTest 7 个全绿：借贷不平、余额不足回滚、平衡过账写
 
 - `ChannelAdapter.splitReverse` SPI；微信/支付宝 simulation 返回 PROCESSING，真实缺凭据未就绪。
 - `SplitService.reverse` 查找原单渠道适配器，未配置拒绝；渠道 FAILED 时不置 REVERSED。
+
+## 12. 真实过账冒烟（2026-12-05）
+
+- 新增 `/v1/admin/settle/ledger/post`（平台域，真实调用 LedgerService）。
+- 3306 冒烟：A_SMOKE1 1000 → 900，A_SMOKE2 0 → 100；account_flow 2、voucher 1、entry 2；凭证号返回。数据已清理。
+- 修复 `TradeConfig.readPem`：内联 APIv3 key 被误当文件路径导致 CI 启动失败；现内联值原样返回、file: 才读文件。

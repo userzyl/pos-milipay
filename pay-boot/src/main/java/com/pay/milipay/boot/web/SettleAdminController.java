@@ -16,6 +16,7 @@ import com.pay.milipay.settle.service.SettleQueryService;
 import com.pay.milipay.settle.service.InvoiceService;
 import com.pay.milipay.settle.service.ProfitService;
 import com.pay.milipay.settle.service.SplitService;
+import com.pay.milipay.settle.service.LedgerService;
 import com.pay.milipay.settle.entity.ProfitOrderPO;
 import com.pay.milipay.settle.entity.ProfitBillPO;
 import com.pay.milipay.settle.entity.SplitOrderPO;
@@ -37,13 +38,38 @@ public class SettleAdminController {
     private final InvoiceService invoiceService;
     private final ProfitService profitService;
     private final SplitService splitService;
+    private final LedgerService ledgerService;
 
     public SettleAdminController(SettleQueryService queryService, InvoiceService invoiceService,
-                                 ProfitService profitService, SplitService splitService) {
+                                 ProfitService profitService, SplitService splitService,
+                                 LedgerService ledgerService) {
         this.queryService = queryService;
         this.invoiceService = invoiceService;
         this.profitService = profitService;
         this.splitService = splitService;
+        this.ledgerService = ledgerService;
+    }
+
+    public record LedgerLegRequest(String accountNo, String accountCode, String direction, Long amountFen) {
+    }
+
+    public record LedgerPostRequest(String tenantId, String bizType, String refNo,
+                                    java.util.List<LedgerLegRequest> legs) {
+    }
+
+    @PostMapping("/v1/admin/settle/ledger/post")
+    public Result<LedgerService.PostResult> postLedger(@RequestBody LedgerPostRequest request) {
+        requirePlatform();
+        if (request == null || request.tenantId() == null || request.refNo() == null
+                || request.bizType() == null || request.legs() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        java.util.List<LedgerService.Leg> legs = request.legs().stream()
+                .map(l -> new LedgerService.Leg(l.accountNo(), l.accountCode(),
+                        LedgerService.Direction.valueOf(l.direction()), l.amountFen() == null ? 0 : l.amountFen()))
+                .toList();
+        return ok(ledgerService.post(new LedgerService.PostCommand(request.tenantId(),
+                request.bizType(), request.refNo(), "ADMIN", java.time.LocalDateTime.now(), legs)));
     }
 
     public record SplitShareRequest(String receiverNo, Long amountFen, Integer ratioBp) {

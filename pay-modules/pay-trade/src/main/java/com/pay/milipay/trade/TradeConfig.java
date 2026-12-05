@@ -73,19 +73,20 @@ public class TradeConfig {
         return value == null || value.isBlank() ? null : value;
     }
 
-    /** 支持直接 PEM 或 file: 路径；路径只在本机解析，不进入日志。 */
+    /** 支持直接值、内联 PEM 或 file: 路径；file: 读取失败才返回 null，内联值原样返回。 */
     private static String readPem(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
+        boolean fileRef = value.startsWith("file:");
+        String path = fileRef ? value.substring("file:".length()) : value;
+        if (!fileRef && path.contains("-----BEGIN")) {
+            return value;
+        }
         try {
-            String path = value.startsWith("file:") ? value.substring("file:".length()) : value;
-            if (path.contains("-----BEGIN")) {
-                return value;
-            }
             return java.nio.file.Files.readString(java.nio.file.Path.of(path)).trim();
         } catch (Exception e) {
-            return null;
+            return fileRef ? null : value;
         }
     }
 }
