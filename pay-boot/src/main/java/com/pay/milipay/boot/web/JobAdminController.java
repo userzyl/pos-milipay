@@ -9,6 +9,7 @@ import com.pay.milipay.common.trace.TraceContext;
 import com.pay.milipay.govern.entity.JobRecordPO;
 import com.pay.milipay.govern.service.JobRegistry;
 import com.pay.milipay.govern.service.JobService;
+import com.pay.milipay.govern.service.JobExecutionService;
 import com.pay.milipay.isolation.context.DataScope;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -32,9 +33,24 @@ public class JobAdminController {
     }
 
     private final JobService jobService;
+    private final JobExecutionService executionService;
 
-    public JobAdminController(JobService jobService) {
+    public JobAdminController(JobService jobService, JobExecutionService executionService) {
         this.jobService = jobService;
+        this.executionService = executionService;
+    }
+
+    public record ExecuteRequest(String jobCode, Integer shardNo) {
+    }
+
+    @PostMapping("/v1/admin/job/execute")
+    public Result<JobRecordPO> execute(@RequestBody ExecuteRequest request) {
+        TokenClaims claims = requirePlatform();
+        if (request == null || request.jobCode() == null) {
+            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        }
+        return Result.ok(executionService.execute(request.jobCode(), claims.accountId(), request.shardNo()),
+                TraceContext.requestId(), TraceContext.traceId());
     }
 
     @GetMapping("/v1/admin/job/definitions")

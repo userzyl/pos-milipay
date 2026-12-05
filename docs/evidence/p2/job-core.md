@@ -37,3 +37,10 @@ JobServiceTest 5 个全绿：资金重跑无审批拒绝、同人审批拒绝、
 - `JobShardPlanner`：Quartz CronExpression 校验；SINGLE/CHANNEL/TENANT/MOD 分片计划，分片数 1..64。
 - 4 个单测：38 项 cron 全部合法、单实例、MOD 确定性、非法分片数拒绝。
 - 实际执行器/XXL-JOB 仍未接入。
+
+## 6. 实际执行器框架与 T-21（补充）
+
+- `JobExecutor` SPI（pay-contracts）；`JobExecutionService` 按 jobCode 找执行器、写 job_record，无执行器显式 FAILED。
+- 已实现 T-21 异常池巡检执行器（trade），调用 `AbnormalPoolService.autoCloseExpired`。
+- `/v1/admin/job/execute`；2 个单测。
+- XXL-JOB 调度器/其余 37 项执行器仍未接入。
