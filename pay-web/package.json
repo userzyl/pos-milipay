@@ -1,0 +1,67 @@
+{
+  "name": "pos-milipay-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "POS-MiliPay 四端管理控制台（op/sp/mch/dm）pnpm monorepo",
+  "packageManager": "pnpm@11.16.0",
+  "engines": {
+    "node": "24.22.2",
+    "pnpm": "11.16.0"
+  },
+  "scripts": {
+    "dev:op": "pnpm --filter @pos-web/op dev",
+    "dev:sp": "pnpm --filter @pos-web/sp dev",
+    "dev:mch": "pnpm --filter @pos-web/mch dev",
+    "dev:dm": "pnpm --filter @pos-web/dm dev",
+    "build": "pnpm -r build",
+    "build:report": "node scripts/build-report.mjs",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "eslint . --max-warnings 0 && stylelint \"apps/**/*.{css,vue}\" \"packages/**/*.{css,vue}\"",
+    "stylelint": "stylelint \"apps/**/*.{css,vue}\" \"packages/**/*.{css,vue}\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "node scripts/prepare-husky.mjs",
+    "lint:staged": "lint-staged"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@pos-web/tsconfig": "workspace:*",
+    "@pos-web/vite-config": "workspace:*",
+    "@types/node": "22.13.0",
+    "@vitejs/plugin-vue": "6.1.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vue/test-utils": "2.6.0",
+    "@vueuse/core": "14.4.0",
+    "antdv-next": "1.8.3",
+    "axios": "1.22.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "husky": "9.1.7",
+    "jsdom": "31.0.1",
+    "lint-staged": "17.6.3",
+    "pinia": "3.0.4",
+    "postcss-html": "2.0.1",
+    "prettier": "3.10.2",
+    "stylelint": "18.2.0",
+    "stylelint-config-standard": "41.1.0",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "vue": "3.5.47",
+    "vue-router": "4.6.5",
+    "vue-tsc": "3.3.14"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,vue,js,mjs,cjs}": [
+      "eslint --fix"
+    ],
+    "*.{json,md,css,scss}": [
+      "prettier --write"
+    ]
+  }
+}

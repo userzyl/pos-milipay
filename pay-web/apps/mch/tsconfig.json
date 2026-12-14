@@ -1,0 +1,15 @@
+{
+  "extends": "../../internal/tsconfig/app.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@pos-web/shared": ["../../packages/shared/src/index.ts"],
+      "@pos-web/request": ["../../packages/request/src/index.ts"],
+      "@pos-web/access": ["../../packages/access/src/index.ts"],
+      "@pos-web/ui": ["../../packages/ui/src/index.ts"],
+      "@pos-web/ui/styles/global.css": ["../../packages/ui/src/styles/global.css"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
+}

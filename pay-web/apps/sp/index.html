@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!-- 首屏防闪：在加载任何样式之前定好 data-end 与 data-theme。
+             顺序不可颠倒：先端后主题，主题解析不依赖端。 -->
+        <script>
+            ;(function () {
+                var root = document.documentElement
+                root.dataset.end = 'sp'
+                var pref = 'dark'
+                try {
+                    pref = localStorage.getItem('pos-web:theme') || 'dark'
+                } catch (e) {
+                    pref = 'dark'
+                }
+                var dark =
+                    pref === 'dark' ||
+                    (pref === 'auto' &&
+                        window.matchMedia &&
+                        window.matchMedia('(prefers-color-scheme: dark)').matches)
+                root.dataset.theme = dark ? 'dark' : 'light'
+            })()
+        </script>
+        <title>POS-MiliPay 服务商</title>
+    </head>
+    <body>
+        <div id="app"></div>
+        <script type="module" src="/src/main.ts"></script>
+    </body>
+</html>

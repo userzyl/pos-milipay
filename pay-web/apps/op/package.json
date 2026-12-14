@@ -1,0 +1,33 @@
+{
+  "name": "@pos-web/op",
+  "version": "0.0.0",
+  "private": true,
+  "description": "平台运营端（/admin/，5173）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@pos-web/access": "workspace:*",
+    "@pos-web/request": "workspace:*",
+    "@pos-web/shared": "workspace:*",
+    "@pos-web/ui": "workspace:*",
+    "antdv-next": "1.8.3",
+    "pinia": "3.0.4",
+    "vue": "3.5.47",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@pos-web/tsconfig": "workspace:*",
+    "@pos-web/vite-config": "workspace:*",
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.3.14"
+  }
+}

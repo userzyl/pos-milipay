@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "files": [],
+  "references": [
+    { "path": "./internal/tsconfig" },
+    { "path": "./internal/vite-config" },
+    { "path": "./packages/shared" },
+    { "path": "./packages/request" },
+    { "path": "./packages/access" },
+    { "path": "./packages/ui" },
+    { "path": "./apps/op" },
+    { "path": "./apps/sp" },
+    { "path": "./apps/mch" },
+    { "path": "./apps/dm" }
+  ]
+}

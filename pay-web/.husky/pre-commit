@@ -1,0 +1,4 @@
+#!/bin/sh
+# git 执行钩子时 cwd 为仓库根；钩子位于 pay-web/.husky，先切回 pay-web。
+cd "$(dirname "$0")/.." || exit 1
+pnpm exec lint-staged --allow-empty

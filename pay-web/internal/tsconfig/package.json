@@ -1,0 +1,11 @@
+{
+  "name": "@pos-web/tsconfig",
+  "version": "0.0.0",
+  "private": true,
+  "description": "四端与共享包共用的 TypeScript 配置",
+  "files": [
+    "base.json",
+    "lib.json",
+    "app.json"
+  ]
+}

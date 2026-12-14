@@ -1,0 +1,382 @@
+{
+  "generated_at": "2026-12-07T07:36:08.731Z",
+  "commit": "ff2df1a7fa2349aca053a964b1db89018f081873",
+  "version": "0.1.0",
+  "built_at_window": {
+    "first": "2026-12-07T07:33:59.644Z",
+    "last": "2026-12-07T07:36:08.355Z"
+  },
+  "budgets": {
+    "initialGzip": 204800,
+    "antdvGzip": 122880,
+    "pageChunkGzip": 15360
+  },
+  "apps": {
+    "op": {
+      "base": "/admin/",
+      "meta": {
+        "app": "op",
+        "base": "/admin/",
+        "version": "0.1.0",
+        "commit": "ff2df1a7fa2349aca053a964b1db89018f081873",
+        "built_at": "2026-12-07T07:33:59.787Z",
+        "sourcemap": false,
+        "node": "v22.23.2"
+      },
+      "assetCount": 48,
+      "totalRaw": 665443,
+      "initial": [
+        "/admin/assets/index-CGRLE5vR.js",
+        "/admin/assets/antdv-DoxZKXDH.js",
+        "/admin/assets/vue-zhSj0pfK.js",
+        "/admin/assets/vendor-BoYZC3z6.js",
+        "/admin/assets/antdv-B5BXDqMa.css",
+        "/admin/assets/index-CgGK0845.css"
+      ],
+      "initialGzip": 131342,
+      "antdvGzip": 65463,
+      "maxLazyChunk": {
+        "file": "assets/RiskRulesView-gWrLIsAV.js",
+        "gzip": 9857
+      },
+      "topLazyChunks": [
+        {
+          "file": "assets/RiskRulesView-gWrLIsAV.js",
+          "gzip": 9857
+        },
+        {
+          "file": "assets/ChannelsView-xUTg4GMV.js",
+          "gzip": 8539
+        },
+        {
+          "file": "assets/SettlementsView-DEc8Ok0m.js",
+          "gzip": 7960
+        },
+        {
+          "file": "assets/GovernView-BcrIwHBv.js",
+          "gzip": 7751
+        },
+        {
+          "file": "assets/RouteRulesView-DndeDSoD.js",
+          "gzip": 7651
+        }
+      ],
+      "mapCount": 0,
+      "sensitiveHits": []
+    },
+    "sp": {
+      "base": "/partner/",
+      "meta": {
+        "app": "sp",
+        "base": "/partner/",
+        "version": "0.1.0",
+        "commit": "ff2df1a7fa2349aca053a964b1db89018f081873",
+        "built_at": "2026-12-07T07:33:59.644Z",
+        "sourcemap": false,
+        "node": "v22.23.2"
+      },
+      "assetCount": 33,
+      "totalRaw": 448457,
+      "initial": [
+        "/partner/assets/index-CyFIVj5r.js",
+        "/partner/assets/antdv-BCLr3hyP.js",
+        "/partner/assets/vue-B1UzV3n7.js",
+        "/partner/assets/vendor-BoYZC3z6.js",
+        "/partner/assets/antdv-B5BXDqMa.css",
+        "/partner/assets/index-hzuXJqEb.css"
+      ],
+      "initialGzip": 125637,
+      "antdvGzip": 65311,
+      "maxLazyChunk": {
+        "file": "assets/PartnerMerchantsView-BnyVMgfP.js",
+        "gzip": 3698
+      },
+      "topLazyChunks": [
+        {
+          "file": "assets/PartnerMerchantsView-BnyVMgfP.js",
+          "gzip": 3698
+        },
+        {
+          "file": "assets/PartnerProfileView-B2maezJ6.js",
+          "gzip": 3510
+        },
+        {
+          "file": "assets/PartnerAgentsView-DQlhaHSZ.js",
+          "gzip": 2961
+        },
+        {
+          "file": "assets/PartnerTicketsView-BTUvhuPP.js",
+          "gzip": 2735
+        },
+        {
+          "file": "assets/PartnerInvoicesView-BEff-qsG.js",
+          "gzip": 2282
+        }
+      ],
+      "mapCount": 0,
+      "sensitiveHits": []
+    },
+    "mch": {
+      "base": "/mch/",
+      "meta": {
+        "app": "mch",
+        "base": "/mch/",
+        "version": "0.1.0",
+        "commit": "ff2df1a7fa2349aca053a964b1db89018f081873",
+        "built_at": "2026-12-07T07:36:08.355Z",
+        "sourcemap": false,
+        "node": "v22.23.2"
+      },
+      "assetCount": 39,
+      "totalRaw": 971997,
+      "initial": [
+        "/mch/assets/index-Bjc9k0Sc.js",
+        "/mch/assets/antdv-DRy9pvV_.js",
+        "/mch/assets/vue-RvH96WCh.js",
+        "/mch/assets/vendor-BoYZC3z6.js",
+        "/mch/assets/antdv-B5BXDqMa.css",
+        "/mch/assets/index-RAaXHcMt.css"
+      ],
+      "initialGzip": 128182,
+      "antdvGzip": 65303,
+      "maxLazyChunk": {
+        "file": "assets/MchAppsView-CuAecgBp.js",
+        "gzip": 7867
+      },
+      "topLazyChunks": [
+        {
+          "file": "assets/MchAppsView-CuAecgBp.js",
+          "gzip": 7867
+        },
+        {
+          "file": "assets/TradesView-BOmjSU6t.js",
+          "gzip": 2945
+        },
+        {
+          "file": "assets/MchTicketsView-3uFEvD_W.js",
+          "gzip": 2738
+        },
+        {
+          "file": "assets/MchStaffView-DLxTr3-w.js",
+          "gzip": 2515
+        },
+        {
+          "file": "assets/RefundsView-ntkOfVzO.js",
+          "gzip": 2425
+        }
+      ],
+      "mapCount": 0,
+      "sensitiveHits": []
+    },
+    "dm": {
+      "base": "/dm/",
+      "meta": {
+        "app": "dm",
+        "base": "/dm/",
+        "version": "0.1.0",
+        "commit": "ff2df1a7fa2349aca053a964b1db89018f081873",
+        "built_at": "2026-12-07T07:33:59.810Z",
+        "sourcemap": false,
+        "node": "v22.23.2"
+      },
+      "assetCount": 23,
+      "totalRaw": 398763,
+      "initial": [
+        "/dm/assets/index-CcobE1qT.js",
+        "/dm/assets/antdv-BwBxw8Y2.js",
+        "/dm/assets/vue-D-Iu9kwD.js",
+        "/dm/assets/vendor-BoYZC3z6.js",
+        "/dm/assets/antdv-B5BXDqMa.css",
+        "/dm/assets/index-D0eCpdN_.css"
+      ],
+      "initialGzip": 124695,
+      "antdvGzip": 65284,
+      "maxLazyChunk": {
+        "file": "assets/DmTradesView-BKJCcYnN.js",
+        "gzip": 2811
+      },
+      "topLazyChunks": [
+        {
+          "file": "assets/DmTradesView-BKJCcYnN.js",
+          "gzip": 2811
+        },
+        {
+          "file": "assets/DmAppsView-CrY_ATeo.js",
+          "gzip": 2247
+        },
+        {
+          "file": "assets/DmProfileView-BZihGW3t.js",
+          "gzip": 1610
+        },
+        {
+          "file": "assets/DmSettlementsView-CKQvhugY.js",
+          "gzip": 1496
+        },
+        {
+          "file": "assets/DmHomeView-7iPz3Gyy.js",
+          "gzip": 1106
+        }
+      ],
+      "mapCount": 0,
+      "sensitiveHits": []
+    }
+  },
+  "checks": [
+    {
+      "name": "op:build-meta 字段",
+      "pass": true,
+      "detail": "{\"app\":\"op\",\"base\":\"/admin/\",\"version\":\"0.1.0\",\"commit\":\"ff2df1a7fa2349aca053a964b1db89018f081873\",\"built_at\":\"2026-12-07T07:33:59.787Z\",\"sourcemap\":false,\"node\":\"v22.23.2\"}"
+    },
+    {
+      "name": "op:base 绝对路径",
+      "pass": true,
+      "detail": "/admin/assets/index-CGRLE5vR.js, /admin/assets/antdv-DoxZKXDH.js, /admin/assets/vue-zhSj0pfK.js, /admin/assets/vendor-BoYZC3z6.js, /admin/assets/antdv-B5BXDqMa.css, /admin/assets/index-CgGK0845.css"
+    },
+    {
+      "name": "op:首屏 JS+CSS gzip ≤ 200 KiB",
+      "pass": true,
+      "detail": "128.26 KiB"
+    },
+    {
+      "name": "op:antdv chunk gzip ≤ 120 KiB",
+      "pass": true,
+      "detail": "63.93 KiB"
+    },
+    {
+      "name": "op:最大懒加载 chunk gzip ≤ 15 KiB",
+      "pass": true,
+      "detail": "assets/RiskRulesView-gWrLIsAV.js 9.63 KiB"
+    },
+    {
+      "name": "op:无 sourcemap",
+      "pass": true,
+      "detail": "0 个 .map"
+    },
+    {
+      "name": "op:无敏感串",
+      "pass": true,
+      "detail": "0 命中"
+    },
+    {
+      "name": "sp:build-meta 字段",
+      "pass": true,
+      "detail": "{\"app\":\"sp\",\"base\":\"/partner/\",\"version\":\"0.1.0\",\"commit\":\"ff2df1a7fa2349aca053a964b1db89018f081873\",\"built_at\":\"2026-12-07T07:33:59.644Z\",\"sourcemap\":false,\"node\":\"v22.23.2\"}"
+    },
+    {
+      "name": "sp:base 绝对路径",
+      "pass": true,
+      "detail": "/partner/assets/index-CyFIVj5r.js, /partner/assets/antdv-BCLr3hyP.js, /partner/assets/vue-B1UzV3n7.js, /partner/assets/vendor-BoYZC3z6.js, /partner/assets/antdv-B5BXDqMa.css, /partner/assets/index-hzuXJqEb.css"
+    },
+    {
+      "name": "sp:首屏 JS+CSS gzip ≤ 200 KiB",
+      "pass": true,
+      "detail": "122.69 KiB"
+    },
+    {
+      "name": "sp:antdv chunk gzip ≤ 120 KiB",
+      "pass": true,
+      "detail": "63.78 KiB"
+    },
+    {
+      "name": "sp:最大懒加载 chunk gzip ≤ 15 KiB",
+      "pass": true,
+      "detail": "assets/PartnerMerchantsView-BnyVMgfP.js 3.61 KiB"
+    },
+    {
+      "name": "sp:无 sourcemap",
+      "pass": true,
+      "detail": "0 个 .map"
+    },
+    {
+      "name": "sp:无敏感串",
+      "pass": true,
+      "detail": "0 命中"
+    },
+    {
+      "name": "mch:build-meta 字段",
+      "pass": true,
+      "detail": "{\"app\":\"mch\",\"base\":\"/mch/\",\"version\":\"0.1.0\",\"commit\":\"ff2df1a7fa2349aca053a964b1db89018f081873\",\"built_at\":\"2026-12-07T07:36:08.355Z\",\"sourcemap\":false,\"node\":\"v22.23.2\"}"
+    },
+    {
+      "name": "mch:base 绝对路径",
+      "pass": true,
+      "detail": "/mch/assets/index-Bjc9k0Sc.js, /mch/assets/antdv-DRy9pvV_.js, /mch/assets/vue-RvH96WCh.js, /mch/assets/vendor-BoYZC3z6.js, /mch/assets/antdv-B5BXDqMa.css, /mch/assets/index-RAaXHcMt.css"
+    },
+    {
+      "name": "mch:首屏 JS+CSS gzip ≤ 200 KiB",
+      "pass": true,
+      "detail": "125.18 KiB"
+    },
+    {
+      "name": "mch:antdv chunk gzip ≤ 120 KiB",
+      "pass": true,
+      "detail": "63.77 KiB"
+    },
+    {
+      "name": "mch:最大懒加载 chunk gzip ≤ 15 KiB",
+      "pass": true,
+      "detail": "assets/MchAppsView-CuAecgBp.js 7.68 KiB"
+    },
+    {
+      "name": "mch:无 sourcemap",
+      "pass": true,
+      "detail": "0 个 .map"
+    },
+    {
+      "name": "mch:无敏感串",
+      "pass": true,
+      "detail": "0 命中"
+    },
+    {
+      "name": "dm:build-meta 字段",
+      "pass": true,
+      "detail": "{\"app\":\"dm\",\"base\":\"/dm/\",\"version\":\"0.1.0\",\"commit\":\"ff2df1a7fa2349aca053a964b1db89018f081873\",\"built_at\":\"2026-12-07T07:33:59.810Z\",\"sourcemap\":false,\"node\":\"v22.23.2\"}"
+    },
+    {
+      "name": "dm:base 绝对路径",
+      "pass": true,
+      "detail": "/dm/assets/index-CcobE1qT.js, /dm/assets/antdv-BwBxw8Y2.js, /dm/assets/vue-D-Iu9kwD.js, /dm/assets/vendor-BoYZC3z6.js, /dm/assets/antdv-B5BXDqMa.css, /dm/assets/index-D0eCpdN_.css"
+    },
+    {
+      "name": "dm:首屏 JS+CSS gzip ≤ 200 KiB",
+      "pass": true,
+      "detail": "121.77 KiB"
+    },
+    {
+      "name": "dm:antdv chunk gzip ≤ 120 KiB",
+      "pass": true,
+      "detail": "63.75 KiB"
+    },
+    {
+      "name": "dm:最大懒加载 chunk gzip ≤ 15 KiB",
+      "pass": true,
+      "detail": "assets/DmTradesView-BKJCcYnN.js 2.75 KiB"
+    },
+    {
+      "name": "dm:无 sourcemap",
+      "pass": true,
+      "detail": "0 个 .map"
+    },
+    {
+      "name": "dm:无敏感串",
+      "pass": true,
+      "detail": "0 命中"
+    },
+    {
+      "name": "四端 commit 一致",
+      "pass": true,
+      "detail": "ff2df1a7fa2349aca053a964b1db89018f081873"
+    },
+    {
+      "name": "四端 version 一致",
+      "pass": true,
+      "detail": "0.1.0"
+    },
+    {
+      "name": "commit 与当前 HEAD 一致",
+      "pass": true,
+      "detail": "meta=ff2df1a7fa2349aca053a964b1db89018f081873 head=ff2df1a7fa2349aca053a964b1db89018f081873"
+    }
+  ],
+  "pass": true
+}

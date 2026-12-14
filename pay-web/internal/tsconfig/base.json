@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@pos-web/shared": ["../../packages/shared/src/index.ts"],
+      "@pos-web/request": ["../../packages/request/src/index.ts"],
+      "@pos-web/access": ["../../packages/access/src/index.ts"],
+      "@pos-web/ui": ["../../packages/ui/src/index.ts"],
+      "@pos-web/ui/styles/global.css": ["../../packages/ui/src/styles/global.css"]
+    }
+  }
+}

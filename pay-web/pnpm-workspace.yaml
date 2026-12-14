@@ -1,0 +1,6 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'internal/*'
+minimumReleaseAgeExclude:
+  - motion-v@2.14.1

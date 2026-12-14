@@ -1,0 +1,13 @@
+#!/bin/sh
+# git 执行钩子时 cwd 为仓库根；先把消息文件解析为绝对路径，再切回 pay-web。
+msg="$1"
+if command -v cygpath >/dev/null 2>&1; then
+  msg="$(cygpath -w "$msg")"
+else
+  case "$msg" in
+    /*|[A-Za-z]:[\/]*|\\*) ;;
+    *) msg="$(pwd)/$msg" ;;
+  esac
+fi
+cd "$(dirname "$0")/.." || exit 1
+pnpm exec commitlint --edit "$msg"

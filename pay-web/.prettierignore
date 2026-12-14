@@ -1,0 +1,6 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+# 开放平台契约快照：由 docs/openapi 复制而来，保持与源文件逐字节一致，不参与格式化
+apps/mch/public/openapi
