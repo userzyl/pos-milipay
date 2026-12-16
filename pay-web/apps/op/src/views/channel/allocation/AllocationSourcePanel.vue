@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatFen } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayQueryForm, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { useListFilter } from '@/composables/useListFilter'
 import type { AllocationBySource, AllocationRow } from '@/api/allocation'
 
 /**
@@ -43,8 +44,23 @@ const detailColumns: readonly PayTableColumn[] = [
   { key: 'status', title: '状态', dataIndex: 'status', width: 100 }
 ]
 
+/**
+ * 列表筛选（关键字 + 状态）。
+ *
+ * 号源分配是「授权关系」——一个号源能服务几十个商户，
+ * 没搜索时找"某个号源还剩多少额度"只能一页页翻。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter(
+  computed(() => props.rows),
+  {
+    searchable: (row) => [row.source_no, row.source_name, row.channel_name],
+    statusOf: (row) => row.status,
+    statusOptions: ['ENABLED', 'DISABLED']
+  }
+)
+
 const sourceRows = computed(() =>
-  props.rows.map((row) => ({
+  visibleRows.value.map((row) => ({
     ...row,
     total_display: formatFen(row.total_quota_fen),
     allocated_display: formatFen(row.allocated_fen),
@@ -70,7 +86,30 @@ const detailRows = computed(() =>
       <code>blocked_reason</code>（含在途笔数与金额），界面不会自行编造在途金额。
     </p>
 
+    <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="号源编号 / 名称 / 渠道"
+          aria-label="按号源编号、名称或渠道搜索"
+        />
+      </label>
+      <label class="field">
+        <span>状态</span>
+        <select v-model="filters.status" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="ENABLED">启用</option>
+          <option value="DISABLED">停用</option>
+        </select>
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="panel__empty">当前没有匹配的号源。可以清空关键字或放宽状态条件。</p>
+
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="sourceRows"
       row-key="source_no"
@@ -89,6 +128,7 @@ const detailRows = computed(() =>
 
     <h3 class="panel__sub">商户分配明细</h3>
     <PayDataTable
+      :searchable="false"
       :columns="detailColumns"
       :rows="detailRows"
       row-key="row_key"

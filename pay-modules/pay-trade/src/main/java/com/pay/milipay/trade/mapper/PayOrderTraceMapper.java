@@ -1,7 +1,7 @@
 package com.pay.milipay.trade.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.pay.milipay.trade.entity.PayOrderTracePO;
+import com.pay.milipay.trade.repository.model.PayOrderTracePO;
 import org.apache.ibatis.annotations.Mapper;
 
 /** PayOrderTrace Mapper（交易域平台库）。 */

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.OpsQueryMapper">
+
+    <!-- T-28：观察窗口内任务失败按 jobCode 汇总（PARTIAL 计入失败面）。 -->
+    <select id="selectJobFailures" resultType="java.util.LinkedHashMap">
+        SELECT job_code AS jobCode,
+               COUNT(*) AS failCount
+        FROM job_record
+        WHERE status IN ('FAILED', 'PARTIAL')
+          AND finished_at &gt;= #{from}
+        GROUP BY job_code
+        ORDER BY failCount DESC
+    </select>
+
+    <!-- T-29：最近 N 条终态，用于连续失败判定。 -->
+    <select id="selectRecentJobStatuses" resultType="java.lang.String">
+        SELECT status
+        FROM job_record
+        WHERE job_code = #{jobCode}
+          AND status IN ('SUCCESS', 'FAILED')
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-30：指定等级超时未确认告警。 -->
+    <select id="selectUnackedAlerts" resultType="java.util.LinkedHashMap">
+        SELECT alert_no AS alertNo,
+               level,
+               rule_code AS ruleCode,
+               object_ref AS objectRef,
+               fired_at AS firedAt
+        FROM alert_record
+        WHERE level = #{level}
+          AND acked_at IS NULL
+          AND resolved_at IS NULL
+          AND fired_at &lt;= #{before}
+        ORDER BY fired_at, id
+        LIMIT #{limit}
+    </select>
+
+    <select id="countOpenAlerts" resultType="long">
+        SELECT COUNT(*)
+        FROM alert_record
+        WHERE resolved_at IS NULL
+    </select>
+
+    <!-- T-33：欠费租户（只取仍在欠费/冻结的），逾期天数由 Java 用 arrears_since 计算。 -->
+    <select id="selectArrearsTenants" resultType="java.util.LinkedHashMap">
+        SELECT tenant_id    AS tenantId,
+               status,
+               arrears_since AS arrearsSince
+        FROM tenant_lifecycle
+        WHERE arrears_since IS NOT NULL
+          AND status IN ('ARREARS', 'FROZEN')
+        ORDER BY arrears_since, tenant_id
+    </select>
+
+    <!-- T-36：已关闭且最近 30 天未归档的租户（含从未归档）。 -->
+    <select id="selectTenantsArchiveDue" resultType="java.util.LinkedHashMap">
+        SELECT l.tenant_id AS tenantId,
+               l.purge_due_at AS purgeDueAt
+        FROM tenant_lifecycle l
+        WHERE l.status = 'CLOSED'
+          AND NOT EXISTS (
+              SELECT 1 FROM export_task e
+              WHERE e.tenant_id = l.tenant_id
+                AND e.file_ref LIKE '%-ARCHIVE-%'
+                AND e.created_at &gt; #{before}
+          )
+        ORDER BY l.tenant_id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-37：临近销毁期且归档缺口超过周期的租户；带上次归档行数用于差额校验。 -->
+    <select id="selectArchiveGapTenants" resultType="java.util.LinkedHashMap">
+        SELECT l.tenant_id AS tenantId,
+               l.purge_due_at AS purgeDueAt,
+               (SELECT MAX(e.row_cnt) FROM export_task e
+                 WHERE e.tenant_id = l.tenant_id
+                   AND e.file_ref LIKE '%-ARCHIVE-%') AS lastRowCnt
+        FROM tenant_lifecycle l
+        WHERE l.status = 'CLOSED'
+          AND l.purge_due_at IS NOT NULL
+          AND l.purge_due_at &lt;= #{deadline}
+          AND NOT EXISTS (
+              SELECT 1 FROM export_task e
+              WHERE e.tenant_id = l.tenant_id
+                AND e.file_ref LIKE '%-ARCHIVE-%'
+                AND e.created_at &gt; #{before}
+          )
+        ORDER BY l.purge_due_at, l.tenant_id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-38：参与过期数据清理的租户（清理前仍逐个过 Legal Hold 闸门）。 -->
+    <select id="selectLifecycleTenants" resultType="java.lang.String">
+        SELECT tenant_id
+        FROM tenant_lifecycle
+        GROUP BY tenant_id
+        ORDER BY tenant_id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-35：日切标记当前值（同层同键最高版本）。 -->
+    <select id="selectConfigValue" resultType="java.lang.String">
+        SELECT config_value
+        FROM config_item
+        WHERE scope_type = #{scopeType}
+          AND scope_ref = #{scopeRef}
+          AND config_key = #{configKey}
+          AND status = 'ACTIVE'
+        ORDER BY version DESC
+        LIMIT 1
+    </select>
+
+</mapper>

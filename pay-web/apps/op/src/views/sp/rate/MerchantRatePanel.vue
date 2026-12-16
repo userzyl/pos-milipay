@@ -108,7 +108,8 @@ function openDrawer(row: Record<string, unknown>): void {
       </p>
     </PayQueryForm>
 
-    <PayDataTable :columns="columns" :rows="tableRows" row-key="mch_no" :empty-text="emptyText">
+    <PayDataTable
+      :searchable="false" :columns="columns" :rows="tableRows" row-key="mch_no" :empty-text="emptyText">
       <template #bodyCell="{ column, record }">
         <span v-if="column.key === 'identity'">
           <span :class="record.identity === '成立' ? 'is-ok' : 'is-bad'">{{ record.identity }}</span>

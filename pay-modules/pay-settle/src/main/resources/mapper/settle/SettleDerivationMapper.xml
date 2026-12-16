@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.settle.mapper.SettleDerivationMapper">
+
+    <select id="sumByBizType" resultType="java.util.LinkedHashMap">
+        SELECT biz_type   AS bizType,
+               account_code AS accountCode,
+               SUM(debit)  AS debitSum,
+               SUM(credit) AS creditSum
+        FROM entry
+        WHERE tenant_id = #{tenantId}
+          AND occurred_at &gt;= #{start}
+          AND occurred_at &lt; #{end}
+          AND biz_type IS NOT NULL
+        GROUP BY biz_type, account_code
+    </select>
+
+    <select id="lastTradeDate" resultType="java.time.LocalDate">
+        SELECT MAX(DATE(occurred_at))
+        FROM entry
+        WHERE tenant_id = #{tenantId}
+          AND occurred_at &gt;= #{start}
+          AND occurred_at &lt; #{end}
+    </select>
+
+    <select id="sumByBizTypeMch" resultType="java.util.LinkedHashMap">
+        SELECT biz_type   AS bizType,
+               account_code AS accountCode,
+               SUM(debit)  AS debitSum,
+               SUM(credit) AS creditSum
+        FROM entry
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+          AND occurred_at &gt;= #{start}
+          AND occurred_at &lt; #{end}
+          AND biz_type IS NOT NULL
+        GROUP BY biz_type, account_code
+    </select>
+
+    <select id="lastTradeDateMch" resultType="java.time.LocalDate">
+        SELECT MAX(DATE(occurred_at))
+        FROM entry
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+          AND occurred_at &gt;= #{start}
+          AND occurred_at &lt; #{end}
+    </select>
+
+    <select id="selectUnassigned" resultType="java.util.LinkedHashMap">
+        SELECT entry_no   AS entryNo,
+               voucher_no AS voucherNo,
+               tenant_id  AS tenantId,
+               account_code AS accountCode,
+               biz_type   AS bizType,
+               debit, credit, summary, ref_no AS refNo, occurred_at AS occurredAt
+        FROM entry
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = 'PLATFORM_UNASSIGNED'
+          AND occurred_at &gt;= #{start}
+          AND occurred_at &lt; #{end}
+        ORDER BY occurred_at, id
+    </select>
+    <select id="selectTailDiffTenants" resultType="java.util.LinkedHashMap">
+        SELECT tenant_id            AS tenantId,
+               SUM(debit) - SUM(credit) AS parkedBalance
+        FROM entry
+        WHERE biz_type = 'TAIL_DIFF'
+          AND account_code = '5901'
+        GROUP BY tenant_id
+        HAVING SUM(debit) &lt;&gt; SUM(credit)
+    </select>
+
+</mapper>

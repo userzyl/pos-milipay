@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayPageState } from '@pos-web/ui'
+import { PayPageState , PayModal, } from '@pos-web/ui'
 import {
   generateAdminSettlement,
   SETTLE_CYCLE_LABEL,
@@ -116,7 +116,14 @@ const failedCount = computed(
       任一项不通过即阻断并给出原因。
     </p>
 
-    <form v-if="open" class="gen__form" @submit.prevent="submit">
+    <PayModal
+      :open="open"
+      title="生成结算单"
+      subtitle="生成前会校验对账完成度、最低结算额与冻结占用，任一项不通过即阻断并给出原因。"
+      width="md"
+      @close="open = false"
+    >
+      <form class="gen__form" @submit.prevent="submit">
       <label class="field">
         <span>租户</span>
         <select v-model="draft.tenant_id">
@@ -157,6 +164,7 @@ const failedCount = computed(
         <button type="button" class="button is-ghost" @click="open = false">取消</button>
       </div>
     </form>
+    </PayModal>
 
     <div v-if="result" class="gen__result">
       <p v-if="result.blocked" class="page__error" role="alert">{{ result.block_reason }}</p>

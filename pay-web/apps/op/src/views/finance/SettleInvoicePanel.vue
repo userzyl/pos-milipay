@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import {
-  PayAmount,
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
+import {PayAmount,
   PayDataTable,
   PayStatStrip,
   PayStatusTag,
   type PayStatItem,
   type PayTableColumn
-} from '@pos-web/ui'
+  } from '@pos-web/ui'
 import { fetchInvoices, issueInvoice, postLedgerAdjust, type InvoiceRecord } from '@/api/settle'
 import { session } from '@/stores/instance'
 
@@ -200,7 +199,12 @@ onMounted(() => {
           <span v-else-if="column.key === 'issued_at'">
             {{ formatDateTime(record.issued_at as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
 

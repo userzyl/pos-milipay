@@ -1,3 +1,4 @@
+import { PayModal } from '@pos-web/ui'
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { createIdempotencyKey } from '@pos-web/shared'
@@ -25,6 +26,7 @@ const draft = reactive({
   basisNo: ''
 })
 const busy = ref(false)
+const showForm = ref(false)
 const actionError = ref('')
 const actionNotice = ref('')
 
@@ -79,6 +81,7 @@ async function submit(): Promise<void> {
       `共 ${result.total} 个对象全部通过，已生成一张审批单 ${result.approval_no}。` +
       '整单原子：任一失败则全部不生效。'
     emit('refresh')
+    showForm.value = false
   } catch (caught) {
     actionError.value = errorOf(caught)
   } finally {
@@ -92,36 +95,45 @@ async function submit(): Promise<void> {
     <header class="batch__head">
       <h3 class="batch__title">批量调价</h3>
       <span class="batch__note">整单拒绝，不做部分成功</span>
+      <button type="button" class="button" @click="showForm = true">发起批量调价</button>
     </header>
-
-    <div class="batch__fields">
-      <label class="field">
-        <span>批量范围</span>
-        <select v-model="draft.scope">
-          <option value="SP_ALL">某服务商下全部商户</option>
-          <option value="CATEGORY_ALL">某类目全部商户</option>
-        </select>
-      </label>
-      <label class="field">
-        <span>{{ draft.scope === 'SP_ALL' ? '服务商编号' : '类目编码' }}</span>
-        <input v-model="draft.scopeValue" placeholder="如 SP20260001 或 5812" />
-      </label>
-      <label class="field">
-        <span>目标费率（bp）</span>
-        <input v-model="draft.rateBp" inputmode="numeric" placeholder="如 36" />
-      </label>
-      <label class="field">
-        <span>费率确认书编号</span>
-        <input v-model="draft.basisNo" placeholder="如 FC-2026-1208" />
-      </label>
-    </div>
-
-    <button type="button" class="button" :disabled="busy" @click="submit">
-      {{ busy ? '提交中' : '发起批量调价' }}
-    </button>
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
     <p v-if="actionNotice" class="page__info" role="status">{{ actionNotice }}</p>
+
+    <PayModal
+      :open="showForm"
+      title="批量调价"
+      subtitle="整单拒绝，不做部分成功"
+      width="md"
+      @close="showForm = false"
+    >
+      <div class="batch__fields">
+        <label class="field">
+          <span>批量范围</span>
+          <select v-model="draft.scope">
+            <option value="SP_ALL">某服务商下全部商户</option>
+            <option value="CATEGORY_ALL">某类目全部商户</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>{{ draft.scope === 'SP_ALL' ? '服务商编号' : '类目编码' }}</span>
+          <input v-model="draft.scopeValue" placeholder="如 SP20260001 或 5812" />
+        </label>
+        <label class="field">
+          <span>目标费率（bp）</span>
+          <input v-model="draft.rateBp" inputmode="numeric" placeholder="如 36" />
+        </label>
+        <label class="field">
+          <span>费率确认书编号</span>
+          <input v-model="draft.basisNo" placeholder="如 FC-2026-1208" />
+        </label>
+      </div>
+  
+        <button type="button" class="button" :disabled="busy" @click="submit">
+        {{ busy ? '提交中' : '发起批量调价' }}
+      </button>
+    </PayModal>
   </section>
 </template>
 

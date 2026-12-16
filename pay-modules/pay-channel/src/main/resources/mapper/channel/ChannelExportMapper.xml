@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.channel.mapper.ChannelExportMapper">
+
+    <!--
+      §4.10.5 分配关系导出：只取归属与额度。成本列不在这里出现，
+      服务商/商户侧任何导出都不得含成本（§4.1 成本可见范围）。
+    -->
+    <select id="selectAllocations" resultType="java.util.LinkedHashMap">
+        SELECT source_no,
+               tenant_id,
+               mch_no,
+               scene,
+               allocated_fen,
+               used_fen,
+               status,
+               granted_by,
+               granted_at,
+               revoked_at
+        FROM source_allocation
+        WHERE status IN ('ACTIVE', 'REVOKED')
+        ORDER BY source_no, id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!--
+      §4.10.5 / §4.12.2：凭证类只导到期日与状态。
+      这里刻意不 SELECT 任何 *_cipher / 密钥 / 证书列，从 SQL 层就物理排除。
+    -->
+    <select id="selectExpiringCredentials" resultType="java.util.LinkedHashMap">
+        SELECT source_no,
+               tenant_id,
+               channel_code,
+               credential_version,
+               status,
+               expire_at
+        FROM source_credential
+        WHERE expire_at IS NOT NULL
+        ORDER BY expire_at, source_no
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

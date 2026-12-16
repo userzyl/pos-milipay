@@ -8,6 +8,16 @@ export interface PayTableColumn {
   readonly dataIndex?: string
   readonly width?: number
   readonly align?: 'left' | 'center' | 'right'
+  /** 列优先级（规范 §8.2 表格降列规则）：1=主键（永不隐藏）2=常用 3=参考。<768px 时 2/3 进卡片体。 */
+  readonly priority?: 1 | 2 | 3
+  /**
+   * 允许行内编辑（规范 §6.3 只允许三类）：
+   * `switch` 启用/停用、`select` 单枚举、`text` 备注/别名。
+   * 金额、费率、限额类字段**禁止**设此字段。
+   */
+  readonly inlineEdit?: 'switch' | 'select' | 'text'
+  /** 该列值可点击下钻；返回目标路径，'#' 表示由页面自己处理。 */
+  readonly linkTo?: (row: unknown) => string
 }
 
 /** 详情面板条目；值由页面格式化后传入。 */
@@ -54,6 +64,16 @@ export interface PayBarItem {
   readonly max?: number
   readonly tone?: 'up' | 'down' | 'warn' | 'neutral'
   readonly hint?: string
+}
+
+/**
+ * 折线/面积图条目。
+ * `value` 只决定高度；`display` 是服务端已格式化的展示串（不在前端换算）。
+ */
+export interface PayLinePoint {
+  readonly label: string
+  readonly value: number
+  readonly display?: string
 }
 
 /** 时间线条目；时间与文案由页面格式化。 */

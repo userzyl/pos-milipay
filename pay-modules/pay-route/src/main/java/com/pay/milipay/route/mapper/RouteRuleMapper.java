@@ -1,7 +1,7 @@
 package com.pay.milipay.route.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.pay.milipay.route.entity.RouteRulePO;
+import com.pay.milipay.route.repository.model.RouteRulePO;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

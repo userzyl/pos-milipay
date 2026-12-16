@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { displayValue } from '@pos-web/shared'
 import { computed, onMounted } from 'vue'
 import { useList } from '@pos-web/access'
 
-import { PayAmount, PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import {PayAmount, PayDataTable, type PayTableColumn, PayStatusTag   } from '@pos-web/ui'
 import { fetchReconBatches, type ReconBatchView } from '@/api/settle'
 
 /**
@@ -83,7 +84,12 @@ onMounted(() => {
         <span v-else-if="column.key === 'diff_cnt'" :class="Number(record.diff_cnt) > 0 ? 'is-bad' : ''">
           {{ record.diff_cnt ?? 0 }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
     </PayDataTable>
   </section>

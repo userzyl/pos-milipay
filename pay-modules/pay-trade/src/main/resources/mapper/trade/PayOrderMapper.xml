@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.trade.mapper.PayOrderMapper">
+
+    <!-- M04：回调收敛按"显式租户 + pay_no"定位，禁止无租户谓词查询 -->
+    <select id="selectByTenantAndPayNo"
+            resultType="com.pay.milipay.trade.repository.model.PayOrderPO">
+        SELECT *
+        FROM pay_order
+        WHERE tenant_id = #{tenantId}
+          AND pay_no = #{payNo}
+        LIMIT 1
+    </select>
+
+    <!--
+      M04 受控豁免：回调解密前不知道订单租户，只能按全局唯一 pay_no 反查 tenant_id。
+      必须保留 callback_tenant_lookup 标记，TenantSqlGuard 只放行这一条 SELECT。
+    -->
+    <select id="selectTenantIdByPayNo" resultType="java.lang.String">
+        SELECT tenant_id /* callback_tenant_lookup */
+        FROM pay_order
+        WHERE pay_no = #{payNo}
+        LIMIT 1
+    </select>
+
+    <select id="countSuccessByOutTradeNo" resultType="long">
+        SELECT COUNT(*)
+        FROM pay_order
+        WHERE tenant_id = #{tenantId}
+          AND out_trade_no = #{outTradeNo}
+          AND status IN ('SUCCESS', 'PARTIAL_REFUNDED', 'REFUNDED')
+    </select>
+
+    <!-- S05：按商户订单号取"有效单"——已成功优先，其次最新尝试 -->
+    <select id="selectEffectiveByTenantMchOutTradeNo"
+            resultType="com.pay.milipay.trade.repository.model.PayOrderPO">
+        SELECT *
+        FROM pay_order
+        WHERE tenant_id = #{tenantId}
+          AND out_trade_no = #{outTradeNo}
+        <if test="mchNo != null and mchNo != ''">
+          AND mch_no = #{mchNo}
+        </if>
+        ORDER BY CASE WHEN status IN ('SUCCESS', 'PARTIAL_REFUNDED', 'REFUNDED') THEN 0 ELSE 1 END,
+                 id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectStatusByPayNo" resultType="java.lang.String">
+        SELECT status
+        FROM pay_order
+        WHERE tenant_id = #{tenantId}
+          AND pay_no = #{payNo}
+        LIMIT 1
+    </select>
+
+    <!-- §9.9.3：筛选条件白名单；时间/排序字段由服务层归一化后走 choose，避免拼接。 -->
+    <sql id="tradeSearchFilter">
+        WHERE po.tenant_id = #{q.tenantId}
+        <if test="q.spNo != null and q.spNo != ''">
+            AND EXISTS (SELECT 1 FROM order_attribution_snapshot s
+                        WHERE s.pay_no = po.pay_no AND s.biz_owner = #{q.spNo})
+        </if>
+        <if test="q.mchNo != null and q.mchNo != ''">
+            AND po.mch_no = #{q.mchNo}
+        </if>
+        <if test="q.appId != null and q.appId != ''">
+            AND po.app_id = #{q.appId}
+        </if>
+        <if test="q.channelCodes != null and q.channelCodes.size() > 0">
+            AND po.channel_code IN
+            <foreach collection="q.channelCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        <if test="q.sourceNo != null and q.sourceNo != ''">
+            AND po.source_id = #{q.sourceNo}
+        </if>
+        <if test="q.scene != null and q.scene != ''">
+            AND po.scene = #{q.scene}
+        </if>
+        <if test="q.statuses != null and q.statuses.size() > 0">
+            AND (
+                po.status IN
+                <foreach collection="q.statuses" item="st" open="(" separator="," close=")">#{st}</foreach>
+                <if test="q.statuses.contains('UNKNOWN')">
+                    OR po.channel_status = 'UNKNOWN'
+                </if>
+            )
+        </if>
+        <if test="q.channelStatus != null and q.channelStatus != ''">
+            AND po.channel_status = #{q.channelStatus}
+        </if>
+        <if test="q.amountMin != null">
+            AND po.amount &gt;= #{q.amountMin}
+        </if>
+        <if test="q.amountMax != null">
+            AND po.amount &lt; #{q.amountMax}
+        </if>
+        <if test="q.payNo != null and q.payNo != ''">
+            AND po.pay_no = #{q.payNo}
+        </if>
+        <if test="q.outTradeNo != null and q.outTradeNo != ''">
+            AND po.out_trade_no = #{q.outTradeNo}
+        </if>
+        <if test="q.channelOrderNo != null and q.channelOrderNo != ''">
+            AND po.channel_order_no = #{q.channelOrderNo}
+        </if>
+        <if test="q.refundNo != null and q.refundNo != ''">
+            AND EXISTS (SELECT 1 FROM refund_order r
+                        WHERE r.pay_no = po.pay_no AND r.refund_no = #{q.refundNo})
+        </if>
+        <if test="q.anyNo != null and q.anyNo != ''">
+            AND (po.pay_no = #{q.anyNo} OR po.out_trade_no = #{q.anyNo}
+                 OR po.channel_order_no = #{q.anyNo}
+                 OR EXISTS (SELECT 1 FROM refund_order r0
+                            WHERE r0.pay_no = po.pay_no AND r0.refund_no = #{q.anyNo}))
+        </if>
+        <if test="q.noSuffix != null and q.noSuffix != ''">
+            AND (RIGHT(po.pay_no, 6) = #{q.noSuffix}
+                 OR RIGHT(po.out_trade_no, 6) = #{q.noSuffix}
+                 OR RIGHT(po.channel_order_no, 6) = #{q.noSuffix}
+                 OR EXISTS (SELECT 1 FROM refund_order r2
+                            WHERE r2.pay_no = po.pay_no AND RIGHT(r2.refund_no, 6) = #{q.noSuffix}))
+        </if>
+        <if test="q.payerTail != null and q.payerTail != ''">
+            AND JSON_UNQUOTE(JSON_EXTRACT(po.extra_json, '$.payer_tail')) = #{q.payerTail}
+        </if>
+        <if test="q.hasRefund != null and q.hasRefund">
+            AND EXISTS (SELECT 1 FROM refund_order r3 WHERE r3.pay_no = po.pay_no)
+        </if>
+        <if test="q.hasSplit != null and q.hasSplit">
+            AND EXISTS (SELECT 1 FROM split_order sp WHERE sp.pay_no = po.pay_no)
+        </if>
+        <if test="q.hasDispute != null and q.hasDispute">
+            AND (EXISTS (SELECT 1 FROM chargeback_case cb WHERE cb.pay_no = po.pay_no)
+                 OR EXISTS (SELECT 1 FROM dispute_case dc WHERE dc.pay_no = po.pay_no))
+        </if>
+        <if test="q.inAbnormalPool != null and q.inAbnormalPool">
+            AND EXISTS (SELECT 1 FROM abnormal_order ao WHERE ao.pay_no = po.pay_no)
+        </if>
+        <if test="q.retryOver != null">
+            AND EXISTS (SELECT 1 FROM pay_order p2
+                        WHERE p2.tenant_id = po.tenant_id
+                          AND p2.out_trade_no = po.out_trade_no
+                          AND p2.attempt_no &gt; #{q.retryOver})
+        </if>
+        <choose>
+            <when test="q.timeField == 'COMPLETE'">
+                AND po.paid_at &gt;= #{q.from} AND po.paid_at &lt; #{q.to}
+            </when>
+            <otherwise>
+                AND po.created_at &gt;= #{q.from} AND po.created_at &lt; #{q.to}
+            </otherwise>
+        </choose>
+        <if test="q.cursorMode and q.cursorTime != null and q.cursorId != null">
+            AND (po.created_at &lt; #{q.cursorTime}
+                 OR (po.created_at = #{q.cursorTime} AND po.id &lt; #{q.cursorId}))
+        </if>
+    </sql>
+
+    <select id="search" resultType="com.pay.milipay.trade.repository.model.PayOrderPO">
+        SELECT po.*
+        FROM pay_order po
+        <include refid="tradeSearchFilter"/>
+        <choose>
+            <when test="q.cursorMode">
+                ORDER BY po.created_at DESC, po.id DESC
+            </when>
+            <when test="q.orderBy == 'AMOUNT'">
+                ORDER BY po.amount <if test="q.asc">ASC</if><if test="!q.asc">DESC</if>, po.id DESC
+            </when>
+            <when test="q.orderBy == 'STATUS'">
+                ORDER BY po.status <if test="q.asc">ASC</if><if test="!q.asc">DESC</if>, po.id DESC
+            </when>
+            <otherwise>
+                ORDER BY po.created_at <if test="q.asc">ASC</if><if test="!q.asc">DESC</if>, po.id DESC
+            </otherwise>
+        </choose>
+        LIMIT #{q.limit}
+    </select>
+
+    <select id="searchCount" resultType="long">
+        SELECT COUNT(*)
+        FROM pay_order po
+        <include refid="tradeSearchFilter"/>
+    </select>
+
+    <!-- T-23：超期挂单兜底；只查未终态，关单动作由 TradeOrderService.close 先查渠道。 -->
+    <select id="selectHangingExpired" resultType="com.pay.milipay.trade.repository.model.PayOrderPO">
+        SELECT *
+        FROM pay_order
+        WHERE status IN ('INIT', 'PAYING')
+          AND expire_at &lt; #{before}
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+</mapper>

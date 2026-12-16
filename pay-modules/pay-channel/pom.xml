@@ -26,6 +26,16 @@
             <artifactId>pay-kernel</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.pay.milipay</groupId>
+            <artifactId>pay-crypto</artifactId>
+        </dependency>
+        <!-- P1-24 ①：复用 AlipayAdapter 的公共参数组装/签名/应答验签做官方换取；
+             pay-adapters 不依赖 pay-channel，无反向依赖（见 ChannelAdapterFactory javadoc）。 -->
+        <dependency>
+            <groupId>com.pay.milipay</groupId>
+            <artifactId>pay-adapters</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
@@ -33,6 +43,16 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.pay.milipay</groupId>
+            <artifactId>pay-isolation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        </dependency>
+
+
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.recon.mapper.ReconJobMapper">
+
+    <!-- T-15：未终态且负责人空缺的差异；owner 空缺 > 0 必须告警（25 §2.2）。 -->
+    <select id="selectOwnerMissing" resultType="java.util.LinkedHashMap">
+        SELECT diff_no    AS diffNo,
+               batch_no   AS batchNo,
+               tenant_id  AS tenantId,
+               diff_type  AS diffType,
+               status,
+               delta
+        FROM recon_diff
+        WHERE status IN ('OPEN', 'HANDLING')
+          AND (owner IS NULL OR TRIM(owner) = '')
+        ORDER BY batch_no, id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-17：上月有日批次的租户 × 渠道（只聚合，不新建对账轮次）。 -->
+    <select id="selectMonthTenantChannels" resultType="java.util.LinkedHashMap">
+        SELECT s.tenant_id   AS tenantId,
+               b.channel_code AS channelCode
+        FROM recon_batch b
+        JOIN recon_summary s ON s.batch_no = b.batch_no
+        WHERE b.settle_date &gt;= #{start}
+          AND b.settle_date &lt;= #{end}
+        GROUP BY s.tenant_id, b.channel_code
+        ORDER BY s.tenant_id, b.channel_code
+    </select>
+
+    <!-- T-17：月度汇总幂等落库；同一 batch_no+tenant+mch 只更新不重复插入。 -->
+    <insert id="upsertMonthlySummary">
+        INSERT INTO recon_summary
+            (summary_no, batch_no, tenant_id, mch_no,
+             platform_cnt, platform_amount, channel_cnt, channel_amount, delta, balanced,
+             created_by)
+        VALUES
+            (#{summaryNo}, #{batchNo}, #{tenantId}, #{mchNo},
+             #{platformCnt}, #{platformAmount}, #{channelCnt}, #{channelAmount}, #{delta}, #{balanced},
+             'T-17')
+        ON DUPLICATE KEY UPDATE
+            platform_cnt = VALUES(platform_cnt),
+            platform_amount = VALUES(platform_amount),
+            channel_cnt = VALUES(channel_cnt),
+            channel_amount = VALUES(channel_amount),
+            delta = VALUES(delta),
+            balanced = VALUES(balanced),
+            updated_at = NOW(3)
+    </insert>
+
+</mapper>

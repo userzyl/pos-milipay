@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.RouteDecisionLogQueryMapper">
+
+    <sql id="where">
+        <where>
+            <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+            <if test="from != null">AND decided_at &gt;= #{from}</if>
+            <if test="to != null">AND decided_at &lt;= #{to}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (pay_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR trace_id LIKE CONCAT('%', #{keyword}, '%')
+                     OR final_source_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="searchCount" resultType="long">
+        SELECT COUNT(*) FROM route_decision_log <include refid="where"/>
+    </select>
+
+    <select id="search" resultType="java.util.Map">
+        SELECT id AS id, pay_no AS payNo, tenant_id AS tenantId, final_source_no AS finalSourceNo,
+               rule_version AS ruleVersion, weight_version AS weightVersion,
+               elapsed_ms AS elapsedMs, trace_id AS traceId, decided_at AS decidedAt
+        FROM route_decision_log <include refid="where"/>
+        ORDER BY decided_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findById" resultType="java.util.Map">
+        SELECT id AS id, pay_no AS payNo, tenant_id AS tenantId, final_source_no AS finalSourceNo,
+               rule_version AS ruleVersion, weight_version AS weightVersion,
+               elapsed_ms AS elapsedMs, trace_id AS traceId, decided_at AS decidedAt
+        FROM route_decision_log WHERE id = #{id} LIMIT 1
+    </select>
+
+    <select id="findByIdScoped" resultType="java.util.Map">
+        SELECT id AS id, pay_no AS payNo, tenant_id AS tenantId, final_source_no AS finalSourceNo,
+               rule_version AS ruleVersion, weight_version AS weightVersion,
+               elapsed_ms AS elapsedMs, trace_id AS traceId, decided_at AS decidedAt
+        FROM route_decision_log
+        WHERE id = #{id}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        LIMIT 1
+    </select>
+
+    <select id="byTraceId" resultType="java.util.Map">
+        SELECT id AS id, pay_no AS payNo, tenant_id AS tenantId, final_source_no AS finalSourceNo,
+               rule_version AS ruleVersion, weight_version AS weightVersion,
+               elapsed_ms AS elapsedMs, trace_id AS traceId, decided_at AS decidedAt
+        FROM route_decision_log
+        WHERE trace_id = #{traceId}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        ORDER BY decided_at ASC, id ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.recon.mapper.ReconReadinessMapper">
+    <select id="findOnlineChannels" resultType="java.lang.String"><![CDATA[
+SELECT channel_code FROM channel WHERE status = 'ONLINE' ORDER BY channel_code
+    ]]></select>
+    <select id="countTenantTrades" resultType="long"><![CDATA[
+SELECT COUNT(*) FROM pay_order WHERE tenant_id = #{tenantId} AND created_at >= #{from} AND created_at < #{to}
+    ]]></select>
+</mapper>

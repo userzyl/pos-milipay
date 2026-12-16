@@ -13,9 +13,12 @@ spring:
       host: 127.0.0.1
       port: 6379
 pay:
-  identity: { enabled: true, sms-provider: mock }
+  identity: { enabled: true, sms-provider: mock, mfa: { enforce-platform: false } } # CI 无 TOTP，显式关闭（默认已是 true，P0-C）
   channel:
     enabled: true
+    # P1-10：CI 仿真——凭证 env=LOCAL，经 SourceAdapterResolver LOCAL→SIMULATION 映射，
+    # 避免按号源装配路径触达真实渠道网关。
+    env: LOCAL
     wxpay:
       api-v3-key: "01234567890123456789012345678901"
       platform-public-key-pem: |

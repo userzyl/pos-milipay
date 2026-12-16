@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { describeRequestError } from '@pos-web/shared'
+import { PayModal } from '@pos-web/ui'
 import { fetchIntegrationParams, type IntegrationParam, type ParamChangeResult } from '@/api/integration'
 import IntegrationParamList from './IntegrationParamList.vue'
 import IntegrationParamForm from './IntegrationParamForm.vue'
@@ -78,14 +79,21 @@ defineExpose({ load })
 
     <IntegrationParamList v-if="param" :param="param" />
 
-    <IntegrationParamForm
-      v-if="showForm && canWrite && param"
-      :param="param"
-      :busy="busy"
-      @busy-change="busy = $event"
-      @submitted="onSubmitted"
-      @cancel="showForm = false"
-    />
+    <PayModal
+      :open="Boolean(showForm && canWrite && param)"
+      title="提交配置变更审批"
+      width="lg"
+      @close="showForm = false"
+    >
+      <IntegrationParamForm
+        v-if="param"
+        :param="param"
+        :busy="busy"
+        @busy-change="busy = $event"
+        @submitted="onSubmitted"
+        @cancel="showForm = false"
+      />
+    </PayModal>
   </section>
 </template>
 

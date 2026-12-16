@@ -102,7 +102,6 @@ function submit(): void {
 
 <template>
   <form class="card" @submit.prevent="submit">
-    <h2 class="card__title">新建任务定义</h2>
     <p class="card__note">
       字段对齐后端 CreateCommand：<strong>category / financial / dimension / cron_expr / timeout_seconds / alarm_group</strong>。
       分片维度创建后不可改（后端无分片数字段，变更需发版）；

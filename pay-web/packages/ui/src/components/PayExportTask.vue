@@ -51,10 +51,13 @@ const emit = defineEmits<{ download: [exportNo: string] }>()
 </template>
 
 <style scoped>
+/* ── 导出任务清单：每条 = L1 微卡 + 两行（主行信息 / 元信息）+ 右侧下载 ──
+ * 卡与卡之间用 8px 间距而不是描边叠加，避免"列表里套列表"的边框堆叠。
+ * 状态胶囊与 PayStatusTag 同构（软底无描边），挪动时不会觉得是另一套语言。 */
 .pay-export__list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -63,40 +66,55 @@ const emit = defineEmits<{ download: [exportNo: string] }>()
 .pay-export__item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 12px;
-  padding: 12px 14px;
-  background: var(--bg);
+  gap: 6px var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+.pay-export__item:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-1);
 }
 
 .pay-export__main {
   display: flex;
-  gap: 10px;
+  gap: var(--space-2);
   align-items: center;
   min-width: 0;
 }
 
+/* 任务号：等宽 + 600 字重，是这一行的主语 */
 .pay-export__no {
   overflow: hidden;
   color: var(--ink-1);
-  font-weight: 600;
-  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-body-sm);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .pay-export__type {
-  color: var(--ink-3);
-  font-size: 11px;
+  flex: 0 0 auto;
+  color: var(--ink-4);
+  font-size: var(--text-micro);
 }
 
 .pay-export__status {
-  padding: 1px 8px;
-  color: var(--info);
-  font-size: 11px;
-  background: var(--info-soft);
-  border: 1px solid var(--info-border);
+  flex: 0 0 auto;
+  padding: 0 7px;
+  color: var(--ink-3);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-semibold);
+  line-height: 18px;
+  white-space: nowrap;
+  background: var(--surface-2);
   border-radius: var(--radius-pill);
 }
 
@@ -104,27 +122,25 @@ const emit = defineEmits<{ download: [exportNo: string] }>()
 .pay-export__status.is-pending {
   color: var(--warn);
   background: var(--warn-soft);
-  border-color: var(--warn-border);
 }
 
 .pay-export__status.is-done {
   color: var(--up);
   background: var(--up-soft);
-  border-color: var(--up-border);
 }
 
 .pay-export__status.is-failed {
   color: var(--down);
   background: var(--down-soft);
-  border-color: var(--down-border);
 }
 
 .pay-export__meta {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--text-micro);
+  font-variant-numeric: tabular-nums;
 }
 
 .pay-export__note {
@@ -139,7 +155,7 @@ const emit = defineEmits<{ download: [exportNo: string] }>()
 
 .pay-export__empty {
   margin: 0;
-  color: var(--ink-3);
+  color: var(--ink-4);
   font-size: var(--text-label);
 }
 </style>

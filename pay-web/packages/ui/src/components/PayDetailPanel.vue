@@ -1,120 +1,111 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import PayModal from './PayDrawer.vue'
 import type { PayDetailItem } from '../types'
 
 /**
- * 详情面板（P3-06）。
+ * 详情面板 —— **模态弹层形态**。
  *
- * 页面负责取数与格式化；本组件只渲染 key-value 与关闭事件。
- * 视觉：一张卡里两列键值，标签列固定宽度对齐，长值自动换行。
+ * ## 为什么从"内嵌卡片"改成"模态弹窗"
+ *
+ * 用户截图 #3 的问题：点「详情」以后，详情块出现在表格上方（内嵌 `<section>`），
+ * 既不遮罩、也不抢焦点，滚动时还会被表格推走 —— 用户的感受是"点了没反应"。
+ * 后台的详情/编辑应当是一个**明确的弹层**：遮罩、居中、Esc 可关、焦点在层内。
+ *
+ * ## 为什么不改调用方
+ *
+ * 14 个页面都用这个组件、都传同样的 `title / items / loading / @close`。
+ * 如果让每个页面各自套一层 `PayDrawer`，就是 14 次重复的弹层样板
+ * （还要各自处理 open 状态、Esc、焦点）。改组件本身，14 处零改动受益。
+ *
+ * ## 为什么复用 PayDrawer 而不是自己写 modal
+ *
+ * `PayDrawer`（即 `PayModal`）已经有：遮罩点击关闭、Esc、焦点圈定、
+ * body 滚动锁、teleport 逃出 transform 包含块、尺寸切换 ——
+ * 自己再写一遍必然漏其中几条，而且会出现"两个弹层行为不一致"。
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string
     items: readonly PayDetailItem[]
     loading?: boolean
+    /** 是否显示（默认显示：既有调用方都是 v-if 挂载即显示）。 */
+    open?: boolean
   }>(),
   {
-    loading: false
+    loading: false,
+    open: true
   }
 )
 
 const emit = defineEmits<{ close: [] }>()
+
+/** 详情内容为空时也要有交代，不能是一片空白。 */
+const isEmpty = computed(() => !props.loading && props.items.length === 0)
 </script>
 
 <template>
-  <section class="pay-detail-panel">
-    <header class="pay-detail-panel__header">
-      <h2 class="pay-detail-panel__title">{{ title }}</h2>
-      <button type="button" class="pay-detail-panel__close" @click="emit('close')">关闭</button>
-    </header>
-    <p v-if="loading" class="pay-detail-panel__loading">加载中</p>
-    <dl v-else class="pay-detail-panel__list">
-      <div v-for="item in items" :key="item.label" class="pay-detail-panel__item">
+  <PayModal :open="open" :title="title" width="lg" @close="emit('close')">
+    <p v-if="loading" class="detail-panel__loading">加载中…</p>
+    <p v-else-if="isEmpty" class="detail-panel__empty">暂无可展示的详情。</p>
+    <dl v-else class="detail-panel__list">
+      <div v-for="item in items" :key="item.label" class="detail-panel__item">
         <dt>{{ item.label }}</dt>
         <dd>{{ item.value }}</dd>
       </div>
     </dl>
-  </section>
+  </PayModal>
 </template>
 
 <style scoped>
-.pay-detail-panel {
-  padding: 16px 18px 18px;
-  margin-bottom: 16px;
-  background: var(--glass-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow:
-    var(--shadow-1),
-    inset 0 1px 0 var(--glass-border);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
-}
-
-.pay-detail-panel__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.pay-detail-panel__title {
-  margin: 0;
-  color: var(--ink-1);
-  font-weight: 600;
-  font-size: var(--text-section);
-}
-
-.pay-detail-panel__close {
-  padding: 3px 12px;
-  color: var(--ink-3);
-  font-family: inherit;
-  font-size: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition:
-    color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
-}
-
-.pay-detail-panel__close:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.pay-detail-panel__loading {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.pay-detail-panel__list {
+/*
+ * 双列键值（窄屏自动一列）。
+ * 列间距 32 用来分隔两组信息；行间距由内边距承担，
+ * 这样行悬浮时的底色是一整条，视觉上是"一行"而不是两个独立方块。
+ */
+.detail-panel__list {
   display: grid;
-  gap: 0 28px;
+  gap: 0 var(--space-8);
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   margin: 0;
 }
 
-.pay-detail-panel__item {
+.detail-panel__item {
   display: grid;
-  gap: 8px;
+  gap: var(--space-3);
   grid-template-columns: 96px minmax(0, 1fr);
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 9px var(--space-2);
+  margin: 0 calc(var(--space-2) * -1);
+  border-radius: var(--radius-xs);
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.pay-detail-panel__item dt {
+.detail-panel__item:hover {
+  background: var(--surface-2);
+}
+
+/* 标签：ink-3 + 小一号 + 不换行；值：ink-1 + 等宽数字 + 允许断行 */
+.detail-panel__item dt {
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--text-label-sm);
+  line-height: 1.6;
 }
 
-.pay-detail-panel__item dd {
+.detail-panel__item dd {
   margin: 0;
   color: var(--ink-1);
-  font-size: 13px;
-  word-break: break-all;
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.detail-panel__loading,
+.detail-panel__empty {
+  padding: var(--space-5) 0;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-label);
+  text-align: center;
 }
 </style>

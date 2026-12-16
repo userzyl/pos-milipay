@@ -9,15 +9,45 @@ export type { ConsoleIdentity, LoginData, MeAccount, MeData } from './identity'
 export { isConsoleEntry, isDataScope, mapLogin, mapMe } from './identity'
 export { canAccessDataScope, createPermissionChecker } from './permission'
 export type { PermissionChecker } from './permission'
-export { visibleMenuSections, serverMenuSections, loadServerMenus } from './menu'
+export {
+  MAX_MENU_DEPTH,
+  activeMenuKeys,
+  flattenLeaves,
+  isMenuActive,
+  isPageLevelPath,
+  loadServerMenus,
+  matchQueryOf,
+  pathOnly,
+  resolveCrumbs,
+  resolvePageTitle,
+  samePath,
+  serverMenuSections,
+  visibleMenuSections
+} from './menu'
 export type {
   ConsoleMenuItem,
   ConsoleMenuSection,
+  CrumbSegment,
+  MenuLeaf,
+  MenuLeafKind,
   ServerMenuFetcher,
   ServerMenuNode,
   VisibleMenuItem,
   VisibleMenuSection
 } from './menu'
+export { TABS_MAX, createTabStore, resetTabStore, tabsStorageKey } from './tabs'
+export type { TabItem, TabStoreApi, TabStoreOptions } from './tabs'
+export {
+  backLabel,
+  backTarget,
+  clearListSnapshot,
+  querySignature,
+  readOrigin,
+  saveListSnapshot,
+  takeListSnapshot,
+  withOrigin
+} from './nav'
+export type { ListSnapshot, NavOrigin, NavOriginKey } from './nav'
 export { createAuthStore } from './auth-store'
 export type { AuthStoreApi, AuthStoreOptions, LoginPayload, SessionStatus, ForgotSendPayload,
   ForgotSendResult, ForgotConfirmPayload, ForgotConfirmResult } from './auth-store'
@@ -39,3 +69,5 @@ export type {
   ExportTaskRow
 } from './export-task'
 export type { PageApiDependency, PageEnd, PageId, PageRegistryEntry } from './page-registry'
+export { useViewTab } from './view-tab'
+export type { ViewTabApi, ViewTabOptions } from './view-tab'

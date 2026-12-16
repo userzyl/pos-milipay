@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { statusLabel } from '@pos-web/shared'
 
 /** 员工新增表单；不收集密码，角色仅合法 roleCode。 */
 withDefaults(defineProps<{ saving?: boolean }>(), { saving: false })
@@ -29,7 +30,7 @@ function onSubmit(): void {
     <label class="field">
       <span>角色</span>
       <select v-model="form.role_code">
-        <option v-for="item in ROLE_OPTIONS" :key="item" :value="item">{{ item }}</option>
+        <option v-for="item in ROLE_OPTIONS" :key="item" :value="item">{{ statusLabel('roleCode', item) }}</option>
       </select>
     </label>
     <button type="submit" class="primary-button" :disabled="saving">创建</button>

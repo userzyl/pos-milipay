@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatDateTime } from '@pos-web/shared'
-import {
+import {DictText,
   PayDataTable,
   PayQueryForm,
   PayStatStrip,
   type PayStatItem,
   type PayTableColumn
-} from '@pos-web/ui'
+ } from '@pos-web/ui'
 import { DEACTIVATE_STEP_META, DEACTIVATE_STATUS_LABEL, type DeactivateOrder } from '@/api/deactivate'
 
 /**
@@ -138,6 +138,7 @@ function stepLabel(step: unknown): string {
     </PayQueryForm>
 
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="props.rows"
       row-key="order_no"
@@ -150,12 +151,17 @@ function stepLabel(step: unknown): string {
       @retry="emit('search')"
     >
       <template #bodyCell="{ column, record, text }">
-        <template v-if="column.key === 'status'">
+        <DictText
+          v-if="column.key === 'subject_type'"
+          kind="subjectType"
+          :code="record.subject_type as string | null | undefined"
+        />
+        <template v-else-if="column.key === 'status'">
           <span
             class="status"
             :class="String(record.status) === 'EXECUTED' ? 'is-neutral' : 'is-warn'"
           >
-            {{ DEACTIVATE_STATUS_LABEL[String(record.status ?? '')] ?? text }}
+            {{ DEACTIVATE_STATUS_LABEL[String(record.status ?? '')] ?? '未知状态' }}
           </span>
         </template>
         <template v-else-if="column.key === 'current_step'">

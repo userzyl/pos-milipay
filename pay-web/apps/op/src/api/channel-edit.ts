@@ -104,7 +104,21 @@ export function validateChannelDraft(draft: {
   readonly channel_type: string
   readonly access_mode: string
   readonly merchant_no: string
-  readonly remainOnlyFields: readonly string[]
+  /**
+   * 其余**可选**字段的取值（SPI 适配器 / 默认成本版本 / 结算方式）。
+   *
+   * 原实现把它们当"必填项"检查，但：
+   *   1. 界面上这三项没有必填标记（适配器还明确写着"留空即标未实现"）；
+   *   2. 需求 §4.10.1 的必填清单只有编码/名称/类型/接入模式/归属通道商；
+   *   3. 文案把**值**拼进提示，导致报错显示成「以下必填项为空：、、」。
+   * 结果是新建渠道被永久拦住，且错误信息完全不指向任何具体字段。
+   * 现在改为：这些字段可选；只有填了但格式不对时才报错，并指出字段名。
+   */
+  readonly optional?: {
+    readonly adapterImpl?: string
+    readonly costVersion?: string
+    readonly settleMode?: string
+  }
 }): readonly string[] {
   const errors: string[] = []
   if (!/^[A-Z0-9_]{2,20}$/.test(draft.channel_code.trim())) {
@@ -114,7 +128,18 @@ export function validateChannelDraft(draft: {
   if (!draft.channel_type) errors.push('渠道类型必选（创建后不可修改）')
   if (!draft.access_mode) errors.push('接入模式必选')
   if (!draft.merchant_no.trim()) errors.push('归属通道商必填：通道商是签约主体，渠道只是支付品牌与接口族')
-  const missing = draft.remainOnlyFields.filter((item) => !item.trim())
-  if (missing.length > 0) errors.push(`以下必填项为空：${missing.join('、')}`)
+  /*
+   * 可选字段只做格式校验，不做存在性校验。
+   * `cost_version` 与 `settle_mode` 若填了，必须是可辨识的形态；
+   * 留空由服务端取默认值（这是 §4.10.1「默认成本版本 / 结算方式」的语义）。
+   */
+  const adapter = draft.optional?.adapterImpl?.trim() ?? ''
+  if (adapter && !/^[a-z0-9][a-z0-9-]{1,40}$/i.test(adapter)) {
+    errors.push('SPI 适配器实现只能是字母/数字/连字符（如 wxpay-v3），留空表示「未实现」')
+  }
+  const settle = draft.optional?.settleMode?.trim() ?? ''
+  if (settle && !/^[TD]\+\d{1,2}(\s*\/\s*[TD]\+\d{1,2})?$/.test(settle)) {
+    errors.push('结算方式格式应为 T+1 / D+0（如 "T+1 / D+0"），留空由服务端取默认值')
+  }
   return errors
 }

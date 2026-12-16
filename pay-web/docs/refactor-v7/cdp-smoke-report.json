@@ -1,0 +1,36 @@
+{
+  "title": "CDP 自检与登录页基线",
+  "at": "2026-12-14T02:20:01.303Z",
+  "pass": 5,
+  "fail": 0,
+  "url": "http://127.0.0.1:5173/admin/login",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "items": [
+    {
+      "pass": true,
+      "name": "登录页可渲染",
+      "detail": "MP | 管理控制台 |  | 登录 |  | POS-MiliPay 平台运营 |  | 渠道、服务商、商户、交易、资金与治理的统一控制台 |  | 渠道、号源与路由统一管理 | 交易、结算、对账差异可追到单笔 | 权限按数据域裁剪，操作全程留痕 |  | 仅限授权账号访问 · 资金不经平"
+    },
+    {
+      "pass": true,
+      "name": "登录表单存在输入框",
+      "detail": "[{\"type\":\"text\",\"name\":\"\",\"placeholder\":\"请输入租户编码\",\"id\":\"\"},{\"type\":\"text\",\"name\":\"\",\"placeholder\":\"请输入账号\",\"id\":\"\"},{\"type\":\"password\",\"name\":\"\",\"placeholder\":\"请输入密码\",\"id\":\"\"},{\"type\":\"text\",\"name\":\"\",\"placeholder\":\"6 位 TOTP 动态码\",\"id\":\"\"}]"
+    },
+    {
+      "pass": true,
+      "name": "登录表单存在按钮",
+      "detail": "[\"登录\",\"忘记密码\"]"
+    },
+    {
+      "pass": true,
+      "name": "真实坐标点击使输入框获得焦点",
+      "detail": "INPUT"
+    },
+    {
+      "pass": true,
+      "name": "真实键入写入 v-model",
+      "detail": "test-value"
+    }
+  ]
+}

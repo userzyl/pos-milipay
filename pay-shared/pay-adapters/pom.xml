@@ -24,6 +24,10 @@
             <artifactId>pay-kernel</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.pay.milipay</groupId>
+            <artifactId>pay-crypto</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>

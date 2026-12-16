@@ -1,5 +1,5 @@
 ﻿# verify-doc-baseline.ps1
-# 校验「开发文档-分层版」40 份 Markdown 与 docs/registry/documents.json 的 SHA-256 基线是否一致。
+# 校验「开发文档-分层版」52 份 Markdown + ADR-0005 共 53 份与 docs/registry/documents.json 的 SHA-256 基线是否一致。
 #
 # 用法：
 #   pwsh scripts/verify-doc-baseline.ps1            # 校验，输出逐条结果
@@ -10,12 +10,17 @@
 
 [CmdletBinding()]
 param(
-    [string]$Root = (Split-Path -Parent $PSScriptRoot),
+    [string]$Root,
     [switch]$Quiet,
     [switch]$Rebuild
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Root)) {
+    # 脚本位于 <root>/scripts；不用 $PSScriptRoot，保证直接 -File/-Quiet 调用也能推导。
+    $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+    $Root = Split-Path -Parent $scriptDir
+}
 $docRoot = Join-Path $Root '开发文档-分层版'
 $registry = Join-Path $Root 'docs/registry/documents.json'
 
@@ -71,16 +76,27 @@ $actual = foreach ($f in $files) {
         changed_this_round = $false
     }
 }
+
+# N3-P2-2（用户决定 include_in_registry）：只纳入 ADR-0005，不扩大其他 ADR。
+$adrRel = 'docs/adr/ADR-0005-cost-amount-and-version-check.md'
+$adrPath = Join-Path $Root $adrRel
+if (Test-Path -LiteralPath $adrPath) {
+    $adrFile = Get-Item -LiteralPath $adrPath
+    $actual += [pscustomobject]@{
+        doc_id            = 'ADR-0005'
+        path              = $adrRel
+        level             = 'adr'
+        sha256            = (Get-NormalizedHash $adrFile.FullName)
+        lines             = (Get-NormalizedLines $adrFile.FullName)
+        status            = 'active'
+        changed_this_round = $false
+    }
+}
 $actual = @($actual)
 
 if ($Rebuild) {
-    $existing = if (Test-Path -LiteralPath $registry) {
-        (Get-Content -LiteralPath $registry -Raw -Encoding UTF8 | ConvertFrom-Json).docs
-    } else { @() }
-    foreach ($d in $actual) {
-        $old = $existing | Where-Object { $_.path -eq $d.path } | Select-Object -First 1
-        if ($old) { $d.changed_this_round = [bool]$old.changed_this_round }
-    }
+    # 重建即新一轮基线：清空陈旧 changed_this_round 标记，避免 DOC-25 等旧标记残留。
+    foreach ($d in $actual) { $d.changed_this_round = $false }
     $obj = [pscustomobject]@{
         schema_version = '1.0'
         generated_at   = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')

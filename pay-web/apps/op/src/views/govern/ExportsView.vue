@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { createIdempotencyKey, describeRequestError } from '@pos-web/shared'
-import { PayPageState, PayStatStrip, type PayStatItem } from '@pos-web/ui'
+import { PayModal, PayPageState, PayStatStrip, type PayStatItem } from '@pos-web/ui'
 import {
   EXPORT_IDEMPOTENT_MINUTES,
   EXPORT_SYNC_ROW_LIMIT,
@@ -44,6 +44,7 @@ const total = ref(0)
 const loading = ref(false)
 const errorMessage = ref('')
 const formError = ref('')
+const showForm = ref(false)
 const notice = ref('')
 const busy = ref(false)
 const detail = ref<ExportTaskRow | null>(null)
@@ -152,6 +153,7 @@ async function submit(payload: {
         ? ''
         : ' 后端暂无任务列表端点，下方列表不会显示该任务；请按任务号查看详情与下载。')
     await load()
+    showForm.value = false
   } catch (caught) {
     formError.value = describeRequestError(caught)
   } finally {
@@ -239,10 +241,19 @@ onMounted(() => {
         </label>
         <div class="toolbar__actions">
           <button type="button" class="button is-ghost" @click="onReset">重置</button>
+          <button v-if="canCreate" type="button" class="button" @click="showForm = true">新建导出</button>
         </div>
       </div>
 
-      <ExportSubmitForm v-if="canCreate" :busy="busy" :errors="formError" @submit="submit" />
+      <PayModal
+        :open="showForm && canCreate"
+        title="新建导出任务"
+        subtitle="按真实后端契约选择导出域与筛选项；提交后生成可下载任务并留痕"
+        width="lg"
+        @close="showForm = false"
+      >
+        <ExportSubmitForm :busy="busy" :errors="formError" @submit="submit" />
+      </PayModal>
 
       <ExportDetailPanel v-if="detail" :row="detail" @close="detail = null" />
 

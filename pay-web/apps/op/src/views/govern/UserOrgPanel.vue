@@ -50,7 +50,7 @@ const roles = ref<readonly ManagedRole[]>([])
 const rows = ref<readonly OrgUserRow[]>([])
 const total = ref(0)
 const page = ref(1)
-const pageSize = ref(20)
+const pageSize = ref(5)
 const loading = ref(false)
 const listError = ref('')
 const actionError = ref('')
@@ -472,7 +472,7 @@ onMounted(() => {
                 <td>{{ row.dept_name ?? '—' }}</td>
                 <td>{{ row.post_codes ?? '—' }}</td>
                 <td>{{ row.role_codes ?? '—' }}</td>
-                <td>{{ SCOPE_LABEL[row.data_scope] ?? row.data_scope }}</td>
+                <td>{{ SCOPE_LABEL[row.data_scope] ?? '未知数据域' }}</td>
                 <td>
                   <span class="tag" :class="{ 'tag--off': row.status !== 'ACTIVE' }">
                     {{ row.status === 'ACTIVE' ? '正常' : row.status === 'LOCKED' ? '锁定' : '停用' }}
@@ -758,10 +758,6 @@ onMounted(() => {
   background: var(--panel-2);
 }
 
-.table .check {
-  width: 32px;
-}
-
 .code,
 .num {
   color: var(--ink-2);
@@ -859,14 +855,7 @@ onMounted(() => {
   font-size: var(--text-label);
 }
 
-.check {
-  flex-direction: row !important;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-label);
-}
-
-@media (max-width: 1080px) {
+@media (width <= 1080px) {
   .layout {
     grid-template-columns: 1fr;
   }

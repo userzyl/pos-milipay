@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, displayValue } from '@pos-web/shared'
+import {DictText, PayDataTable, PayStatusTag, type PayTableColumn   } from '@pos-web/ui'
 import { advanceAdminApplyment, fetchAdminApplyments, type ApplyView } from '@/api/merchant'
 
 /** P-OP-03 进件申请子面板：applyments + advance。 */
@@ -141,7 +141,17 @@ async function advance(row: Record<string, unknown>): Promise<void> {
           kind="applyment"
           :code="String(record.status ?? '')"
         />
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <DictText
+          v-else-if="column.key === 'entry_mode'"
+          kind="entryMode"
+          :code="record['entry_mode'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
 
       <template #actions="{ record }">

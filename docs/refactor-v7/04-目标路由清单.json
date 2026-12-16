@@ -1,0 +1,1496 @@
+{
+  "generatedAt": "2026-12-14T03:31:20.272Z",
+  "ends": {
+    "op": {
+      "total": 52,
+      "independent": 52,
+      "stillTabs": 0,
+      "duplicatePaths": [],
+      "leaves": [
+        {
+          "level": 2,
+          "breadcrumb": [
+            "首页",
+            "首页"
+          ],
+          "label": "首页",
+          "originalPath": "/admin/",
+          "path": "/admin/",
+          "wasTab": false,
+          "pageId": null,
+          "viewFile": "views//View.vue"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "渠道",
+            "渠道列表"
+          ],
+          "label": "渠道列表",
+          "originalPath": "/admin/channel/channels",
+          "path": "/admin/channel/channels",
+          "wasTab": false,
+          "pageId": "P-OP-01",
+          "permission": "channel.channel.read",
+          "viewFile": "views/channel/ChannelsView.vue",
+          "keepPermission": "channel.channel.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "渠道",
+            "能力矩阵"
+          ],
+          "label": "能力矩阵",
+          "originalPath": "/admin/channel/channels?tab=capability",
+          "path": "/admin/channel/capability",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "channel.capability.read",
+          "viewFile": "views/channel/CapabilityView.vue",
+          "keepPermission": "channel.capability.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "渠道",
+            "行业类目"
+          ],
+          "label": "行业类目",
+          "originalPath": "/admin/channel/channels?tab=category",
+          "path": "/admin/channel/category",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "channel.category.read",
+          "viewFile": "views/channel/CategoryView.vue",
+          "keepPermission": "channel.category.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "渠道",
+            "状态映射"
+          ],
+          "label": "状态映射",
+          "originalPath": "/admin/channel/channels?tab=status-map",
+          "path": "/admin/channel/status-map",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "channel.statusmap.read",
+          "viewFile": "views/channel/StatusMapView.vue",
+          "keepPermission": "channel.statusmap.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "渠道",
+            "维护窗口"
+          ],
+          "label": "维护窗口",
+          "originalPath": "/admin/channel/channels?tab=maintain-window",
+          "path": "/admin/channel/maintain-window",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "channel.maintenance.read",
+          "viewFile": "views/channel/MaintainWindowView.vue",
+          "keepPermission": "channel.maintenance.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "渠道",
+            "渠道进件与映射台账"
+          ],
+          "label": "渠道进件与映射台账",
+          "originalPath": "/admin/channel/mappings",
+          "path": "/admin/channel/mappings",
+          "wasTab": false,
+          "pageId": "P-OP-20",
+          "permission": "merchant.applyment.read",
+          "viewFile": "views/channel/MappingsView.vue",
+          "keepPermission": "merchant.applyment.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "号源与凭证",
+            "号源列表"
+          ],
+          "label": "号源列表",
+          "originalPath": "/admin/channel/sources",
+          "path": "/admin/channel/sources",
+          "wasTab": false,
+          "pageId": "P-OP-12",
+          "permission": "channel.source.read",
+          "viewFile": "views/channel/SourcesView.vue",
+          "keepPermission": "channel.source.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "号源与凭证",
+            "号源分配视图"
+          ],
+          "label": "号源分配视图",
+          "originalPath": "/admin/channel/allocation",
+          "path": "/admin/channel/allocation",
+          "wasTab": false,
+          "pageId": "P-OP-19",
+          "permission": "channel.source.read",
+          "viewFile": "views/channel/AllocationView.vue",
+          "keepPermission": "channel.source.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "号源与凭证",
+            "授权令牌与证书台账"
+          ],
+          "label": "授权令牌与证书台账",
+          "originalPath": "/admin/channel/credentials",
+          "path": "/admin/channel/credentials",
+          "wasTab": false,
+          "pageId": "P-OP-21",
+          "permission": "channel.credential.list",
+          "viewFile": "views/channel/CredentialsView.vue",
+          "keepPermission": "channel.credential.list"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "渠道与号源",
+            "号源与凭证",
+            "接口配置与联调清单"
+          ],
+          "label": "接口配置与联调清单",
+          "originalPath": "/admin/channel/integration",
+          "path": "/admin/channel/integration",
+          "wasTab": false,
+          "pageId": "P-OP-22",
+          "permission": "channel.param.read",
+          "viewFile": "views/channel/IntegrationView.vue",
+          "keepPermission": "channel.param.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "服务商管理",
+            "服务商管理"
+          ],
+          "label": "服务商管理",
+          "originalPath": "/admin/sp",
+          "path": "/admin/sp",
+          "wasTab": false,
+          "pageId": "P-OP-02",
+          "permission": "sp.profile.read",
+          "viewFile": "views/sp/SpView.vue",
+          "keepPermission": "sp.profile.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "服务商管理",
+            "费率与分润配置中心"
+          ],
+          "label": "费率与分润配置中心",
+          "originalPath": "/admin/finance/rates",
+          "path": "/admin/finance/rates",
+          "wasTab": false,
+          "pageId": "P-OP-23",
+          "permission": "rate.version.read",
+          "viewFile": "views/finance/RatesView.vue",
+          "keepPermission": "rate.version.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "商户管理",
+            "间连商户"
+          ],
+          "label": "间连商户",
+          "originalPath": "/admin/mch",
+          "path": "/admin/mch",
+          "wasTab": false,
+          "pageId": "P-OP-03",
+          "permission": "merchant.profile.read",
+          "viewFile": "views/mch/MchView.vue",
+          "keepPermission": "merchant.profile.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "商户管理",
+            "进件审核"
+          ],
+          "label": "进件审核",
+          "originalPath": "/admin/mch?tab=applyments",
+          "path": "/admin/mch/applyments",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "merchant.applyment.read",
+          "viewFile": "views/mch/ApplymentsView.vue",
+          "keepPermission": "merchant.applyment.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "商户管理",
+            "商户资质台账"
+          ],
+          "label": "商户资质台账",
+          "originalPath": "/admin/mch/qualifications",
+          "path": "/admin/mch/qualifications",
+          "wasTab": false,
+          "pageId": "P-OP-25",
+          "permission": "merchant.kyc.read",
+          "viewFile": "views/mch/QualificationsView.vue",
+          "keepPermission": "merchant.kyc.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "商户管理",
+            "停用作业链"
+          ],
+          "label": "停用作业链",
+          "originalPath": "/admin/mch/deactivate",
+          "path": "/admin/mch/deactivate",
+          "wasTab": false,
+          "pageId": "P-OP-26",
+          "permission": "merchant.deactivate.list",
+          "viewFile": "views/mch/DeactivateView.vue",
+          "keepPermission": "merchant.deactivate.list"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "直连商户",
+            "直连商户"
+          ],
+          "label": "直连商户",
+          "originalPath": "/admin/dm",
+          "path": "/admin/dm",
+          "wasTab": false,
+          "pageId": "P-OP-04",
+          "permission": "merchant.direct.read",
+          "viewFile": "views/dm/DmView.vue",
+          "keepPermission": "merchant.direct.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "路由与流量",
+            "路由规则"
+          ],
+          "label": "路由规则",
+          "originalPath": "/admin/route/rules",
+          "path": "/admin/route/rules",
+          "wasTab": false,
+          "pageId": "P-OP-05",
+          "permission": "route.rule.read",
+          "viewFile": "views/route/RulesView.vue",
+          "keepPermission": "route.rule.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "路由与流量",
+            "号源权重"
+          ],
+          "label": "号源权重",
+          "originalPath": "/admin/route/rules?tab=weights",
+          "path": "/admin/route/weights",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "route.weight.read",
+          "viewFile": "views/route/WeightsView.vue",
+          "keepPermission": "route.weight.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "路由与流量",
+            "降级与恢复"
+          ],
+          "label": "降级与恢复",
+          "originalPath": "/admin/route/rules?tab=degrades",
+          "path": "/admin/route/degrades",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "route.degrade.read",
+          "viewFile": "views/route/DegradesView.vue",
+          "keepPermission": "route.degrade.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "路由与流量",
+            "决策查询"
+          ],
+          "label": "决策查询",
+          "originalPath": "/admin/route/rules?tab=decision",
+          "path": "/admin/route/decisions",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "route.decision.read",
+          "viewFile": "views/route/DecisionsView.vue",
+          "keepPermission": "route.decision.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "交易与逆向",
+            "交易流水"
+          ],
+          "label": "交易流水",
+          "originalPath": "/admin/trade/orders",
+          "path": "/admin/trade/orders",
+          "wasTab": false,
+          "pageId": "P-OP-06",
+          "permission": "trade.order.page",
+          "viewFile": "views/trade/OrdersView.vue",
+          "keepPermission": "trade.order.page"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "交易与逆向",
+            "异常池"
+          ],
+          "label": "异常池",
+          "originalPath": "/admin/trade/orders?tab=abnormal",
+          "path": "/admin/trade/abnormal",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "trade.abnormal.read",
+          "viewFile": "views/trade/AbnormalView.vue",
+          "keepPermission": "trade.abnormal.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "结算与划付",
+            "结算单"
+          ],
+          "label": "结算单",
+          "originalPath": "/admin/finance/settlements",
+          "path": "/admin/finance/settlements",
+          "wasTab": false,
+          "pageId": "P-OP-07",
+          "permission": "finance.settlement.read",
+          "viewFile": "views/finance/SettlementsView.vue",
+          "keepPermission": "finance.settlement.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "结算与划付",
+            "划付与账户"
+          ],
+          "label": "划付与账户",
+          "originalPath": "/admin/finance/payouts",
+          "path": "/admin/finance/payouts",
+          "wasTab": false,
+          "pageId": "P-OP-29",
+          "permission": "finance.payout.read",
+          "viewFile": "views/finance/PayoutsView.vue",
+          "keepPermission": "finance.payout.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "结算与划付",
+            "账户与流水"
+          ],
+          "label": "账户与流水",
+          "originalPath": "/admin/finance/payouts?tab=account",
+          "path": "/admin/finance/accounts",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "finance.settlement.balanceread",
+          "viewFile": "views/finance/AccountsView.vue",
+          "keepPermission": "finance.settlement.balanceread"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "分润与分账",
+            "服务商分润"
+          ],
+          "label": "服务商分润",
+          "originalPath": "/admin/sp/finance",
+          "path": "/admin/sp/finance",
+          "wasTab": false,
+          "pageId": "P-OP-13",
+          "permission": "finance.profit.read",
+          "viewFile": "views/sp/FinanceView.vue",
+          "keepPermission": "finance.profit.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "分润与分账",
+            "分账"
+          ],
+          "label": "分账",
+          "originalPath": "/admin/finance/splits",
+          "path": "/admin/finance/splits",
+          "wasTab": false,
+          "pageId": "P-OP-33",
+          "permission": "finance.split.create",
+          "viewFile": "views/finance/SplitsView.vue",
+          "keepPermission": "finance.split.create"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "对账与调账",
+            "对账与差异"
+          ],
+          "label": "对账与差异",
+          "originalPath": "/admin/finance/recon",
+          "path": "/admin/finance/recon",
+          "wasTab": false,
+          "pageId": "P-OP-30",
+          "permission": "finance.recon.read",
+          "viewFile": "views/finance/ReconView.vue",
+          "keepPermission": "finance.recon.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "对账与调账",
+            "调账与冲正"
+          ],
+          "label": "调账与冲正",
+          "originalPath": "/admin/finance/adjustments",
+          "path": "/admin/finance/adjustments",
+          "wasTab": false,
+          "pageId": "P-OP-32",
+          "permission": "finance.adjust.create",
+          "viewFile": "views/finance/AdjustmentsView.vue",
+          "keepPermission": "finance.adjust.create"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "票据与保证金",
+            "发票"
+          ],
+          "label": "发票",
+          "originalPath": "/admin/finance/invoices",
+          "path": "/admin/finance/invoices",
+          "wasTab": false,
+          "pageId": "P-OP-31",
+          "permission": "finance.invoice.read",
+          "viewFile": "views/finance/InvoicesView.vue",
+          "keepPermission": "finance.invoice.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "资金与财务",
+            "票据与保证金",
+            "保证金"
+          ],
+          "label": "保证金",
+          "originalPath": "/admin/finance/deposits",
+          "path": "/admin/finance/deposits",
+          "wasTab": false,
+          "pageId": "P-OP-34",
+          "permission": "finance.deposit.read",
+          "viewFile": "views/finance/DepositsView.vue",
+          "keepPermission": "finance.deposit.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "风控与合规",
+            "风控规则"
+          ],
+          "label": "风控规则",
+          "originalPath": "/admin/risk/rules",
+          "path": "/admin/risk/rules",
+          "wasTab": false,
+          "pageId": "P-OP-08",
+          "permission": "risk.rule.read",
+          "viewFile": "views/risk/RulesView.vue",
+          "keepPermission": "risk.rule.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "风控与合规",
+            "名单库"
+          ],
+          "label": "名单库",
+          "originalPath": "/admin/risk/rules?tab=lists",
+          "path": "/admin/risk/lists",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "risk.list.read",
+          "viewFile": "views/risk/ListsView.vue",
+          "keepPermission": "risk.list.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "风控与合规",
+            "巡检与评级"
+          ],
+          "label": "巡检与评级",
+          "originalPath": "/admin/risk/rules?tab=inspections",
+          "path": "/admin/risk/inspections",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "risk.inspection.read",
+          "viewFile": "views/risk/InspectionsView.vue",
+          "keepPermission": "risk.inspection.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "风控与合规",
+            "处置与报送"
+          ],
+          "label": "处置与报送",
+          "originalPath": "/admin/risk/rules?tab=dispositions",
+          "path": "/admin/risk/dispositions",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "risk.disposition.read",
+          "viewFile": "views/risk/DispositionsView.vue",
+          "keepPermission": "risk.disposition.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "风控与合规",
+            "司法保全"
+          ],
+          "label": "司法保全",
+          "originalPath": "/admin/risk/rules?tab=holds",
+          "path": "/admin/risk/holds",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "risk.hold.read",
+          "viewFile": "views/risk/HoldsView.vue",
+          "keepPermission": "risk.hold.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "开放与集成",
+            "开放应用"
+          ],
+          "label": "开放应用",
+          "originalPath": "/admin/open/apps",
+          "path": "/admin/open/apps",
+          "wasTab": false,
+          "pageId": "P-OP-09",
+          "permission": "open.app.read",
+          "viewFile": "views/open/AppsView.vue",
+          "keepPermission": "open.app.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "商业化与增长",
+            "套餐与租户",
+            "套餐档位"
+          ],
+          "label": "套餐档位",
+          "originalPath": "/admin/saas/plans",
+          "path": "/admin/saas/plans",
+          "wasTab": false,
+          "pageId": "P-OP-10",
+          "permission": "saas.plan.read",
+          "viewFile": "views/saas/PlansView.vue",
+          "keepPermission": "saas.plan.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "商业化与增长",
+            "套餐与租户",
+            "租户生命周期"
+          ],
+          "label": "租户生命周期",
+          "originalPath": "/admin/saas/tenants",
+          "path": "/admin/saas/tenants",
+          "wasTab": false,
+          "pageId": "P-OP-14",
+          "permission": "saas.tenant.page",
+          "viewFile": "views/saas/TenantsView.vue",
+          "keepPermission": "saas.tenant.page"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "商业化与增长",
+            "账单与续约",
+            "月度账单"
+          ],
+          "label": "月度账单",
+          "originalPath": "/admin/saas/bills",
+          "path": "/admin/saas/bills",
+          "wasTab": false,
+          "pageId": "P-OP-15",
+          "permission": "saas.bill.page",
+          "viewFile": "views/saas/BillsView.vue",
+          "keepPermission": "saas.bill.page"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "商业化与增长",
+            "账单与续约",
+            "续约推进"
+          ],
+          "label": "续约推进",
+          "originalPath": "/admin/saas/renewals",
+          "path": "/admin/saas/renewals",
+          "wasTab": false,
+          "pageId": "P-OP-16",
+          "permission": "saas.renewal.page",
+          "viewFile": "views/saas/RenewalsView.vue",
+          "keepPermission": "saas.renewal.page"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "人员与权限",
+            "账号与组织"
+          ],
+          "label": "账号与组织",
+          "originalPath": "/admin/govern",
+          "path": "/admin/govern",
+          "wasTab": false,
+          "pageId": "P-OP-11",
+          "permission": "gov.account.read",
+          "viewFile": "views/govern/GovernView.vue",
+          "keepPermission": "gov.account.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "人员与权限",
+            "角色与权限"
+          ],
+          "label": "角色与权限",
+          "originalPath": "/admin/govern?tab=roles",
+          "path": "/admin/govern/roles",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "gov.role.read",
+          "viewFile": "views/govern/RolesView.vue",
+          "keepPermission": "gov.role.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "人员与权限",
+            "审批中心"
+          ],
+          "label": "审批中心",
+          "originalPath": "/admin/govern?tab=approvals",
+          "path": "/admin/govern/approvals",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "gov.approval.read",
+          "viewFile": "views/govern/ApprovalsView.vue",
+          "keepPermission": "gov.approval.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "人员与权限",
+            "代操作"
+          ],
+          "label": "代操作",
+          "originalPath": "/admin/govern?tab=act-as",
+          "path": "/admin/govern/act-as",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "gov.actas.apply",
+          "viewFile": "views/govern/ActAsView.vue",
+          "keepPermission": "gov.actas.apply"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "配置与运维",
+            "配置与公告"
+          ],
+          "label": "配置与公告",
+          "originalPath": "/admin/govern?tab=config",
+          "path": "/admin/govern/config",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "gov.config.read",
+          "viewFile": "views/govern/ConfigView.vue",
+          "keepPermission": "gov.config.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "配置与运维",
+            "告警与工单"
+          ],
+          "label": "告警与工单",
+          "originalPath": "/admin/govern?tab=alerts",
+          "path": "/admin/govern/alerts",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "gov.alert.read",
+          "viewFile": "views/govern/AlertsView.vue",
+          "keepPermission": "gov.alert.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "配置与运维",
+            "任务定义管理"
+          ],
+          "label": "任务定义管理",
+          "originalPath": "/admin/govern/job-definitions",
+          "path": "/admin/govern/job-definitions",
+          "wasTab": false,
+          "pageId": "P-OP-28",
+          "permission": "job.definition.read",
+          "viewFile": "views/govern/JobDefinitionsView.vue",
+          "keepPermission": "job.definition.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "审计与导出",
+            "日志中心"
+          ],
+          "label": "日志中心",
+          "originalPath": "/admin/govern/logs",
+          "path": "/admin/govern/logs",
+          "wasTab": false,
+          "pageId": "P-OP-27",
+          "permission": "gov.audit.log.search",
+          "viewFile": "views/govern/LogsView.vue",
+          "keepPermission": "gov.audit.log.search"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "平台治理",
+            "审计与导出",
+            "统一导出中心"
+          ],
+          "label": "统一导出中心",
+          "originalPath": "/admin/govern/exports",
+          "path": "/admin/govern/exports",
+          "wasTab": false,
+          "pageId": "P-OP-24",
+          "permission": "export.task.read",
+          "viewFile": "views/govern/ExportsView.vue",
+          "keepPermission": "export.task.read"
+        }
+      ]
+    },
+    "sp": {
+      "total": 18,
+      "independent": 18,
+      "stillTabs": 0,
+      "duplicatePaths": [],
+      "leaves": [
+        {
+          "level": 2,
+          "breadcrumb": [
+            "首页",
+            "首页"
+          ],
+          "label": "首页",
+          "originalPath": "/partner/home",
+          "path": "/partner/home",
+          "wasTab": false,
+          "pageId": "P-SP-01",
+          "permission": "sp.home.read",
+          "viewFile": "views/home/HomeView.vue",
+          "keepPermission": "sp.home.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "商户经营",
+            "名下商户"
+          ],
+          "label": "名下商户",
+          "originalPath": "/partner/merchants",
+          "path": "/partner/merchants",
+          "wasTab": false,
+          "pageId": "P-SP-02",
+          "permission": "sp.merchant.read",
+          "viewFile": "views/merchants/MerchantsView.vue",
+          "keepPermission": "sp.merchant.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "商户经营",
+            "商户停用申请"
+          ],
+          "label": "商户停用申请",
+          "originalPath": "/partner/merchant-deactivate",
+          "path": "/partner/merchant-deactivate",
+          "wasTab": false,
+          "pageId": "P-SP-11",
+          "permission": "sp.merchant.deactivate",
+          "viewFile": "views/merchant-deactivate/MerchantDeactivateView.vue",
+          "keepPermission": "sp.merchant.deactivate"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "商户经营",
+            "商户资质台账与到期预警"
+          ],
+          "label": "商户资质台账与到期预警",
+          "originalPath": "/partner/qualifications",
+          "path": "/partner/qualifications",
+          "wasTab": false,
+          "pageId": "P-SP-12",
+          "permission": "sp.qualification.read",
+          "viewFile": "views/qualifications/QualificationsView.vue",
+          "keepPermission": "sp.qualification.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "号源与额度",
+            "号源",
+            "我的号源"
+          ],
+          "label": "我的号源",
+          "originalPath": "/partner/sources",
+          "path": "/partner/sources",
+          "wasTab": false,
+          "pageId": "P-SP-03",
+          "permission": "sp.source.read",
+          "viewFile": "views/sources/SourcesView.vue",
+          "keepPermission": "sp.source.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "号源与额度",
+            "号源",
+            "号源分配视图（自家）"
+          ],
+          "label": "号源分配视图（自家）",
+          "originalPath": "/partner/source-allocation",
+          "path": "/partner/source-allocation",
+          "wasTab": false,
+          "pageId": "P-SP-13",
+          "permission": "sp.source.alloc",
+          "viewFile": "views/source-allocation/SourceAllocationView.vue",
+          "keepPermission": "sp.source.alloc"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "号源与额度",
+            "路由与授权",
+            "路由可见范围"
+          ],
+          "label": "路由可见范围",
+          "originalPath": "/partner/route-view",
+          "path": "/partner/route-view",
+          "wasTab": false,
+          "pageId": "P-SP-04",
+          "permission": "sp.route.view",
+          "viewFile": "views/route-view/RouteViewView.vue",
+          "keepPermission": "sp.route.view"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "号源与额度",
+            "路由与授权",
+            "渠道授权状态"
+          ],
+          "label": "渠道授权状态",
+          "originalPath": "/partner/channel-auth",
+          "path": "/partner/channel-auth",
+          "wasTab": false,
+          "pageId": "P-SP-16",
+          "permission": "sp.channelauth.read",
+          "viewFile": "views/channel-auth/ChannelAuthView.vue",
+          "keepPermission": "sp.channelauth.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "分润与结算",
+            "分润",
+            "分润账单"
+          ],
+          "label": "分润账单",
+          "originalPath": "/partner/profit",
+          "path": "/partner/profit",
+          "wasTab": false,
+          "pageId": "P-SP-06",
+          "permission": "sp.profit.read",
+          "viewFile": "views/profit/ProfitView.vue",
+          "keepPermission": "sp.profit.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "分润与结算",
+            "分润",
+            "分润规则与商户费率"
+          ],
+          "label": "分润规则与商户费率",
+          "originalPath": "/partner/rate",
+          "path": "/partner/rate",
+          "wasTab": false,
+          "pageId": "P-SP-14",
+          "permission": "sp.rate.read",
+          "viewFile": "views/rate/RateView.vue",
+          "keepPermission": "sp.rate.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "分润与结算",
+            "结算与票据",
+            "结算单"
+          ],
+          "label": "结算单",
+          "originalPath": "/partner/settlements",
+          "path": "/partner/settlements",
+          "wasTab": false,
+          "pageId": "P-SP-07",
+          "permission": "sp.settlement.read",
+          "viewFile": "views/settlements/SettlementsView.vue",
+          "keepPermission": "sp.settlement.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "分润与结算",
+            "结算与票据",
+            "发票"
+          ],
+          "label": "发票",
+          "originalPath": "/partner/invoices",
+          "path": "/partner/invoices",
+          "wasTab": false,
+          "pageId": "P-SP-08",
+          "permission": "sp.invoice.read",
+          "viewFile": "views/invoices/InvoicesView.vue",
+          "keepPermission": "sp.invoice.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "组织与支持",
+            "组织",
+            "代理与推广员"
+          ],
+          "label": "代理与推广员",
+          "originalPath": "/partner/agents",
+          "path": "/partner/agents",
+          "wasTab": false,
+          "pageId": "P-SP-05",
+          "permission": "sp.agent.read",
+          "viewFile": "views/agents/AgentsView.vue",
+          "keepPermission": "sp.agent.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "组织与支持",
+            "组织",
+            "推广员"
+          ],
+          "label": "推广员",
+          "originalPath": "/partner/agents?tab=promoters",
+          "path": "/partner/promoters",
+          "wasTab": true,
+          "pageId": null,
+          "permission": "sp.promoter.read",
+          "viewFile": "views/promoters/PromotersView.vue",
+          "keepPermission": "sp.promoter.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "组织与支持",
+            "组织",
+            "子账号与角色"
+          ],
+          "label": "子账号与角色",
+          "originalPath": "/partner/staff",
+          "path": "/partner/staff",
+          "wasTab": false,
+          "pageId": "P-SP-15",
+          "permission": "sp.staff.read",
+          "viewFile": "views/staff/StaffView.vue",
+          "keepPermission": "sp.staff.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "组织与支持",
+            "支持",
+            "工单"
+          ],
+          "label": "工单",
+          "originalPath": "/partner/tickets",
+          "path": "/partner/tickets",
+          "wasTab": false,
+          "pageId": "P-SP-09",
+          "permission": "sp.ticket.read",
+          "viewFile": "views/tickets/TicketsView.vue",
+          "keepPermission": "sp.ticket.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "组织与支持",
+            "支持",
+            "试用与转正"
+          ],
+          "label": "试用与转正",
+          "originalPath": "/partner/trial",
+          "path": "/partner/trial",
+          "wasTab": false,
+          "pageId": null,
+          "permission": "sp.trial.read",
+          "viewFile": "views/trial/TrialView.vue",
+          "keepPermission": "sp.trial.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "组织与支持",
+            "支持",
+            "服务商资料"
+          ],
+          "label": "服务商资料",
+          "originalPath": "/partner/profile",
+          "path": "/partner/profile",
+          "wasTab": false,
+          "pageId": "P-SP-10",
+          "permission": "sp.profile.self.read",
+          "viewFile": "views/profile/ProfileView.vue",
+          "keepPermission": "sp.profile.self.read"
+        }
+      ]
+    },
+    "mch": {
+      "total": 15,
+      "independent": 15,
+      "stillTabs": 0,
+      "duplicatePaths": [],
+      "leaves": [
+        {
+          "level": 2,
+          "breadcrumb": [
+            "首页",
+            "首页"
+          ],
+          "label": "首页",
+          "originalPath": "/mch/home",
+          "path": "/mch/home",
+          "wasTab": false,
+          "pageId": "P-MC-01",
+          "permission": "mch.home.read",
+          "viewFile": "views/home/HomeView.vue",
+          "keepPermission": "mch.home.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "交易与资金",
+            "交易",
+            "交易查询"
+          ],
+          "label": "交易查询",
+          "originalPath": "/mch/trades",
+          "path": "/mch/trades",
+          "wasTab": false,
+          "pageId": "P-MC-02",
+          "permission": "mch.trade.read",
+          "viewFile": "views/trades/TradesView.vue",
+          "keepPermission": "mch.trade.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "交易与资金",
+            "交易",
+            "退款"
+          ],
+          "label": "退款",
+          "originalPath": "/mch/refunds",
+          "path": "/mch/refunds",
+          "wasTab": false,
+          "pageId": "P-MC-03",
+          "permission": "mch.refund.read",
+          "viewFile": "views/refunds/RefundsView.vue",
+          "keepPermission": "mch.refund.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "交易与资金",
+            "资金",
+            "结算记录"
+          ],
+          "label": "结算记录",
+          "originalPath": "/mch/settlements",
+          "path": "/mch/settlements",
+          "wasTab": false,
+          "pageId": "P-MC-04",
+          "permission": "mch.settlement.read",
+          "viewFile": "views/settlements/SettlementsView.vue",
+          "keepPermission": "mch.settlement.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "交易与资金",
+            "资金",
+            "对账"
+          ],
+          "label": "对账",
+          "originalPath": "/mch/recon",
+          "path": "/mch/recon",
+          "wasTab": false,
+          "pageId": "P-MC-05",
+          "permission": "mch.recon.read",
+          "viewFile": "views/recon/ReconView.vue",
+          "keepPermission": "mch.recon.read"
+        },
+        {
+          "level": 3,
+          "breadcrumb": [
+            "交易与资金",
+            "资金",
+            "发票"
+          ],
+          "label": "发票",
+          "originalPath": "/mch/invoices",
+          "path": "/mch/invoices",
+          "wasTab": false,
+          "pageId": "P-MC-06",
+          "permission": "mch.invoice.read",
+          "viewFile": "views/invoices/InvoicesView.vue",
+          "keepPermission": "mch.invoice.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "收款与门店",
+            "收款码"
+          ],
+          "label": "收款码",
+          "originalPath": "/mch/qrcodes",
+          "path": "/mch/qrcodes",
+          "wasTab": false,
+          "pageId": "P-MC-13",
+          "permission": "mch.qr.read",
+          "viewFile": "views/qrcodes/QrcodesView.vue",
+          "keepPermission": "mch.qr.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "收款与门店",
+            "终端状态"
+          ],
+          "label": "终端状态",
+          "originalPath": "/mch/terminals",
+          "path": "/mch/terminals",
+          "wasTab": false,
+          "pageId": "P-MC-08",
+          "permission": "mch.terminal.read",
+          "viewFile": "views/terminals/TerminalsView.vue",
+          "keepPermission": "mch.terminal.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "收款与门店",
+            "门店资料"
+          ],
+          "label": "门店资料",
+          "originalPath": "/mch/stores",
+          "path": "/mch/stores",
+          "wasTab": false,
+          "pageId": "P-MC-07",
+          "permission": "mch.store.read",
+          "viewFile": "views/stores/StoresView.vue",
+          "keepPermission": "mch.store.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "收款与门店",
+            "员工账号"
+          ],
+          "label": "员工账号",
+          "originalPath": "/mch/staff",
+          "path": "/mch/staff",
+          "wasTab": false,
+          "pageId": "P-MC-10",
+          "permission": "mch.staff.read",
+          "viewFile": "views/staff/StaffView.vue",
+          "keepPermission": "mch.staff.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "应用与支持",
+            "应用与对接"
+          ],
+          "label": "应用与对接",
+          "originalPath": "/mch/apps",
+          "path": "/mch/apps",
+          "wasTab": false,
+          "pageId": "P-MC-09",
+          "permission": "mch.app.read",
+          "viewFile": "views/apps/AppsView.vue",
+          "keepPermission": "mch.app.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "应用与支持",
+            "公告与帮助"
+          ],
+          "label": "公告与帮助",
+          "originalPath": "/mch/help",
+          "path": "/mch/help",
+          "wasTab": false,
+          "pageId": "P-MC-11",
+          "permission": "mch.ticket.read",
+          "viewFile": "views/help/HelpView.vue",
+          "keepPermission": "mch.ticket.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "资料与合规",
+            "商户资料"
+          ],
+          "label": "商户资料",
+          "originalPath": "/mch/profile",
+          "path": "/mch/profile",
+          "wasTab": false,
+          "pageId": "P-MC-12",
+          "permission": "mch.profile.read",
+          "viewFile": "views/profile/ProfileView.vue",
+          "keepPermission": "mch.profile.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "资料与合规",
+            "自有资质台账"
+          ],
+          "label": "自有资质台账",
+          "originalPath": "/mch/qualifications",
+          "path": "/mch/qualifications",
+          "wasTab": false,
+          "pageId": "P-MC-14",
+          "permission": "mch.qualification.read",
+          "viewFile": "views/qualifications/QualificationsView.vue",
+          "keepPermission": "mch.qualification.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "资料与合规",
+            "风险处置查看"
+          ],
+          "label": "风险处置查看",
+          "originalPath": "/mch/risk",
+          "path": "/mch/risk",
+          "wasTab": false,
+          "pageId": "P-MC-15",
+          "permission": "mch.risk.read",
+          "viewFile": "views/risk/RiskView.vue",
+          "keepPermission": "mch.risk.read"
+        }
+      ]
+    },
+    "dm": {
+      "total": 9,
+      "independent": 9,
+      "stillTabs": 0,
+      "duplicatePaths": [],
+      "leaves": [
+        {
+          "level": 2,
+          "breadcrumb": [
+            "首页",
+            "首页"
+          ],
+          "label": "首页",
+          "originalPath": "/dm/home",
+          "path": "/dm/home",
+          "wasTab": false,
+          "pageId": "P-DM-01",
+          "permission": "dm.home.read",
+          "viewFile": "views/home/HomeView.vue",
+          "keepPermission": "dm.home.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "交易与结算",
+            "交易查询"
+          ],
+          "label": "交易查询",
+          "originalPath": "/dm/trades",
+          "path": "/dm/trades",
+          "wasTab": false,
+          "pageId": "P-DM-02",
+          "permission": "dm.trade.read",
+          "viewFile": "views/trades/TradesView.vue",
+          "keepPermission": "dm.trade.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "交易与结算",
+            "结算记录"
+          ],
+          "label": "结算记录",
+          "originalPath": "/dm/settlements",
+          "path": "/dm/settlements",
+          "wasTab": false,
+          "pageId": "P-DM-03",
+          "permission": "dm.settlement.read",
+          "viewFile": "views/settlements/SettlementsView.vue",
+          "keepPermission": "dm.settlement.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "交易与结算",
+            "对账与差异"
+          ],
+          "label": "对账与差异",
+          "originalPath": "/dm/recon",
+          "path": "/dm/recon",
+          "wasTab": false,
+          "pageId": "P-DM-09",
+          "permission": "dm.settlement.read",
+          "viewFile": "views/recon/ReconView.vue",
+          "keepPermission": "dm.settlement.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "签约与能力",
+            "渠道签约关系"
+          ],
+          "label": "渠道签约关系",
+          "originalPath": "/dm/channel-sign",
+          "path": "/dm/channel-sign",
+          "wasTab": false,
+          "pageId": "P-DM-06",
+          "permission": "dm.profile.read",
+          "viewFile": "views/channel-sign/ChannelSignView.vue",
+          "keepPermission": "dm.profile.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "签约与能力",
+            "门店与独立结算"
+          ],
+          "label": "门店与独立结算",
+          "originalPath": "/dm/settle-config",
+          "path": "/dm/settle-config",
+          "wasTab": false,
+          "pageId": "P-DM-07",
+          "permission": "dm.settlement.read",
+          "viewFile": "views/settle-config/SettleConfigView.vue",
+          "keepPermission": "dm.settlement.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "签约与能力",
+            "合单能力"
+          ],
+          "label": "合单能力",
+          "originalPath": "/dm/combine",
+          "path": "/dm/combine",
+          "wasTab": false,
+          "pageId": "P-DM-08",
+          "permission": "dm.profile.update",
+          "viewFile": "views/combine/CombineView.vue",
+          "keepPermission": "dm.profile.update"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "应用与资料",
+            "应用与对接"
+          ],
+          "label": "应用与对接",
+          "originalPath": "/dm/apps",
+          "path": "/dm/apps",
+          "wasTab": false,
+          "pageId": "P-DM-04",
+          "permission": "dm.app.read",
+          "viewFile": "views/apps/AppsView.vue",
+          "keepPermission": "dm.app.read"
+        },
+        {
+          "level": 2,
+          "breadcrumb": [
+            "应用与资料",
+            "商户资料"
+          ],
+          "label": "商户资料",
+          "originalPath": "/dm/profile",
+          "path": "/dm/profile",
+          "wasTab": false,
+          "pageId": "P-DM-05",
+          "permission": "dm.profile.read",
+          "viewFile": "views/profile/ProfileView.vue",
+          "keepPermission": "dm.profile.read"
+        }
+      ]
+    }
+  }
+}

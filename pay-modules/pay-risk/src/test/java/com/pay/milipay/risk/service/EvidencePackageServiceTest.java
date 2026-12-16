@@ -1,13 +1,15 @@
 package com.pay.milipay.risk.service;
 
+import com.pay.milipay.risk.service.impl.EvidencePackageServiceImpl;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 
 import com.pay.milipay.common.error.BizException;
-import com.pay.milipay.risk.entity.EvidencePackagePO;
-import com.pay.milipay.risk.mapper.EvidencePackageMapper;
+import com.pay.milipay.risk.repository.model.EvidencePackagePO;
+import com.pay.milipay.risk.repository.EvidencePackageRepository;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,10 +20,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class EvidencePackageServiceTest {
 
     @Mock
-    private EvidencePackageMapper packageMapper;
+    private EvidencePackageRepository packageMapper;
 
     private EvidencePackageService service() {
-        return new EvidencePackageService(packageMapper, "RISK_COMPLIANCE,PLATFORM_ADMIN");
+        return new EvidencePackageServiceImpl(packageMapper, "RISK_COMPLIANCE,PLATFORM_ADMIN");
     }
 
     private EvidencePackageService.GenerateCommand command(List<String> roles) {

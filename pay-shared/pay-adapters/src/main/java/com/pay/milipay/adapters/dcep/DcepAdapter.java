@@ -5,6 +5,12 @@ import com.pay.milipay.adapters.spi.ChannelAdapter;
 import com.pay.milipay.kernel.channel.ChannelState;
 import java.util.Set;
 
+/**
+ * 数字人民币适配器（§4.7 九场景 / §4.12.1 SPI 契约）。
+ *
+ * <p><b>当前为骨架，真实能力未实现。</b>{@link #capabilities()} 返回空集合：
+ * 路由第 0 步淘汰，不进入候选集。待实现后再逐项声明。</p>
+ */
 public class DcepAdapter implements ChannelAdapter {
 
     @Override
@@ -14,7 +20,12 @@ public class DcepAdapter implements ChannelAdapter {
 
     @Override
     public Set<String> capabilities() {
-        return Set.of("SUPPORT_REFUND", "SUPPORT_NOTIFY");
+        return Set.of();
+    }
+
+    @Override
+    public boolean ready() {
+        return false;
     }
 
     @Override
@@ -35,5 +46,10 @@ public class DcepAdapter implements ChannelAdapter {
     @Override
     public ChannelState close(CloseCommand command) {
         throw new AdapterNotReadyException(channelCode());
+    }
+
+    @Override
+    public String probe() {
+        return "NOT_SUPPORTED";
     }
 }

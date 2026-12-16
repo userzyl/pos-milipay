@@ -20,6 +20,15 @@ logs/
 .workbuddy/
 _backup/
 
+# 用户留档：收银台前端页面按用户指示不做，代码移到归档目录保留，不纳入版本库。
+# 收银台 5 页已在 page-registry.ts 标 archived，不生成路由也不进菜单。
+pay-web/.archive/
+
+# 本地浏览器配置（CDP 截图用）与构建缓存，不纳入版本库
+.chrome-profile*/
+.chrome-cdp/
+.turbo/
+
 # IDE / OS
 .idea/
 *.iml

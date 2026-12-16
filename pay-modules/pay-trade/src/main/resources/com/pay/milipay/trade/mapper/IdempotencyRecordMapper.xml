@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  P1-12（S05）：重付并发抢占。放在接口同包路径（com/pay/milipay/trade/mapper/），
+  MyBatis MapperAnnotationBuilder 注册接口时自动加载同包 XML，运行期不依赖
+  pay-boot MybatisSessionConfig 的 mapperLocations 清单。
+-->
+<mapper namespace="com.pay.milipay.trade.mapper.IdempotencyRecordMapper">
+
+    <!-- 条件推进 attempt_no：仅当当前 attempt_no 等于期望值时 +1；影响行数 0 = 并发竞争 -->
+    <update id="tryAdvanceAttempt">
+        UPDATE idempotency_record
+        SET attempt_no = attempt_no + 1
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+          AND idempotency_key = #{idempotencyKey}
+          AND attempt_no = #{expectedAttemptNo}
+    </update>
+</mapper>

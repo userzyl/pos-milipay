@@ -1,5 +1,7 @@
 package com.pay.milipay.risk.service;
 
+import com.pay.milipay.risk.service.impl.AmlReportServiceImpl;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,8 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pay.milipay.common.error.BizException;
-import com.pay.milipay.risk.entity.AmlReportPO;
-import com.pay.milipay.risk.mapper.AmlReportMapper;
+import com.pay.milipay.risk.repository.model.AmlReportPO;
+import com.pay.milipay.risk.repository.AmlReportRepository;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,10 +22,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class AmlReportServiceTest {
 
     @Mock
-    private AmlReportMapper reportMapper;
+    private AmlReportRepository reportMapper;
 
     private AmlReportService service() {
-        return new AmlReportService(reportMapper);
+        return new AmlReportServiceImpl(reportMapper);
     }
 
     private AmlReportService.SubmitCommand command() {

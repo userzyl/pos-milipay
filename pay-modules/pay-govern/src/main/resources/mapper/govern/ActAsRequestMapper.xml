@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.ActAsRequestMapper">
+
+    <insert id="insertRequest">
+        INSERT INTO act_as_request (request_no, applicant_id, applicant_tenant_id,
+                                    target_tenant_id, reason, scope_json, requested_start_at,
+                                    requested_expire_at, status, created_by)
+        VALUES (#{requestNo}, #{applicantId}, #{applicantTenantId}, #{targetTenantId}, #{reason},
+                #{scopeJson}, #{requestedStartAt}, #{requestedExpireAt}, 'PENDING', #{applicantId})
+    </insert>
+
+    <select id="findRequest" resultType="java.util.Map">
+        SELECT request_no AS requestNo, applicant_id AS applicantId,
+               applicant_tenant_id AS applicantTenantId, target_tenant_id AS targetTenantId,
+               reason AS reason, scope_json AS scopeJson,
+               requested_start_at AS requestedStartAt, requested_expire_at AS requestedExpireAt,
+               status AS status, approver1_id AS approver1Id, approver1_at AS approver1At,
+               approver2_id AS approver2Id, approver2_at AS approver2At,
+               approval_no AS approvalNo, activated_at AS activatedAt, revoked_at AS revokedAt,
+               created_at AS createdAt
+        FROM act_as_request WHERE request_no = #{requestNo} LIMIT 1
+    </select>
+
+    <select id="findByApprovalNo" resultType="java.util.Map">
+        SELECT request_no AS requestNo, applicant_id AS applicantId,
+               applicant_tenant_id AS applicantTenantId, target_tenant_id AS targetTenantId,
+               reason AS reason, scope_json AS scopeJson,
+               requested_start_at AS requestedStartAt, requested_expire_at AS requestedExpireAt,
+               status AS status, approval_no AS approvalNo, activated_at AS activatedAt
+        FROM act_as_request WHERE approval_no = #{approvalNo} LIMIT 1
+    </select>
+
+    <update id="approveFirst">
+        UPDATE act_as_request
+        SET approver1_id = #{approver}, approver1_at = #{now}, updated_by = #{approver}
+        WHERE request_no = #{requestNo} AND status = 'PENDING'
+          AND (approver1_id IS NULL OR approver1_id = #{approver})
+          AND applicant_id &lt;&gt; #{approver}
+    </update>
+
+    <update id="approveSecond">
+        UPDATE act_as_request
+        SET approver2_id = #{approver}, approver2_at = #{now},
+            approval_no = CONCAT('AA', UNIX_TIMESTAMP(#{now})),
+            status = 'ACTIVE', activated_at = #{now}, updated_by = #{approver}
+        WHERE request_no = #{requestNo} AND status = 'PENDING'
+          AND approver1_id IS NOT NULL AND approver1_id &lt;&gt; #{approver}
+          AND applicant_id &lt;&gt; #{approver}
+    </update>
+
+    <update id="reject">
+        UPDATE act_as_request SET status = 'REJECTED', updated_by = #{approver}, updated_at = #{now}
+        WHERE request_no = #{requestNo} AND status = 'PENDING' AND applicant_id &lt;&gt; #{approver}
+    </update>
+
+    <update id="expire">
+        UPDATE act_as_request SET status = 'EXPIRED', updated_at = #{now}
+        WHERE request_no = #{requestNo} AND status = 'ACTIVE'
+          AND requested_expire_at &lt;= #{now}
+    </update>
+
+    <select id="list" resultType="java.util.Map">
+        SELECT request_no AS requestNo, applicant_id AS applicantId,
+               target_tenant_id AS targetTenantId, reason AS reason, scope_json AS scopeJson,
+               requested_start_at AS requestedStartAt, requested_expire_at AS requestedExpireAt,
+               status AS status, approver1_id AS approver1Id, approver2_id AS approver2Id,
+               approval_no AS approvalNo, created_at AS createdAt
+        FROM act_as_request
+        <where>
+            <if test="applicantId != null and applicantId != ''">AND applicant_id = #{applicantId}</if>
+            <if test="targetTenantId != null and targetTenantId != ''">AND target_tenant_id = #{targetTenantId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM act_as_request
+        <where>
+            <if test="applicantId != null and applicantId != ''">AND applicant_id = #{applicantId}</if>
+            <if test="targetTenantId != null and targetTenantId != ''">AND target_tenant_id = #{targetTenantId}</if>
+            <if test="status != null and status != ''">AND status = #{status}</if>
+        </where>
+    </select>
+
+</mapper>

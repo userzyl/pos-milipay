@@ -2,7 +2,6 @@ package com.pay.milipay.trade;
 
 import com.pay.milipay.adapters.alipay.AlipayAdapter;
 import com.pay.milipay.adapters.spi.ChannelAdapter;
-import com.pay.milipay.adapters.wxpay.WxCallbackVerifier;
 import com.pay.milipay.adapters.wxpay.WxPayAdapter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -27,10 +26,12 @@ public class TradeConfig {
             @Value("${pay.channel.wxpay.serial-no:}") String serialNo,
             @Value("${pay.channel.wxpay.private-key-pem:}") String privateKeyPem,
             @Value("${pay.channel.wxpay.api-v3-key:}") String apiV3Key,
-            @Value("${pay.channel.wxpay.base-url:https://api.mch.weixin.qq.com}") String baseUrl) {
+            @Value("${pay.channel.wxpay.base-url:https://api.mch.weixin.qq.com}") String baseUrl,
+            org.springframework.beans.factory.ObjectProvider<
+                    com.pay.milipay.contracts.channel.ChannelApiConfigApi> apiConfig) {
         return new WxPayAdapter(new WxPayAdapter.Config(parseWx(mode), emptyToNull(appId),
                 emptyToNull(mchId), emptyToNull(serialNo), readPem(privateKeyPem),
-                emptyToNull(apiV3Key), baseUrl));
+                emptyToNull(apiV3Key), baseUrl, apiPaths(apiConfig, "WXPAY")));
     }
 
     @Bean
@@ -39,20 +40,36 @@ public class TradeConfig {
             @Value("${pay.channel.alipay.app-id:}") String appId,
             @Value("${pay.channel.alipay.private-key-pem:}") String privateKeyPem,
             @Value("${pay.channel.alipay.public-key-pem:}") String publicKeyPem,
-            @Value("${pay.channel.alipay.gateway:https://openapi.alipay.com/gateway.do}") String gateway) {
+            @Value("${pay.channel.alipay.gateway:https://openapi.alipay.com/gateway.do}") String gateway,
+            org.springframework.beans.factory.ObjectProvider<
+                    com.pay.milipay.contracts.channel.ChannelApiConfigApi> apiConfig) {
         return new AlipayAdapter(new AlipayAdapter.Config(parseAli(mode), emptyToNull(appId),
-                readPem(privateKeyPem), readPem(publicKeyPem), gateway));
+                readPem(privateKeyPem), readPem(publicKeyPem), gateway,
+                apiPaths(apiConfig, "ALIPAY")));
+    }
+
+    /**
+     * 场景接口路径来自 channel_api_config（mapper.xml 查询），适配器不硬编码。
+     * 配置缺失或查询失败时返回空表，真实模式由 adapter.ready() 拦下，不产生无法支付的订单。
+     */
+    private static java.util.Map<String, String> apiPaths(
+            org.springframework.beans.factory.ObjectProvider<
+                    com.pay.milipay.contracts.channel.ChannelApiConfigApi> provider,
+            String channelCode) {
+        com.pay.milipay.contracts.channel.ChannelApiConfigApi api = provider.getIfAvailable();
+        if (api == null) {
+            return java.util.Map.of();
+        }
+        try {
+            java.util.Map<String, String> paths = new java.util.LinkedHashMap<>();
+            api.endpoints(channelCode).forEach(e -> paths.put(e.sceneCode().toUpperCase(), e.apiPath()));
+            return java.util.Map.copyOf(paths);
+        } catch (RuntimeException e) {
+            return java.util.Map.of();
+        }
     }
 
     /** 微信 APIv3 回调验签/解密器；缺 APIv3 密钥或平台公钥时启动失败。 */
-    @Bean
-    public com.pay.milipay.adapters.wxpay.WxCallbackVerifier wxCallbackVerifier(
-            @Value("${pay.channel.wxpay.api-v3-key:}") String apiV3Key,
-            @Value("${pay.channel.wxpay.platform-public-key-pem:}") String platformPublicKeyPem) {
-        return new com.pay.milipay.adapters.wxpay.WxCallbackVerifier(
-                readPem(apiV3Key), readPem(platformPublicKeyPem));
-    }
-
     private static WxPayAdapter.Mode parseWx(String mode) {
         try {
             return WxPayAdapter.Mode.valueOf(mode.trim().toUpperCase());

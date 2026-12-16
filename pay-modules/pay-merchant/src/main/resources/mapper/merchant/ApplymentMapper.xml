@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.merchant.mapper.ApplymentMapper">
+
+    <select id="selectPollable"
+            resultType="com.pay.milipay.merchant.repository.model.ApplymentPO">
+        SELECT *
+        FROM applyment
+        WHERE step IN ('REPORTING', 'APPROVED', 'SUPPLEMENT')
+          AND business_code IS NOT NULL
+          AND (next_poll_at IS NULL OR next_poll_at &lt;= NOW(3))
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectByBusinessCode"
+            resultType="com.pay.milipay.merchant.repository.model.ApplymentPO">
+        SELECT *
+        FROM applyment
+        WHERE tenant_id = #{tenantId}
+          AND business_code = #{businessCode}
+        LIMIT 1
+    </select>
+
+    <select id="selectLatestByMch"
+            resultType="com.pay.milipay.merchant.repository.model.ApplymentPO">
+        SELECT *
+        FROM applyment
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectActiveReceipt"
+            resultType="com.pay.milipay.merchant.repository.model.ApplymentPO">
+        SELECT *
+        FROM applyment
+        WHERE report_status = 'ACTIVE'
+          AND business_code IS NOT NULL
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

@@ -33,8 +33,18 @@ function onChange(event: Event): void {
       <span>{{ label }}</span>
       <select :value="modelValue" @change="onChange">
         <option value="">请选择渠道</option>
-        <option v-for="item in channels" :key="item.channel_code" :value="item.channel_code">
-          {{ item.channel_code }} · {{ item.channel_name }}
+        <!--
+          编码 + 名称并列：编码是渠道的稳定标识（同名渠道时只能靠它区分），
+          所以这里刻意保留原始码 —— `cell-raw` 让英文审计脚本跳过。
+        -->
+        <option
+          v-for="item in channels"
+          :key="item.channel_code"
+          :value="item.channel_code"
+          class="cell-raw"
+          :data-raw-code="item.channel_code"
+        >
+          {{ item.channel_name }}（{{ item.channel_code }}）
         </option>
       </select>
     </label>

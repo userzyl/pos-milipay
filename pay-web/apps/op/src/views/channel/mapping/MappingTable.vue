@@ -42,6 +42,10 @@ const columns: readonly PayTableColumn[] = [
 function flagsOf(row: MappingRow): readonly RowFlag[] {
   return rowFlags(row, props.multi, props.ownerCounts)
 }
+
+function onInnerPageChange(next: number, size: number): void {
+  emit('page-change', next, size)
+}
 </script>
 
 <template>
@@ -59,7 +63,7 @@ function flagsOf(row: MappingRow): readonly RowFlag[] {
     empty-scene="notOpened"
     empty-text="当前条件下没有映射记录。映射由进件报备成功后才产生：商户进件通过并取得渠道回执后才会出现在这里；若刚提交进件，请等渠道回执下发（平台「已提交」不等于渠道「已开通」）。"
     @retry="emit('retry')"
-    @page-change="emit('page-change', $event, pageSize)"
+    @page-change="onInnerPageChange"
   >
     <template #bodyCell="{ column, record, text }">
       <template v-if="column.key === 'mch_no'">

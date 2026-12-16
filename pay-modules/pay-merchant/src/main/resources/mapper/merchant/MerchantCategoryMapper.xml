@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.merchant.mapper.MerchantCategoryMapper">
+
+    <select id="selectByCode" resultType="com.pay.milipay.merchant.repository.model.MerchantCategoryPO">
+        SELECT category_code, forbidden, status
+        FROM category
+        WHERE category_code = #{categoryCode}
+        LIMIT 1
+    </select>
+</mapper>

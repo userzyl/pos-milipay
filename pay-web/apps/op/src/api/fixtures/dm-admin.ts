@@ -38,6 +38,26 @@ interface DmRecord {
   settle_mode: string
   channel_code: string
   created_at: string
+  /**
+   * 渠道接入配置（一商户 × 多渠道 × 版本化字段）。
+   *
+   * 直连商户是"商户自己与渠道签约"，所以这套凭据**属于商户**，不属于平台。
+   * 缺了它商户无法发起支付 —— 这是直连和间连最本质的差别
+   * （间连用服务商的 AppID，商户侧不需要配）。
+   *
+   * 密钥只存掩码：明文密钥后端不落库、也不该回显给前端。
+   */
+  channel_configs: DmChannelConfigItem[]
+}
+
+/** 直连商户某个渠道的接入配置。 */
+export interface DmChannelConfigItem {
+  channel_code: string
+  config_version: string
+  /** 渠道专属配置；密钥字段为掩码（`sk_****末4位`）。 */
+  config: Record<string, string>
+  ready: boolean
+  updated_at: string
 }
 
 const DMS = new Map<string, DmRecord>()
@@ -58,8 +78,90 @@ for (const row of DIRECT_MERCHANTS) {
     open_refund: 0,
     settle_mode: row.settle_mode,
     channel_code: row.channel_code,
-    created_at: row.created_at
+    created_at: row.created_at,
+    channel_configs: seedConfig(row.mch_no, row.channel_code, row.sign_status === 'SIGNED')
   })
+}
+
+/**
+ * 造一份稳定的种子渠道配置。
+ *
+ * 用商户号末四位做 AppID 后缀而不是随机值 —— fixture 要可复现：
+ * 同一份种子每次跑出的 AppID 必须一致，否则截图比对和快照测试会飘。
+ *
+ * 已签约的商户给"配置完整"，未签约的给"缺密钥"，
+ * 这样页面上能同时看到 `ready=true/false` 两种状态，不用造数据才能验。
+ */
+function seedConfig(mchNo: string, channelCode: string, signed: boolean): DmChannelConfigItem[] {
+  const tail = mchNo.slice(-4)
+  const secretMask = signed ? `sk_****${tail}` : ''
+  const base: Record<string, Record<string, string>> = {
+    WXPAY: {
+      mchid: `1900${tail}`,
+      appid: `wx${mchNo}0001`.slice(0, 18),
+      api_v3_key: secretMask,
+      serial_no: `5F3A9C2E${tail}`,
+      private_key: secretMask,
+      notify_url: `https://pay.example.com/notify/wxpay/${mchNo}`
+    },
+    ALIPAY: {
+      app_id: `2021${tail}0001`,
+      private_key: secretMask,
+      alipay_public_key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A',
+      gateway_url: 'https://openapi.alipay.com/gateway.do',
+      notify_url: `https://pay.example.com/notify/alipay/${mchNo}`
+    },
+    UNIONPAY: {
+      mer_id: `8981${tail}0001`,
+      sign_cert: 'MIIK…签名证书',
+      sign_cert_pwd: secretMask,
+      notify_url: `https://pay.example.com/notify/unionpay/${mchNo}`
+    },
+    DCEP: {
+      mer_id: `1000${tail}0001`,
+      operator: '工商银行',
+      api_key: secretMask,
+      notify_url: `https://pay.example.com/notify/dcep/${mchNo}`
+    }
+  }
+  const version: Record<string, string> = {
+    WXPAY: 'V3',
+    ALIPAY: 'RSA2',
+    UNIONPAY: '5.1.0',
+    DCEP: 'V1'
+  }
+  if (!signed) return []
+  const config = base[channelCode]
+  if (!config) return []
+  const hasPlain = Object.entries(config).some(([key, value]) => !isSecretKey(key) && value)
+  const hasSecret = Object.entries(config).some(([key, value]) => isSecretKey(key) && value)
+  return [
+    {
+      channel_code: channelCode,
+      config_version: version[channelCode] ?? 'V1',
+      config,
+      ready: hasPlain && hasSecret,
+      updated_at: '2026-12-08 10:00:00'
+    }
+  ]
+}
+
+function isSecretKey(key: string): boolean {
+  const lower = key.toLowerCase()
+  return (
+    lower.includes('secret') ||
+    lower.includes('private_key') ||
+    lower.includes('password') ||
+    lower.includes('pwd') ||
+    lower.endsWith('_key')
+  )
+}
+
+function maskSecret(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  if (trimmed.length <= 4) return 'sk_****'
+  return `sk_****${trimmed.slice(-4)}`
 }
 
 /** 预置一条"未签约"的停留态，便于验证硬规则 2。 */
@@ -75,7 +177,9 @@ DMS.set('DM20260001', {
   open_refund: 0,
   settle_mode: 'T1',
   channel_code: 'WXPAY',
-  created_at: '2026-11-30'
+  created_at: '2026-11-30',
+  // 未签约 → 凭据不完整（没密钥），`ready=false`
+  channel_configs: seedConfig('DM20260001', 'WXPAY', false)
 })
 
 /** 预置"合单已开 + 在途 3 笔 + 未结退款 1 笔"：用于验证后端 dm/status 的合单闸门。 */
@@ -91,7 +195,8 @@ DMS.set('DM20260002', {
   open_refund: 1,
   settle_mode: 'T1',
   channel_code: 'UNIONPAY',
-  created_at: '2026-10-12'
+  created_at: '2026-10-12',
+  channel_configs: seedConfig('DM20260002', 'UNIONPAY', true)
 })
 
 /** 列表/详情对外行形状：`combine_pay_enabled` 用 0/1，与契约和列表列一致。 */
@@ -178,7 +283,9 @@ export const dmAdminFixtureRoutes: readonly FixtureRoute[] = [
         open_refund: 0,
         settle_mode: 'T1',
         channel_code: String(body['channel_code'] ?? 'WXPAY'),
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        // 新建商户还没有渠道凭据：空列表，等功能页按渠道逐个添加
+        channel_configs: []
       }
       DMS.set(mchNo, row)
       return ok({
@@ -266,6 +373,92 @@ export const dmAdminFixtureRoutes: readonly FixtureRoute[] = [
       }
       const view = dmRecords().find((item) => item.mch_no === mchNo)
       return ok(view)
+    }
+  },
+
+  // ── 渠道接入配置（按渠道多套 + 版本化字段）────────────────────
+  /*
+   * 凭据含密钥，读取要单独授权（channel.secret.read）；
+   * 一个直连商户可配置多个渠道，每个渠道字段集合由渠道本身决定。
+   */
+  {
+    method: 'GET',
+    path: '/v1/admin/dm/channel-config',
+    handler: (request) => {
+      const mchNo = request.query.get('mch_no')
+      if (!mchNo) return rejected('mch_no 为必填 query 参数')
+      const row = ensure(mchNo)
+      if (!row) return rejected('直连商户不存在')
+      return ok({ mch_no: row.mch_no, configs: row.channel_configs })
+    }
+  },
+  {
+    method: 'POST',
+    path: '/v1/admin/dm/channel-config',
+    handler: (request) => {
+      const body = request.body as Record<string, unknown> | null
+      if (!body) return rejected('请求体为空')
+      const mchNo = String(body['mch_no'] ?? '')
+      const row = ensure(mchNo)
+      if (!row) return rejected('直连商户不存在')
+      const channelCode = String(body['channel_code'] ?? '').trim().toUpperCase()
+      if (!['WXPAY', 'ALIPAY', 'UNIONPAY', 'DCEP', 'OTHER'].includes(channelCode)) {
+        return rejected('channel_code 仅支持 WXPAY / ALIPAY / UNIONPAY / DCEP / OTHER')
+      }
+      const configVersion = String(body['config_version'] ?? '').trim()
+      if (!configVersion) return rejected('config_version 为必填参数')
+      const rawConfig = body['config']
+      if (!rawConfig || typeof rawConfig !== 'object') return rejected('config 不能为空')
+      const incoming: Record<string, string> = {}
+      for (const [key, value] of Object.entries(rawConfig as Record<string, unknown>)) {
+        if (!/^[a-z][a-z0-9_]{0,39}$/.test(key)) return rejected(`非法的配置字段名：${key}`)
+        incoming[key] = String(value ?? '').trim()
+      }
+      for (const [key, value] of Object.entries(incoming)) {
+        if (key.includes('notify') && value && !/^https:\/\//.test(value)) {
+          return rejected('回调地址必须以 https:// 开头')
+        }
+      }
+      const existing = row.channel_configs.find((item) => item.channel_code === channelCode)
+      const merged: Record<string, string> = { ...incoming }
+      for (const [key, value] of Object.entries(incoming)) {
+        if (isSecretKey(key) && !value && existing?.config[key]) {
+          merged[key] = existing.config[key]
+        }
+      }
+      const hasPlain = Object.entries(merged).some(([key, value]) => !isSecretKey(key) && value)
+      const hasSecret = Object.entries(merged).some(([key, value]) => isSecretKey(key) && value)
+      const masked: Record<string, string> = {}
+      for (const [key, value] of Object.entries(merged)) {
+        masked[key] = isSecretKey(key) ? maskSecret(value) : value
+      }
+      const item: DmChannelConfigItem = {
+        channel_code: channelCode,
+        config_version: configVersion,
+        config: masked,
+        ready: hasPlain && hasSecret,
+        updated_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+      }
+      row.channel_configs = [
+        ...row.channel_configs.filter((cfg) => cfg.channel_code !== channelCode),
+        item
+      ].sort((a, b) => a.channel_code.localeCompare(b.channel_code))
+      return ok({ mch_no: row.mch_no, configs: row.channel_configs })
+    }
+  },
+  {
+    method: 'DELETE',
+    path: '/v1/admin/dm/channel-config',
+    handler: (request) => {
+      const mchNo = request.query.get('mch_no')
+      const channelCode = request.query.get('channel_code')
+      if (!mchNo || !channelCode) return rejected('mch_no 与 channel_code 为必填 query 参数')
+      const row = ensure(mchNo)
+      if (!row) return rejected('直连商户不存在')
+      row.channel_configs = row.channel_configs.filter(
+        (item) => item.channel_code !== channelCode.toUpperCase()
+      )
+      return ok(true)
     }
   }
 ]

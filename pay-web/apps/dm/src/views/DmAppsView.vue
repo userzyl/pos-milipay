@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useList } from '@pos-web/access'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayStatusTag, type PayTableColumn, PayModal } from '@pos-web/ui'
 import { createDmApp, fetchDmApps, rotateDmApp, type DmApp } from '@/api/dm'
 import { session } from '@/stores/instance'
 import DmAppForm from './DmAppForm.vue'
@@ -99,7 +99,14 @@ onMounted(() => {
       </button>
     </header>
 
-    <DmAppForm v-if="showCreate" :saving="saving" @submit="create" @cancel="showCreate = false" />
+    <PayModal
+      :open="showCreate"
+      title="创建应用"
+      width="md"
+      @close="showCreate = false"
+    >
+      <DmAppForm v-if="showCreate" :saving="saving" @submit="create" @cancel="showCreate = false" />
+    </PayModal>
 
     <p v-if="secretInfo" class="page__info">{{ secretInfo }}</p>
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>

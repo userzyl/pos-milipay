@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import type { ListStatus } from '@pos-web/access'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayStatusTag, type PayTableColumn, PayModal } from '@pos-web/ui'
 import { changeMchAppStatus, rotateMchApp, saveMchApp, type MchAppRow } from '@/api/mch'
 import { session } from '@/stores/instance'
 import MchAppForm from '../MchAppForm.vue'
@@ -111,14 +111,20 @@ async function toggle(row: Record<string, unknown>): Promise<void> {
     <p v-if="secretInfo" class="page__info">{{ secretInfo }}</p>
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 
-    <MchAppForm
-      v-if="showForm"
-      :key="editing?.appId ?? 'new'"
-      :initial="editing"
-      :saving="saving"
-      @submit="save"
-      @cancel="showForm = false"
-    />
+    <PayModal
+      :open="showForm"
+      :title="editing ? '编辑应用' : '创建应用'"
+      width="lg"
+      @close="showForm = false"
+    >
+      <MchAppForm
+        :key="editing?.appId ?? 'new'"
+        :initial="editing"
+        :saving="saving"
+        @submit="save"
+        @cancel="showForm = false"
+      />
+    </PayModal>
 
     <div class="pane__actions toolbar">
       <button v-if="canWrite" type="button" class="button" @click="openCreate">新建应用</button>

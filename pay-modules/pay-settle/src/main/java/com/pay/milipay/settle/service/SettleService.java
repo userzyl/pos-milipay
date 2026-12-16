@@ -1,86 +1,51 @@
 package com.pay.milipay.settle.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.pay.milipay.common.error.BizException;
-import com.pay.milipay.common.error.CommonErrorCode;
-import com.pay.milipay.settle.entity.SettleOrderPO;
-import com.pay.milipay.settle.mapper.SettleOrderMapper;
-import java.time.LocalDateTime;
-import java.util.UUID;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
+import com.pay.milipay.settle.repository.model.SettleOrderPO;
 
-/**
- * 结算单计算（P2-10）：应结 = 交易总额 − 手续费 − 退款 − 调账 − 争议冻结 − 欠款抵扣。
- * 六项不可漏；结果必须非负；同租户/账期/周期唯一。
- */
-@Service
-@ConditionalOnProperty(prefix = "pay.settle", name = "enabled", havingValue = "true")
-public class SettleService {
-
-    private final SettleOrderMapper settleMapper;
-
-    public SettleService(SettleOrderMapper settleMapper) {
-        this.settleMapper = settleMapper;
-    }
+public interface SettleService {
 
     public record CalculateCommand(String tenantId, String period, String cycle, long gross,
-                                   long fee, long refundAmt, long adjustAmt, long disputeFrozen,
-                                   long arrearsDeduction) {
-    }
+                                   long fee, long refundAmt, long splitAmt,
+                                   long penaltyAndArrears, String mchNo, String channelCode) {
 
-    public SettleOrderPO calculate(CalculateCommand command) {
-        if (command == null || command.tenantId() == null || command.period() == null
-                || command.cycle() == null) {
-            throw new BizException(CommonErrorCode.PARAM_MISSING);
+        public CalculateCommand(String tenantId, String period, String cycle, long gross,
+                                long fee, long refundAmt, long splitAmt, long penaltyAndArrears) {
+            this(tenantId, period, cycle, gross, fee, refundAmt, splitAmt, penaltyAndArrears, null, null);
         }
-        long net = command.gross() - command.fee() - command.refundAmt() - command.adjustAmt()
-                - command.disputeFrozen() - command.arrearsDeduction();
-        if (command.gross() < 0 || command.fee() < 0 || command.refundAmt() < 0
-                || command.disputeFrozen() < 0 || command.arrearsDeduction() < 0 || net < 0) {
-            throw new BizException(CommonErrorCode.ILLEGAL_STATE_TRANSITION, "结算金额非法或为负");
-        }
-        SettleOrderPO existing = settleMapper.selectOne(new QueryWrapper<SettleOrderPO>()
-                .eq("tenant_id", command.tenantId()).eq("period", command.period())
-                .eq("cycle", command.cycle()).last("LIMIT 1"));
-        if (existing != null) {
-            return existing;
-        }
-        SettleOrderPO po = new SettleOrderPO();
-        po.settleNo = "SO" + System.currentTimeMillis() + UUID.randomUUID().toString().substring(0, 4);
-        po.tenantId = command.tenantId();
-        po.period = command.period();
-        po.cycle = command.cycle();
-        po.gross = command.gross();
-        po.fee = command.fee();
-        po.refundAmt = command.refundAmt();
-        po.adjustAmt = command.adjustAmt();
-        po.disputeFrozen = command.disputeFrozen();
-        po.arrearsDeduction = command.arrearsDeduction();
-        po.net = net;
-        po.status = "CALCULATED";
-        po.calcAt = LocalDateTime.now();
-        settleMapper.insert(po);
-        return po;
-    }
 
-    public SettleOrderPO confirm(String tenantId, String settleNo, String confirmedBy) {
-        SettleOrderPO po = require(tenantId, settleNo);
-        if (!"CALCULATED".equals(po.status)) {
-            throw new BizException(CommonErrorCode.ILLEGAL_STATE_TRANSITION);
+        public CalculateCommand(String tenantId, String period, String cycle, long gross,
+                                long fee, long refundAmt, long splitAmt, long penaltyAndArrears,
+                                String mchNo) {
+            this(tenantId, period, cycle, gross, fee, refundAmt, splitAmt, penaltyAndArrears, mchNo, null);
         }
-        po.status = "CONFIRMED";
-        po.confirmedBy = confirmedBy;
-        settleMapper.updateById(po);
-        return po;
     }
+    public SettleOrderPO calculate(CalculateCommand command);
+    /** FIN-02：按 entry 派生金额并生成结算单；低于最低结算额拒绝。 */
+    public SettleOrderPO deriveAndCalculate(String tenantId, String period, String cycle,
+                                            String mchNo, String channelCode);
 
-    public SettleOrderPO require(String tenantId, String settleNo) {
-        SettleOrderPO po = settleMapper.selectOne(new QueryWrapper<SettleOrderPO>()
-                .eq("tenant_id", tenantId).eq("settle_no", settleNo).last("LIMIT 1"));
-        if (po == null) {
-            throw new BizException(CommonErrorCode.RESOURCE_NOT_FOUND);
-        }
-        return po;
-    }
+    /**
+     * §10.3：按 D1 与 T+1 <b>较晚者</b>生成结算单。
+     *
+     * <p>{@code tradeDate} 取账期内最后一笔交易的交易日；{@code T} 由对账域给出。
+     * 未到生效日、或对账未完成（{@code T} 为空）时拒绝出单。</p>
+     *
+     * @param today 当前日期（显式传入，便于测试跨日与跨节假日）
+     */
+    public SettleOrderPO deriveAndCalculateByTiming(String tenantId, String period, String cycle,
+                                                    String mchNo, String channelCode,
+                                                    java.time.LocalDate tradeDate,
+                                                    java.time.LocalDate today);
+
+    /** 账期内最后一笔交易的发生日（结算时点 D）；无交易拒绝出单。 */
+    public java.time.LocalDate lastTradeDate(String tenantId, String period);
+
+    /** F05：按商户取账期内最后交易日。 */
+    public java.time.LocalDate lastTradeDate(String tenantId, String mchNo, String period);
+
+    /** F05：待归属分录清单（mch_no='PLATFORM_UNASSIGNED'）。 */
+    public java.util.List<java.util.Map<String, Object>> unassignedEntries(String tenantId, String period);
+
+    public SettleOrderPO confirm(String tenantId, String settleNo, String confirmedBy);
+    public SettleOrderPO require(String tenantId, String settleNo);
 }

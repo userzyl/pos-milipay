@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.merchant.mapper.SettlementAccountMapper">
+
+    <sql id="columns">
+        id, version, created_at, updated_at, created_by, updated_by, trace_id,
+        account_id, tenant_id, owner_type, owner_no, bank_name,
+        account_name_cipher, account_no_cipher, account_no_mask,
+        status, effective_at, change_ref, account_no_hash,
+        applicant, confirmation_id, applied_at, reviewed_at, verify_result, remark
+    </sql>
+
+    <select id="selectEffectiveForUpdate"
+            resultType="com.pay.milipay.merchant.repository.model.SettlementAccountPO">
+        SELECT <include refid="columns"/>
+        FROM settlement_account
+        WHERE tenant_id = #{tenantId}
+          AND owner_type = #{ownerType}
+          AND owner_no = #{ownerNo}
+          AND status = 'EFFECTIVE'
+        ORDER BY effective_at DESC, id DESC
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="selectPendingForUpdate"
+            resultType="com.pay.milipay.merchant.repository.model.SettlementAccountPO">
+        SELECT <include refid="columns"/>
+        FROM settlement_account
+        WHERE tenant_id = #{tenantId}
+          AND owner_type = #{ownerType}
+          AND owner_no = #{ownerNo}
+          AND status = 'PENDING'
+        ORDER BY id DESC
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="selectByAccountId"
+            resultType="com.pay.milipay.merchant.repository.model.SettlementAccountPO">
+        SELECT <include refid="columns"/>
+        FROM settlement_account
+        WHERE tenant_id = #{tenantId}
+          AND account_id = #{accountId}
+        LIMIT 1
+    </select>
+
+    <select id="selectPendingByTenant"
+            resultType="com.pay.milipay.merchant.repository.model.SettlementAccountPO">
+        SELECT <include refid="columns"/>
+        FROM settlement_account
+        WHERE tenant_id = #{tenantId}
+          AND status = 'PENDING'
+        ORDER BY applied_at DESC, id DESC
+    </select>
+    <select id="selectLastAppliedAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(applied_at)
+        FROM settlement_account
+        WHERE tenant_id = #{tenantId}
+          AND owner_type = #{ownerType}
+          AND owner_no = #{ownerNo}
+    </select>
+</mapper>

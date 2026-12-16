@@ -1,0 +1,1309 @@
+{
+  "version": "v7-20261214",
+  "note": "四端三级导航机器可读树。kind=page 为注册表页面；kind=tab 为同一页面的页签子入口（path 带 ?tab=，权限码独立，不新增 pageId）；routeRef=extraRoutes 表示走端内 extraRoutes 白名单，不进注册表。formRoutes 为表单路由（有 pageId、无菜单入口，只能从列表页进入）。",
+  "limits": {
+    "maxLevel": 3,
+    "maxLeavesPerGroup": 6,
+    "maxGroupsPerSection": 4,
+    "maxLeavesPerSectionExclTabs": 9
+  },
+  "formRoutes": [
+    {
+      "pageId": "P-OP-17",
+      "path": "/admin/channel/edit",
+      "title": "渠道新建与编辑",
+      "permission": "channel.channel.create",
+      "kind": "form",
+      "reachedFrom": "P-OP-01",
+      "entry": "列表页右上「新建渠道」/ 行内「编辑」",
+      "exit": "保存后 replace 回 /admin/channel/channels，保留筛选与页码",
+      "menu": false
+    },
+    {
+      "pageId": "P-OP-18",
+      "path": "/admin/channel/source-edit",
+      "title": "号源新建与迁移换绑",
+      "permission": "channel.source.create",
+      "kind": "form",
+      "reachedFrom": "P-OP-12",
+      "entry": "列表页右上「新建号源」/ 行内「迁移换绑」",
+      "exit": "保存后 push 回 /admin/channel/sources 并高亮新行",
+      "menu": false
+    }
+  ],
+  "ends": [
+    {
+      "end": "op",
+      "title": "POS-MiliPay 平台运营",
+      "base": "/admin/",
+      "sections": [
+        {
+          "key": "home",
+          "label": "首页",
+          "single": true,
+          "items": [
+            {
+              "key": "home",
+              "label": "首页",
+              "path": "/admin/",
+              "pageId": null,
+              "kind": "page",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "channel",
+          "label": "渠道与号源",
+          "items": [
+            {
+              "key": "channel-manage",
+              "label": "渠道",
+              "children": [
+                {
+                  "key": "p-op-01",
+                  "label": "渠道列表",
+                  "path": "/admin/channel/channels",
+                  "pageId": "P-OP-01",
+                  "kind": "page",
+                  "permission": "channel.channel.read",
+                  "ready": true
+                },
+                {
+                  "key": "channel-capability",
+                  "label": "能力矩阵",
+                  "path": "/admin/channel/channels?tab=capability",
+                  "pageId": null,
+                  "parentPageId": "P-OP-01",
+                  "kind": "tab",
+                  "permission": "channel.capability.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "capability"
+                  }
+                },
+                {
+                  "key": "channel-category",
+                  "label": "行业类目",
+                  "path": "/admin/channel/channels?tab=category",
+                  "pageId": null,
+                  "parentPageId": "P-OP-01",
+                  "kind": "tab",
+                  "permission": "channel.category.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "category"
+                  }
+                },
+                {
+                  "key": "channel-statusmap",
+                  "label": "状态映射",
+                  "path": "/admin/channel/channels?tab=status-map",
+                  "pageId": null,
+                  "parentPageId": "P-OP-01",
+                  "kind": "tab",
+                  "permission": "channel.statusmap.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "status-map"
+                  }
+                },
+                {
+                  "key": "channel-window",
+                  "label": "维护窗口",
+                  "path": "/admin/channel/channels?tab=maintain-window",
+                  "pageId": null,
+                  "parentPageId": "P-OP-01",
+                  "kind": "tab",
+                  "permission": "channel.maintenance.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "maintain-window"
+                  }
+                },
+                {
+                  "key": "p-op-20",
+                  "label": "渠道进件与映射台账",
+                  "path": "/admin/channel/mappings",
+                  "pageId": "P-OP-20",
+                  "kind": "page",
+                  "permission": "merchant.applyment.read",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "source-manage",
+              "label": "号源与凭证",
+              "children": [
+                {
+                  "key": "p-op-12",
+                  "label": "号源列表",
+                  "path": "/admin/channel/sources",
+                  "pageId": "P-OP-12",
+                  "kind": "page",
+                  "permission": "channel.source.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-19",
+                  "label": "号源分配视图",
+                  "path": "/admin/channel/allocation",
+                  "pageId": "P-OP-19",
+                  "kind": "page",
+                  "permission": "channel.source.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-21",
+                  "label": "授权令牌与证书台账",
+                  "path": "/admin/channel/credentials",
+                  "pageId": "P-OP-21",
+                  "kind": "page",
+                  "permission": "channel.credential.list",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-22",
+                  "label": "接口配置与联调清单",
+                  "path": "/admin/channel/integration",
+                  "pageId": "P-OP-22",
+                  "kind": "page",
+                  "permission": "channel.param.read",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "sp",
+          "label": "服务商管理",
+          "items": [
+            {
+              "key": "p-op-02",
+              "label": "服务商管理",
+              "path": "/admin/sp",
+              "pageId": "P-OP-02",
+              "kind": "page",
+              "permission": "sp.profile.read",
+              "ready": true
+            },
+            {
+              "key": "p-op-23",
+              "label": "费率与分润配置中心",
+              "path": "/admin/finance/rates",
+              "pageId": "P-OP-23",
+              "kind": "page",
+              "permission": "rate.version.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "mch",
+          "label": "商户管理",
+          "items": [
+            {
+              "key": "p-op-03",
+              "label": "间连商户",
+              "path": "/admin/mch",
+              "pageId": "P-OP-03",
+              "kind": "page",
+              "permission": "merchant.profile.read",
+              "ready": true
+            },
+            {
+              "key": "mch-applyments",
+              "label": "进件审核",
+              "path": "/admin/mch?tab=applyments",
+              "pageId": null,
+              "parentPageId": "P-OP-03",
+              "kind": "tab",
+              "permission": "merchant.applyment.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "applyments"
+              }
+            },
+            {
+              "key": "p-op-25",
+              "label": "商户资质台账",
+              "path": "/admin/mch/qualifications",
+              "pageId": "P-OP-25",
+              "kind": "page",
+              "permission": "merchant.kyc.read",
+              "ready": true
+            },
+            {
+              "key": "p-op-26",
+              "label": "停用作业链",
+              "path": "/admin/mch/deactivate",
+              "pageId": "P-OP-26",
+              "kind": "page",
+              "permission": "merchant.deactivate.list",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "dm",
+          "label": "直连商户",
+          "items": [
+            {
+              "key": "p-op-04",
+              "label": "直连商户",
+              "path": "/admin/dm",
+              "pageId": "P-OP-04",
+              "kind": "page",
+              "permission": "merchant.direct.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "route",
+          "label": "路由与流量",
+          "items": [
+            {
+              "key": "p-op-05",
+              "label": "路由规则",
+              "path": "/admin/route/rules",
+              "pageId": "P-OP-05",
+              "kind": "page",
+              "permission": "route.rule.read",
+              "ready": true
+            },
+            {
+              "key": "route-weights",
+              "label": "号源权重",
+              "path": "/admin/route/rules?tab=weights",
+              "pageId": null,
+              "parentPageId": "P-OP-05",
+              "kind": "tab",
+              "permission": "route.weight.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "weights"
+              }
+            },
+            {
+              "key": "route-degrades",
+              "label": "降级与恢复",
+              "path": "/admin/route/rules?tab=degrades",
+              "pageId": null,
+              "parentPageId": "P-OP-05",
+              "kind": "tab",
+              "permission": "route.degrade.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "degrades"
+              }
+            },
+            {
+              "key": "route-decision",
+              "label": "决策查询",
+              "path": "/admin/route/rules?tab=decision",
+              "pageId": null,
+              "parentPageId": "P-OP-05",
+              "kind": "tab",
+              "permission": "route.decision.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "decision"
+              }
+            }
+          ]
+        },
+        {
+          "key": "trade",
+          "label": "交易与逆向",
+          "items": [
+            {
+              "key": "p-op-06",
+              "label": "交易流水",
+              "path": "/admin/trade/orders",
+              "pageId": "P-OP-06",
+              "kind": "page",
+              "permission": "trade.order.page",
+              "ready": true
+            },
+            {
+              "key": "trade-abnormal",
+              "label": "异常池",
+              "path": "/admin/trade/orders?tab=abnormal",
+              "pageId": null,
+              "parentPageId": "P-OP-06",
+              "kind": "tab",
+              "permission": "trade.abnormal.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "abnormal"
+              }
+            }
+          ]
+        },
+        {
+          "key": "finance",
+          "label": "资金与财务",
+          "items": [
+            {
+              "key": "fin-settle",
+              "label": "结算与划付",
+              "children": [
+                {
+                  "key": "p-op-07",
+                  "label": "结算单",
+                  "path": "/admin/finance/settlements",
+                  "pageId": "P-OP-07",
+                  "kind": "page",
+                  "permission": "finance.settlement.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-29",
+                  "label": "划付与账户",
+                  "path": "/admin/finance/payouts",
+                  "pageId": "P-OP-29",
+                  "kind": "page",
+                  "permission": "finance.payout.read",
+                  "ready": true
+                },
+                {
+                  "key": "fin-account",
+                  "label": "账户与流水",
+                  "path": "/admin/finance/payouts?tab=account",
+                  "pageId": null,
+                  "parentPageId": "P-OP-29",
+                  "kind": "tab",
+                  "permission": "finance.settlement.balanceread",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "account"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "fin-profit",
+              "label": "分润与分账",
+              "children": [
+                {
+                  "key": "p-op-13",
+                  "label": "服务商分润",
+                  "path": "/admin/sp/finance",
+                  "pageId": "P-OP-13",
+                  "kind": "page",
+                  "permission": "finance.profit.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-33",
+                  "label": "分账",
+                  "path": "/admin/finance/splits",
+                  "pageId": "P-OP-33",
+                  "kind": "page",
+                  "permission": "finance.split.create",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "fin-recon",
+              "label": "对账与调账",
+              "children": [
+                {
+                  "key": "p-op-30",
+                  "label": "对账与差异",
+                  "path": "/admin/finance/recon",
+                  "pageId": "P-OP-30",
+                  "kind": "page",
+                  "permission": "finance.recon.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-32",
+                  "label": "调账与冲正",
+                  "path": "/admin/finance/adjustments",
+                  "pageId": "P-OP-32",
+                  "kind": "page",
+                  "permission": "finance.adjust.create",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "fin-bill",
+              "label": "票据与保证金",
+              "children": [
+                {
+                  "key": "p-op-31",
+                  "label": "发票",
+                  "path": "/admin/finance/invoices",
+                  "pageId": "P-OP-31",
+                  "kind": "page",
+                  "permission": "finance.invoice.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-34",
+                  "label": "保证金",
+                  "path": "/admin/finance/deposits",
+                  "pageId": "P-OP-34",
+                  "kind": "page",
+                  "permission": "finance.deposit.read",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "risk",
+          "label": "风控与合规",
+          "items": [
+            {
+              "key": "p-op-08",
+              "label": "风控规则",
+              "path": "/admin/risk/rules",
+              "pageId": "P-OP-08",
+              "kind": "page",
+              "permission": "risk.rule.read",
+              "ready": true
+            },
+            {
+              "key": "risk-lists",
+              "label": "名单库",
+              "path": "/admin/risk/rules?tab=lists",
+              "pageId": null,
+              "parentPageId": "P-OP-08",
+              "kind": "tab",
+              "permission": "risk.list.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "lists"
+              }
+            },
+            {
+              "key": "risk-inspections",
+              "label": "巡检与评级",
+              "path": "/admin/risk/rules?tab=inspections",
+              "pageId": null,
+              "parentPageId": "P-OP-08",
+              "kind": "tab",
+              "permission": "risk.inspection.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "inspections"
+              }
+            },
+            {
+              "key": "risk-dispositions",
+              "label": "处置与报送",
+              "path": "/admin/risk/rules?tab=dispositions",
+              "pageId": null,
+              "parentPageId": "P-OP-08",
+              "kind": "tab",
+              "permission": "risk.disposition.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "dispositions"
+              }
+            },
+            {
+              "key": "risk-holds",
+              "label": "司法保全",
+              "path": "/admin/risk/rules?tab=holds",
+              "pageId": null,
+              "parentPageId": "P-OP-08",
+              "kind": "tab",
+              "permission": "risk.hold.read",
+              "ready": true,
+              "matchQuery": {
+                "tab": "holds"
+              }
+            }
+          ]
+        },
+        {
+          "key": "open",
+          "label": "开放与集成",
+          "items": [
+            {
+              "key": "p-op-09",
+              "label": "开放应用",
+              "path": "/admin/open/apps",
+              "pageId": "P-OP-09",
+              "kind": "page",
+              "permission": "open.app.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "saas",
+          "label": "商业化与增长",
+          "items": [
+            {
+              "key": "saas-plan",
+              "label": "套餐与租户",
+              "children": [
+                {
+                  "key": "p-op-10",
+                  "label": "套餐档位",
+                  "path": "/admin/saas/plans",
+                  "pageId": "P-OP-10",
+                  "kind": "page",
+                  "permission": "saas.plan.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-14",
+                  "label": "租户生命周期",
+                  "path": "/admin/saas/tenants",
+                  "pageId": "P-OP-14",
+                  "kind": "page",
+                  "permission": "saas.tenant.page",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "saas-bill",
+              "label": "账单与续约",
+              "children": [
+                {
+                  "key": "p-op-15",
+                  "label": "月度账单",
+                  "path": "/admin/saas/bills",
+                  "pageId": "P-OP-15",
+                  "kind": "page",
+                  "permission": "saas.bill.page",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-16",
+                  "label": "续约推进",
+                  "path": "/admin/saas/renewals",
+                  "pageId": "P-OP-16",
+                  "kind": "page",
+                  "permission": "saas.renewal.page",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "govern",
+          "label": "平台治理",
+          "items": [
+            {
+              "key": "gov-org",
+              "label": "人员与权限",
+              "children": [
+                {
+                  "key": "p-op-11",
+                  "label": "账号与组织",
+                  "path": "/admin/govern",
+                  "pageId": "P-OP-11",
+                  "kind": "page",
+                  "permission": "gov.account.read",
+                  "ready": true
+                },
+                {
+                  "key": "gov-roles",
+                  "label": "角色与权限",
+                  "path": "/admin/govern?tab=roles",
+                  "pageId": null,
+                  "parentPageId": "P-OP-11",
+                  "kind": "tab",
+                  "permission": "gov.role.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "roles"
+                  }
+                },
+                {
+                  "key": "gov-approvals",
+                  "label": "审批中心",
+                  "path": "/admin/govern?tab=approvals",
+                  "pageId": null,
+                  "parentPageId": "P-OP-11",
+                  "kind": "tab",
+                  "permission": "gov.approval.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "approvals"
+                  }
+                },
+                {
+                  "key": "gov-actas",
+                  "label": "代操作",
+                  "path": "/admin/govern?tab=act-as",
+                  "pageId": null,
+                  "parentPageId": "P-OP-11",
+                  "kind": "tab",
+                  "permission": "gov.actas.apply",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "act-as"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "gov-ops",
+              "label": "配置与运维",
+              "children": [
+                {
+                  "key": "gov-config",
+                  "label": "配置与公告",
+                  "path": "/admin/govern?tab=config",
+                  "pageId": null,
+                  "parentPageId": "P-OP-11",
+                  "kind": "tab",
+                  "permission": "gov.config.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "config"
+                  }
+                },
+                {
+                  "key": "gov-alerts",
+                  "label": "告警与工单",
+                  "path": "/admin/govern?tab=alerts",
+                  "pageId": null,
+                  "parentPageId": "P-OP-11",
+                  "kind": "tab",
+                  "permission": "gov.alert.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "alerts"
+                  }
+                },
+                {
+                  "key": "p-op-28",
+                  "label": "任务定义管理",
+                  "path": "/admin/govern/job-definitions",
+                  "pageId": "P-OP-28",
+                  "kind": "page",
+                  "permission": "job.definition.read",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "gov-audit",
+              "label": "审计与导出",
+              "children": [
+                {
+                  "key": "p-op-27",
+                  "label": "日志中心",
+                  "path": "/admin/govern/logs",
+                  "pageId": "P-OP-27",
+                  "kind": "page",
+                  "permission": "gov.audit.log.search",
+                  "ready": true
+                },
+                {
+                  "key": "p-op-24",
+                  "label": "统一导出中心",
+                  "path": "/admin/govern/exports",
+                  "pageId": "P-OP-24",
+                  "kind": "page",
+                  "permission": "export.task.read",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "end": "sp",
+      "title": "POS-MiliPay 服务商",
+      "base": "/partner/",
+      "sections": [
+        {
+          "key": "home",
+          "label": "首页",
+          "single": true,
+          "items": [
+            {
+              "key": "home",
+              "label": "首页",
+              "path": "/partner/home",
+              "pageId": "P-SP-01",
+              "kind": "page",
+              "permission": "sp.home.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "mch",
+          "label": "商户经营",
+          "items": [
+            {
+              "key": "p-sp-02",
+              "label": "名下商户",
+              "path": "/partner/merchants",
+              "pageId": "P-SP-02",
+              "kind": "page",
+              "permission": "sp.merchant.read",
+              "ready": true
+            },
+            {
+              "key": "p-sp-11",
+              "label": "商户停用申请",
+              "path": "/partner/merchant-deactivate",
+              "pageId": "P-SP-11",
+              "kind": "page",
+              "permission": "sp.merchant.deactivate",
+              "ready": true
+            },
+            {
+              "key": "p-sp-12",
+              "label": "商户资质台账与到期预警",
+              "path": "/partner/qualifications",
+              "pageId": "P-SP-12",
+              "kind": "page",
+              "permission": "sp.qualification.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "source",
+          "label": "号源与额度",
+          "items": [
+            {
+              "key": "sp-source",
+              "label": "号源",
+              "children": [
+                {
+                  "key": "p-sp-03",
+                  "label": "我的号源",
+                  "path": "/partner/sources",
+                  "pageId": "P-SP-03",
+                  "kind": "page",
+                  "permission": "sp.source.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-sp-13",
+                  "label": "号源分配视图（自家）",
+                  "path": "/partner/source-allocation",
+                  "pageId": "P-SP-13",
+                  "kind": "page",
+                  "permission": "sp.source.alloc",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "sp-auth",
+              "label": "路由与授权",
+              "children": [
+                {
+                  "key": "p-sp-04",
+                  "label": "路由可见范围",
+                  "path": "/partner/route-view",
+                  "pageId": "P-SP-04",
+                  "kind": "page",
+                  "permission": "sp.route.view",
+                  "ready": true
+                },
+                {
+                  "key": "p-sp-16",
+                  "label": "渠道授权状态",
+                  "path": "/partner/channel-auth",
+                  "pageId": "P-SP-16",
+                  "kind": "page",
+                  "permission": "sp.channelauth.read",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "finance",
+          "label": "分润与结算",
+          "items": [
+            {
+              "key": "sp-profit",
+              "label": "分润",
+              "children": [
+                {
+                  "key": "p-sp-06",
+                  "label": "分润账单",
+                  "path": "/partner/profit",
+                  "pageId": "P-SP-06",
+                  "kind": "page",
+                  "permission": "sp.profit.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-sp-14",
+                  "label": "分润规则与商户费率",
+                  "path": "/partner/rate",
+                  "pageId": "P-SP-14",
+                  "kind": "page",
+                  "permission": "sp.rate.read",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "sp-settle",
+              "label": "结算与票据",
+              "children": [
+                {
+                  "key": "p-sp-07",
+                  "label": "结算单",
+                  "path": "/partner/settlements",
+                  "pageId": "P-SP-07",
+                  "kind": "page",
+                  "permission": "sp.settlement.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-sp-08",
+                  "label": "发票",
+                  "path": "/partner/invoices",
+                  "pageId": "P-SP-08",
+                  "kind": "page",
+                  "permission": "sp.invoice.read",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "org",
+          "label": "组织与支持",
+          "items": [
+            {
+              "key": "sp-org",
+              "label": "组织",
+              "children": [
+                {
+                  "key": "p-sp-05",
+                  "label": "代理与推广员",
+                  "path": "/partner/agents",
+                  "pageId": "P-SP-05",
+                  "kind": "page",
+                  "permission": "sp.agent.read",
+                  "ready": true
+                },
+                {
+                  "key": "sp-promoters",
+                  "label": "推广员",
+                  "path": "/partner/agents?tab=promoters",
+                  "pageId": null,
+                  "parentPageId": "P-SP-05",
+                  "kind": "tab",
+                  "permission": "sp.promoter.read",
+                  "ready": true,
+                  "matchQuery": {
+                    "tab": "promoters"
+                  }
+                },
+                {
+                  "key": "p-sp-15",
+                  "label": "子账号与角色",
+                  "path": "/partner/staff",
+                  "pageId": "P-SP-15",
+                  "kind": "page",
+                  "permission": "sp.staff.read",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "sp-help",
+              "label": "支持",
+              "children": [
+                {
+                  "key": "p-sp-09",
+                  "label": "工单",
+                  "path": "/partner/tickets",
+                  "pageId": "P-SP-09",
+                  "kind": "page",
+                  "permission": "sp.ticket.read",
+                  "ready": true
+                },
+                {
+                  "key": "sp-trial",
+                  "label": "试用与转正",
+                  "path": "/partner/trial",
+                  "pageId": null,
+                  "kind": "page",
+                  "permission": "sp.trial.read",
+                  "ready": true,
+                  "routeRef": "extraRoutes"
+                },
+                {
+                  "key": "p-sp-10",
+                  "label": "服务商资料",
+                  "path": "/partner/profile",
+                  "pageId": "P-SP-10",
+                  "kind": "page",
+                  "permission": "sp.profile.self.read",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "end": "mch",
+      "title": "POS-MiliPay 商户",
+      "base": "/mch/",
+      "sections": [
+        {
+          "key": "home",
+          "label": "首页",
+          "single": true,
+          "items": [
+            {
+              "key": "home",
+              "label": "首页",
+              "path": "/mch/home",
+              "pageId": "P-MC-01",
+              "kind": "page",
+              "permission": "mch.home.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "trade",
+          "label": "交易与资金",
+          "items": [
+            {
+              "key": "mch-trade",
+              "label": "交易",
+              "children": [
+                {
+                  "key": "p-mc-02",
+                  "label": "交易查询",
+                  "path": "/mch/trades",
+                  "pageId": "P-MC-02",
+                  "kind": "page",
+                  "permission": "mch.trade.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-mc-03",
+                  "label": "退款",
+                  "path": "/mch/refunds",
+                  "pageId": "P-MC-03",
+                  "kind": "page",
+                  "permission": "mch.refund.read",
+                  "ready": true
+                }
+              ]
+            },
+            {
+              "key": "mch-fund",
+              "label": "资金",
+              "children": [
+                {
+                  "key": "p-mc-04",
+                  "label": "结算记录",
+                  "path": "/mch/settlements",
+                  "pageId": "P-MC-04",
+                  "kind": "page",
+                  "permission": "mch.settlement.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-mc-05",
+                  "label": "对账",
+                  "path": "/mch/recon",
+                  "pageId": "P-MC-05",
+                  "kind": "page",
+                  "permission": "mch.recon.read",
+                  "ready": true
+                },
+                {
+                  "key": "p-mc-06",
+                  "label": "发票",
+                  "path": "/mch/invoices",
+                  "pageId": "P-MC-06",
+                  "kind": "page",
+                  "permission": "mch.invoice.read",
+                  "ready": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "collect",
+          "label": "收款与门店",
+          "items": [
+            {
+              "key": "p-mc-13",
+              "label": "收款码",
+              "path": "/mch/qrcodes",
+              "pageId": "P-MC-13",
+              "kind": "page",
+              "permission": "mch.qr.read",
+              "ready": true
+            },
+            {
+              "key": "p-mc-08",
+              "label": "终端状态",
+              "path": "/mch/terminals",
+              "pageId": "P-MC-08",
+              "kind": "page",
+              "permission": "mch.terminal.read",
+              "ready": true
+            },
+            {
+              "key": "p-mc-07",
+              "label": "门店资料",
+              "path": "/mch/stores",
+              "pageId": "P-MC-07",
+              "kind": "page",
+              "permission": "mch.store.read",
+              "ready": true
+            },
+            {
+              "key": "p-mc-10",
+              "label": "员工账号",
+              "path": "/mch/staff",
+              "pageId": "P-MC-10",
+              "kind": "page",
+              "permission": "mch.staff.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "app",
+          "label": "应用与支持",
+          "items": [
+            {
+              "key": "p-mc-09",
+              "label": "应用与对接",
+              "path": "/mch/apps",
+              "pageId": "P-MC-09",
+              "kind": "page",
+              "permission": "mch.app.read",
+              "ready": true
+            },
+            {
+              "key": "p-mc-11",
+              "label": "公告与帮助",
+              "path": "/mch/help",
+              "pageId": "P-MC-11",
+              "kind": "page",
+              "permission": "mch.ticket.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "compliance",
+          "label": "资料与合规",
+          "items": [
+            {
+              "key": "p-mc-12",
+              "label": "商户资料",
+              "path": "/mch/profile",
+              "pageId": "P-MC-12",
+              "kind": "page",
+              "permission": "mch.profile.read",
+              "ready": true
+            },
+            {
+              "key": "p-mc-14",
+              "label": "自有资质台账",
+              "path": "/mch/qualifications",
+              "pageId": "P-MC-14",
+              "kind": "page",
+              "permission": "mch.qualification.read",
+              "ready": true
+            },
+            {
+              "key": "p-mc-15",
+              "label": "风险处置查看",
+              "path": "/mch/risk",
+              "pageId": "P-MC-15",
+              "kind": "page",
+              "permission": "mch.risk.read",
+              "ready": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "end": "dm",
+      "title": "POS-MiliPay 直连商户",
+      "base": "/dm/",
+      "sections": [
+        {
+          "key": "home",
+          "label": "首页",
+          "single": true,
+          "items": [
+            {
+              "key": "home",
+              "label": "首页",
+              "path": "/dm/home",
+              "pageId": "P-DM-01",
+              "kind": "page",
+              "permission": "dm.home.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "trade",
+          "label": "交易与结算",
+          "items": [
+            {
+              "key": "p-dm-02",
+              "label": "交易查询",
+              "path": "/dm/trades",
+              "pageId": "P-DM-02",
+              "kind": "page",
+              "permission": "dm.trade.read",
+              "ready": true
+            },
+            {
+              "key": "p-dm-03",
+              "label": "结算记录",
+              "path": "/dm/settlements",
+              "pageId": "P-DM-03",
+              "kind": "page",
+              "permission": "dm.settlement.read",
+              "ready": true
+            },
+            {
+              "key": "p-dm-09",
+              "label": "对账与差异",
+              "path": "/dm/recon",
+              "pageId": "P-DM-09",
+              "kind": "page",
+              "permission": "dm.settlement.read",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "capability",
+          "label": "签约与能力",
+          "items": [
+            {
+              "key": "p-dm-06",
+              "label": "渠道签约关系",
+              "path": "/dm/channel-sign",
+              "pageId": "P-DM-06",
+              "kind": "page",
+              "permission": "dm.profile.read",
+              "ready": true
+            },
+            {
+              "key": "p-dm-07",
+              "label": "门店与独立结算",
+              "path": "/dm/settle-config",
+              "pageId": "P-DM-07",
+              "kind": "page",
+              "permission": "dm.settlement.read",
+              "ready": true
+            },
+            {
+              "key": "p-dm-08",
+              "label": "合单能力",
+              "path": "/dm/combine",
+              "pageId": "P-DM-08",
+              "kind": "page",
+              "permission": "dm.profile.update",
+              "ready": true
+            }
+          ]
+        },
+        {
+          "key": "app",
+          "label": "应用与资料",
+          "items": [
+            {
+              "key": "p-dm-04",
+              "label": "应用与对接",
+              "path": "/dm/apps",
+              "pageId": "P-DM-04",
+              "kind": "page",
+              "permission": "dm.app.read",
+              "ready": true
+            },
+            {
+              "key": "p-dm-05",
+              "label": "商户资料",
+              "path": "/dm/profile",
+              "pageId": "P-DM-05",
+              "kind": "page",
+              "permission": "dm.profile.read",
+              "ready": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pendingRegistryFix": [
+    {
+      "path": "/partner/trial",
+      "currentPageId": null,
+      "proposedPageId": "P-SP-17",
+      "title": "试用与转正",
+      "permission": "sp.trial.read",
+      "registeredVia": "apps/sp/src/router/index.ts:27 extraRoutes",
+      "issue": "缺 meta.pageId，且不在 80 页注册表；违反 route-guard.ts:17「每条业务路由必须带 pageId」",
+      "ruling": "保留入口并补 pageId（不删入口）——见规范 §10.10；删入口会断掉 PartnerRegisterView.vue:49 注册成功后的落地",
+      "options": [
+        "A 注册表扩到 81 页（推荐）",
+        "B 保留 extraRoutes 但强制 meta.pageId + 白名单"
+      ]
+    },
+    {
+      "path": "/admin/sp/onboard",
+      "currentPageId": null,
+      "proposedPageId": "P-OP-35",
+      "title": "服务商入驻",
+      "permission": "sp.profile.create",
+      "registeredVia": "apps/op/src/router/index.ts:28 extraRoutes",
+      "issue": "同上：缺 meta.pageId，且不在注册表（其注释已自认\"尚无独立注册表编号\"）",
+      "ruling": "与 /partner/trial 一并处理，规则才立得住",
+      "options": [
+        "A 注册表扩到 81/82 页（推荐）",
+        "B 白名单"
+      ]
+    }
+  ],
+  "noRouteMenuPaths": [
+    {
+      "end": "op",
+      "path": "/admin/",
+      "reason": "工作台，由 createConsoleRouter 的 name:workbench 单点映射承载（非缺陷）"
+    }
+  ],
+  "pathAudit": {
+    "checkedAt": "2026-12-14",
+    "method": "四端 app-config.ts 全部 path vs (注册表 path ∪ 四端 extraRoutes path)",
+    "menuItems": 74,
+    "unresolved": 1,
+    "unresolvedDetail": "仅 op /admin/（工作台，非缺陷）",
+    "conclusion": "不存在\"点了 404\"的菜单项；/partner/trial 不 404"
+  }
+}

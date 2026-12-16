@@ -180,7 +180,7 @@ async function submitClose(): Promise<void> {
         </button>
       </div>
       <p class="note">
-        提交后生成停用作业单（DRAFT），<strong>审批通过才改主体状态</strong>；停用后退款、对账、查询、结算四项仍可用。
+        提交后生成停用作业单（草稿），<strong>审批通过才改主体状态</strong>；停用后退款、对账、查询、结算四项仍可用。
       </p>
     </template>
 

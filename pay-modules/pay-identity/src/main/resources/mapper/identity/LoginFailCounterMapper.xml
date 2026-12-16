@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.identity.mapper.LoginFailCounterMapper">
+
+    <!-- 原子累加：先查再写会在并发下丢计数，导致"5 次锁定"永远触发不了。 -->
+    <insert id="bump"><![CDATA[
+INSERT INTO login_fail_counter (tenant_id, user_no, ip, fail_count, last_fail_at)
+VALUES (#{tenantId}, #{userNo}, #{ip}, 1, #{at})
+ON DUPLICATE KEY UPDATE fail_count = fail_count + 1, last_fail_at = #{at}
+    ]]></insert>
+
+    <select id="failCount" resultType="java.lang.Integer"><![CDATA[
+SELECT fail_count FROM login_fail_counter WHERE user_no = #{userNo} AND ip = #{ip}
+    ]]></select>
+
+    <select id="lockedUntil" resultType="java.time.LocalDateTime"><![CDATA[
+SELECT locked_until FROM login_fail_counter WHERE user_no = #{userNo} AND ip = #{ip}
+    ]]></select>
+
+    <update id="markLocked"><![CDATA[
+UPDATE login_fail_counter SET locked_until = #{until}
+WHERE user_no = #{userNo} AND ip = #{ip}
+    ]]></update>
+
+    <update id="resetForAccount"><![CDATA[
+UPDATE login_fail_counter SET fail_count = 0, locked_until = NULL WHERE user_no = #{userNo}
+    ]]></update>
+
+    <!-- F12 P2：登录成功同步清零 IP 维度（user_no='*' 共用行），防换账号重放时 IP 滚动锁仍在期。 -->
+    <update id="resetForIp"><![CDATA[
+UPDATE login_fail_counter SET fail_count = 0, locked_until = NULL
+WHERE user_no = '*' AND ip = #{ip}
+    ]]></update>
+
+</mapper>

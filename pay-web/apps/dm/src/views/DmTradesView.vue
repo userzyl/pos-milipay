@@ -9,7 +9,8 @@ import {
   PayQueryForm,
   PayStatusTag,
   type PayDetailItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayModal
 } from '@pos-web/ui'
 import { applyDmRefund, fetchDmTradeDetail, fetchDmTrades, type DmTrade } from '@/api/dm'
 import { session } from '@/stores/instance'
@@ -150,12 +151,18 @@ onMounted(() => {
       </button>
     </header>
 
-    <DmRefundForm
-      v-if="showRefund"
-      :saving="saving"
-      @submit="submitRefund"
-      @cancel="showRefund = false"
-    />
+    <PayModal
+      :open="showRefund"
+      title="发起退款"
+      width="md"
+      @close="showRefund = false"
+    >
+      <DmRefundForm
+        :saving="saving"
+        @submit="submitRefund"
+        @cancel="showRefund = false"
+      />
+    </PayModal>
 
     <PayQueryForm :loading="listStatus === 'loading'" @search="onSearch" @reset="onReset">
       <label class="field"><span>支付单号</span><input v-model="filters.pay_no" /></label>
@@ -186,6 +193,7 @@ onMounted(() => {
     />
 
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="rows"
       row-key="pay_no"

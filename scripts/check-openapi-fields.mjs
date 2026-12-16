@@ -20,6 +20,21 @@ for (const [path, item] of Object.entries(doc.paths || {})) {
     else missing.push(`${method.toUpperCase()} ${path} missing ${lacks.join(',')}`);
   }
 }
+let semanticOk = true;
+const dmRefund = doc.paths?.["/v1/dm/refunds"]?.post;
+if (!dmRefund || dmRefund["x-idempotency"] !== "KEY") {
+  missing.push("POST /v1/dm/refunds must use x-idempotency=KEY (outRefundNo)"); semanticOk = false;
+}
+const dmSubmit = doc.paths?.["/v1/dm/profile/submit"]?.post;
+if (!dmRefund || dmRefund["x-audit-action"] !== "REFUND") {
+  missing.push("POST /v1/dm/refunds must use x-audit-action=REFUND"); semanticOk = false;
+}
+if (!doc.paths?.["/v1/dm/home"]?.get || doc.paths["/v1/dm/home"].get["x-tenant-scope"] !== "DIRECT_MERCHANT") {
+  missing.push("/v1/dm/* must use x-tenant-scope=DIRECT_MERCHANT"); semanticOk = false;
+}
+if (!dmSubmit || dmSubmit["x-audit-action"] !== "SUBMIT") {
+  missing.push("POST /v1/dm/profile/submit must use x-audit-action=SUBMIT"); semanticOk = false;
+}
 console.log(`operations=${total} http4xx5xx=${httpOk} governanceExtensions=${extOk}`);
 missing.slice(0, 30).forEach(m => console.log('MISSING', m));
-process.exit(httpOk === total && extOk === total ? 0 : 1);
+process.exit(httpOk === total && extOk === total && semanticOk ? 0 : 1);

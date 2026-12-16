@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { createIdempotencyKey, describeRequestError } from '@pos-web/shared'
-import { PayPageState, PayStatStrip } from '@pos-web/ui'
+import { PayModal, PayPageState, PayStatStrip } from '@pos-web/ui'
 import {
   JOB_STATUS_LABEL,
   checkCron,
@@ -308,30 +308,43 @@ onMounted(() => {
         </div>
       </div>
 
-      <JobCreateForm
-        v-if="showCreate && canCreate"
-        :submitter-id="submitterId"
-        @submit="submitCreate"
-        @cancel="showCreate = false"
-      />
+      <PayModal
+        :open="showCreate && canCreate"
+        title="新建任务定义"
+        width="lg"
+        @close="showCreate = false"
+      >
+        <JobCreateForm
+          :submitter-id="submitterId"
+          @submit="submitCreate"
+          @cancel="showCreate = false"
+        />
+      </PayModal>
 
-      <JobEditForm
-        v-if="editing"
-        :key="editing.job_code"
-        :job-code="editing.job_code"
-        :cron-expr="editing.cron_expr"
-        :timeout-seconds="editing.timeout_seconds"
-        :retry-times="editing.retry_times"
-        :retry-backoff-seconds="editing.retry_backoff_seconds"
-        :alarm-group="editing.alarm_group ?? ''"
-        :owner="editing.owner ?? ''"
-        :financial="editing.financial"
-        :submitter-id="submitterId"
-        :busy="busy"
-        :errors="editErrors"
-        @submit="submitEdit"
-        @cancel="editing = null"
-      />
+      <PayModal
+        :open="editing !== null"
+        :title="editing ? `编辑任务定义 · ${editing.job_code}` : '编辑任务定义'"
+        width="lg"
+        @close="editing = null"
+      >
+          <JobEditForm
+          v-if="editing"
+          :key="editing.job_code"
+          :job-code="editing.job_code"
+          :cron-expr="editing.cron_expr"
+          :timeout-seconds="editing.timeout_seconds"
+          :retry-times="editing.retry_times"
+          :retry-backoff-seconds="editing.retry_backoff_seconds"
+          :alarm-group="editing.alarm_group ?? ''"
+          :owner="editing.owner ?? ''"
+          :financial="editing.financial"
+          :submitter-id="submitterId"
+          :busy="busy"
+          :errors="editErrors"
+          @submit="submitEdit"
+          @cancel="editing = null"
+          />
+      </PayModal>
 
       <JobTable
         :rows="visibleRows"

@@ -36,4 +36,93 @@ describe('PayDrawer', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
     wrapper.unmount()
   })
+
+  /*
+   * 弹窗尺寸切换（标准 / 宽 / 全屏）。
+   *
+   * 守的是"字段多的表单必须能放大"这条可用性要求：
+   * 打开时定死宽度意味着用户要么在一列里挤到底，要么为了一个大表单
+   * 把所有弹窗都设成大号 —— 两种都不可接受。
+   */
+  describe('尺寸切换', () => {
+    afterEach(() => {
+      window.localStorage.removeItem('pos-web:dialog-size')
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1440 })
+    })
+
+    it('标头有尺寸切换按钮，默认标准档', async () => {
+      const wrapper = mount(PayDrawer, { props: { open: true, title: '新建' } })
+      const toggle = wrapper.find('.pay-modal__size')
+      expect(toggle.exists()).toBe(true)
+      expect(toggle.attributes('aria-label')).toContain('切换弹窗尺寸')
+      expect(wrapper.find('[data-dialog-size]').attributes('data-dialog-size')).toBe('standard')
+      wrapper.unmount()
+    })
+
+    it('点击循环 标准 → 宽 → 全屏 → 标准', async () => {
+      const wrapper = mount(PayDrawer, { props: { open: true, title: '新建' } })
+      const toggle = () => wrapper.find('.pay-modal__size')
+
+      await toggle().trigger('click')
+      await nextTick()
+      expect(wrapper.find('[data-dialog-size]').attributes('data-dialog-size')).toBe('wide')
+
+      await toggle().trigger('click')
+      await nextTick()
+      const panel = wrapper.find('[data-dialog-size]')
+      expect(panel.attributes('data-dialog-size')).toBe('full')
+      expect(panel.classes()).toContain('is-size-full')
+
+      await toggle().trigger('click')
+      await nextTick()
+      expect(wrapper.find('[data-dialog-size]').attributes('data-dialog-size')).toBe('standard')
+      wrapper.unmount()
+    })
+
+    it('全屏时 aria-pressed 为 true', async () => {
+      const wrapper = mount(PayDrawer, { props: { open: true, title: '新建' } })
+      await wrapper.find('.pay-modal__size').trigger('click') // → wide
+      await wrapper.find('.pay-modal__size').trigger('click') // → full
+      await nextTick()
+      expect(wrapper.find('.pay-modal__size').attributes('aria-pressed')).toBe('true')
+      wrapper.unmount()
+    })
+
+    it('宽档被记住并在下次打开沿用', async () => {
+      const first = mount(PayDrawer, { props: { open: true, title: '新建' } })
+      await first.find('.pay-modal__size').trigger('click') // → wide
+      await nextTick()
+      expect(window.localStorage.getItem('pos-web:dialog-size')).toBe('wide')
+      first.unmount()
+
+      const second = mount(PayDrawer, { props: { open: true, title: '新建' } })
+      await nextTick()
+      expect(second.find('[data-dialog-size]').attributes('data-dialog-size')).toBe('wide')
+      second.unmount()
+    })
+
+    it('关闭时全屏降回标准（避免下次打开意外全屏）', async () => {
+      const wrapper = mount(PayDrawer, { props: { open: true, title: '新建' } })
+      await wrapper.find('.pay-modal__size').trigger('click') // → wide
+      await wrapper.find('.pay-modal__size').trigger('click') // → full
+      await nextTick()
+      expect(wrapper.find('[data-dialog-size]').attributes('data-dialog-size')).toBe('full')
+
+      await wrapper.setProps({ open: false })
+      await nextTick()
+      await wrapper.setProps({ open: true })
+      await nextTick()
+      expect(wrapper.find('[data-dialog-size]').attributes('data-dialog-size')).toBe('standard')
+      wrapper.unmount()
+    })
+
+    it('小屏（<768）隐藏尺寸按钮', async () => {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 480 })
+      window.dispatchEvent(new Event('resize'))
+      const wrapper = mount(PayDrawer, { props: { open: true, title: '新建' } })
+      await nextTick()
+      expect(wrapper.find('.pay-modal__size').exists()).toBe(false)
+      wrapper.unmount()
+    })
+  })
 })

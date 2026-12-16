@@ -9,11 +9,13 @@ import {
   type PayStatItem,
   type PayTableColumn
 } from '@pos-web/ui'
+import { statusLabel } from '@pos-web/shared'
 import { fetchAdminDirectDetail, fetchAdminDirects, type DirectMchView } from '@/api/merchant'
 import { session } from '@/stores/instance'
 import ExportButton from '@/components/ExportButton.vue'
 import DmCreateWizard from './dm/DmCreateWizard.vue'
 import DmEditPanel from './dm/DmEditPanel.vue'
+import DmChannelConfigPanel from './dm/DmChannelConfigPanel.vue'
 import DmDeactivatePanel from './dm/DmDeactivatePanel.vue'
 import DmMerchantTable from './dm/DmMerchantTable.vue'
 
@@ -37,9 +39,20 @@ const canUpdate = auth.can('dm.mch.update') && !readonly
 const canDeactivate = auth.can('dm.mch.deactivate') && !readonly
 const canClose = auth.can('dm.mch.close') && !readonly
 const canTerminate = canDeactivate || canClose
+
+/*
+ * 渠道接入配置的权限。
+ *
+ * 与「详情」分开：凭据含密钥，读要 `channel.secret.read`、写要 `channel.secret.write`。
+ * 「能看详情」不等于「能看密钥」—— 这是刻意的收紧。
+ */
+const canReadSecret = auth.can('channel.secret.read')
+const canWriteSecret = auth.can('channel.secret.write') && !readonly
+const canChannelConfig = canReadSecret || canWriteSecret
+
 /** 有任一动作才渲染「操作」列；否则整列不出现（H4）。 */
 const canAnyAction = computed(
-  () => canDetail || canUpdate || canTerminate
+  () => canDetail || canUpdate || canTerminate || canChannelConfig
 )
 
 const filters = reactive({ status: '', keyword: '' })
@@ -57,6 +70,8 @@ const {
 } = usePagedList<DirectMchView>(fetchAdminDirects)
 
 const detail = ref<DirectMchView | null>(null)
+/** 渠道配置弹窗的目标商户。null = 弹窗关闭。 */
+const configTarget = ref<{ mch_no: string; mch_name: string; channel_code: string } | null>(null)
 const detailLoading = ref(false)
 const actionError = ref('')
 const notice = ref('')
@@ -110,8 +125,8 @@ const detailItems = computed<readonly PayDetailItem[]>(() => {
     { label: '直连商户号', value: value.mch_no },
     { label: '商户名称', value: value.mch_name },
     { label: '租户', value: value.tenant_id },
-    { label: '状态', value: value.status },
-    { label: '结算模式', value: value.settle_mode || '—' },
+    { label: '状态', value: statusLabel('merchant', value.status) },
+    { label: '结算模式', value: statusLabel('settleMode', value.settle_mode as string | null) },
     { label: '渠道', value: value.channel_code || '—' },
     { label: '合单', value: value.combine_pay_enabled === 1 ? '已开启' : '未开启' }
   ]
@@ -141,6 +156,15 @@ function errorOf(caught: unknown): string {
 }
 
 /** 表格 `record` 是 `Record<string, unknown>`；台账型 prop 需要收窄成视图模型。 */
+/** 打开渠道配置弹窗。只传必要字段，不把整行 record 塞进 props。 */
+function openChannelConfig(record: Record<string, unknown>): void {
+  configTarget.value = {
+    mch_no: String(record['mch_no'] ?? ''),
+    mch_name: String(record['mch_name'] ?? ''),
+    channel_code: String(record['channel_code'] ?? '')
+  }
+}
+
 function asTarget(record: Record<string, unknown>): DirectMchView {
   return {
     tenant_id: String(record['tenant_id'] ?? ''),
@@ -186,7 +210,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page glass-page page-enter">
+  <section class="page page-enter">
     <header class="page__header">
       <div>
         <h1 class="page__title">直连商户</h1>
@@ -252,12 +276,14 @@ onMounted(() => {
       :error-text="errorMessage"
       :can-detail="canDetail"
       :can-update="canUpdate"
+      :can-channel-config="canChannelConfig"
       :can-terminate="canTerminate"
       @retry="load"
       @page-change="setPage"
       @detail="openDetail"
       @edit="editTarget = asTarget($event)"
       @terminate="terminateTarget = asTarget($event)"
+      @channel-config="openChannelConfig($event)"
     />
 
     <DmCreateWizard
@@ -287,6 +313,17 @@ onMounted(() => {
       @close="terminateTarget = null"
       @changed="onChanged"
     />
+
+    <DmChannelConfigPanel
+      :open="configTarget !== null"
+      :mch-no="configTarget?.mch_no ?? ''"
+      :mch-name="configTarget?.mch_name ?? ''"
+      :channel-code="configTarget?.channel_code ?? ''"
+      :can-read-secret="canReadSecret"
+      :can-write="canWriteSecret"
+      @close="configTarget = null"
+      @saved="onChanged"
+    />
   </section>
 </template>
 
@@ -305,191 +342,15 @@ onMounted(() => {
   gap: var(--space-2);
   align-items: center;
 }
+
 /* ── 玻璃拟态皮肤：优先使用 packages/ui 令牌，未生效时回退（不改 packages/ui） ── */
-@keyframes glass-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.glass-page.page-enter {
-  animation: glass-rise var(--dur-base, 420ms) var(--ease-out, cubic-bezier(0.22, 0.61, 0.36, 1))
-    both;
-}
-
-.glass-page :deep(.pay-stat-strip),
-.glass-page :deep(.pay-query-form),
-.glass-page :deep(.pay-data-table),
-.glass-page :deep(.pay-tabs),
-.glass-page :deep(.pay-detail-panel),
-.glass-page :deep(.pay-page-state),
-.glass-page :deep(.form-grid),
-.glass-page :deep(.block),
-.glass-page :deep(.card) {
-  background: var(--glass-bg, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.18));
-  border-radius: var(--radius-lg, 18px);
-  box-shadow: var(--glass-shadow, 0 18px 46px rgba(15, 23, 42, 0.14));
-  backdrop-filter: blur(18px) saturate(1.25);
-}
-
-.glass-page .page__title,
-.glass-page :deep(.pane__title),
-.glass-page :deep(.block__title),
-.glass-page :deep(.card__title) {
-  background: var(--brand-gradient, linear-gradient(120deg, var(--accent), var(--accent-2)));
-  background-clip: text;
-  color: transparent;
-  -webkit-background-clip: text;
-}
-
-.glass-page :deep(.pay-stat-strip__item.is-lead) {
-  background: var(--brand-gradient-soft, var(--accent-soft));
-}
-
-.glass-page :deep(.pay-data-table__table th) {
-  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(10px);
-}
-
-.glass-page :deep(.pay-data-table__table td) {
-  background: transparent;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:hover td) {
-  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.12));
-}
-
-.glass-page :deep(.pay-query-form__submit),
-.glass-page :deep(.button:not(.is-ghost):not(.is-danger):not(.is-danger-solid)) {
-  background-color: transparent;
-  background-image: var(--brand-gradient, linear-gradient(120deg, var(--accent), var(--accent-2)));
-  border-color: transparent;
-}
-
-.glass-page :deep(.pay-query-form__submit:hover:not(:disabled)),
-.glass-page
-  :deep(.button:not(.is-ghost):not(.is-danger):not(.is-danger-solid):hover:not(:disabled)) {
-  background-color: transparent;
-  background-image: var(--brand-gradient, linear-gradient(120deg, var(--accent), var(--accent-2)));
-  box-shadow: 0 8px 22px var(--accent-soft, rgba(58, 49, 184, 0.22));
-  filter: brightness(1.06);
-}
-
-.glass-page :deep(.pay-stat-strip) {
-  transition:
-    transform var(--dur-base, 240ms) var(--ease-out, ease),
-    box-shadow var(--dur-base, 240ms) var(--ease-out, ease);
-}
-
-.glass-page :deep(.pay-stat-strip:hover) {
-  box-shadow: var(--glass-shadow, 0 24px 56px rgba(15, 23, 42, 0.18));
-  transform: translateY(-2px);
-}
 
 /* 列表逐项入场：最多 6 项，之后直接呈现，避免长列表拖慢首屏 */
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(-n + 6)) {
-  animation: glass-rise var(--dur-base, 360ms) var(--ease-out, ease) both;
-}
 
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(1)) {
-  animation-delay: 30ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(2)) {
-  animation-delay: 60ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(3)) {
-  animation-delay: 90ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(4)) {
-  animation-delay: 120ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(5)) {
-  animation-delay: 150ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(6)) {
-  animation-delay: 180ms;
-}
-
-@media (width <= 720px) {
-  .glass-page :deep(.pay-stat-strip) {
-    grid-template-columns: 1fr;
-  }
-
-  .glass-page :deep(.pay-stat-strip__item + .pay-stat-strip__item)::before {
-    display: none;
-  }
-
-  .glass-page :deep(.pay-query-form) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .glass-page.page-enter,
-  .glass-page :deep(.pay-data-table__table tbody tr:nth-child(-n + 6)) {
-    animation: none;
-  }
-
-  .glass-page :deep(.pay-stat-strip) {
-    transition: none;
-  }
-}
 /* 表单卡与步骤条同样使用玻璃面，避免页内出现两种材质 */
-.glass-page :deep(.create),
-.glass-page :deep(.form),
-.glass-page :deep(.stepbar) {
-  background: var(--glass-bg, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.18));
-  border-radius: var(--radius-lg, 18px);
-  box-shadow: var(--glass-shadow, 0 18px 46px rgba(15, 23, 42, 0.14));
-  backdrop-filter: blur(18px) saturate(1.25);
-}
 
 /* 详情抽屉：玻璃面板 + 模糊遮罩，保持与页面卡片同一材质 */
-.glass-page :deep(.pay-drawer__panel) {
-  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.12));
-  border-left: 1px solid var(--glass-border, rgba(255, 255, 255, 0.18));
-  box-shadow: var(--glass-shadow, 0 24px 60px rgba(15, 23, 42, 0.2));
-  backdrop-filter: blur(22px) saturate(1.2);
-}
-
-.glass-page :deep(.pay-drawer__scrim) {
-  background: var(--scrim, rgba(5, 9, 20, 0.42));
-  backdrop-filter: blur(4px);
-}
 
 /* 筛选区焦点反馈：不改查询时机，只让当前操作位置立刻可见 */
-.glass-page :deep(.pay-query-form:focus-within) {
-  border-color: var(--glass-border, rgba(255, 255, 255, 0.28));
-  box-shadow:
-    var(--glass-shadow, 0 18px 46px rgba(15, 23, 42, 0.14)),
-    0 0 0 3px var(--accent-soft, rgba(58, 49, 184, 0.18));
-}
-
-@media (width <= 720px) {
-  .glass-page .page__header {
-    flex-direction: column;
-  }
-
-  .glass-page .page__actions,
-  .glass-page .page__header-actions {
-    align-items: flex-start;
-    justify-content: flex-start;
-    width: 100%;
-  }
-}
 
 </style>

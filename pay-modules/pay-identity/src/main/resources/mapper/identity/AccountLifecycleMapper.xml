@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.identity.mapper.AccountLifecycleMapper">
+
+    <select id="findByLoginName" resultType="java.util.Map">
+        SELECT user_no AS userNo, tenant_id AS tenantId, owner_type AS ownerType,
+               login_name AS loginName, status AS status, token_version AS tokenVersion,
+               pwd_must_change AS pwdMustChange, lock_reason AS lockReason,
+               locked_until AS lockedUntil, fail_count AS failCount,
+               password_changed_at AS passwordChangedAt, disabled_at AS disabledAt,
+               handover_to AS handoverTo, mfa_enabled AS mfaEnabled, mfa_secret AS mfaSecret
+        FROM sys_user
+        WHERE tenant_id = #{tenantId} AND login_name = #{loginName}
+        LIMIT 1
+    </select>
+
+    <select id="findDetail" resultType="java.util.Map">
+        SELECT user_no AS userNo, tenant_id AS tenantId, owner_type AS ownerType,
+               login_name AS loginName, real_name AS realName, mobile_mask AS mobileMask,
+               status AS status, lock_reason AS lockReason,
+               locked_until AS lockedUntil, fail_count AS failCount,
+               pwd_must_change AS pwdMustChange, password_changed_at AS passwordChangedAt,
+               disabled_at AS disabledAt, handover_to AS handoverTo,
+               mfa_enabled AS mfaEnabled
+        FROM sys_user
+        WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+        LIMIT 1
+    </select>
+
+    <select id="countMobileInOtherTenants" resultType="long"><![CDATA[
+SELECT COUNT(*) FROM sys_user
+WHERE mobile_hash = #{mobileHash} AND tenant_id <> #{tenantId}
+    ]]></select>
+
+    <select id="countMobileInTenant" resultType="long"><![CDATA[
+SELECT COUNT(*) FROM sys_user WHERE tenant_id = #{tenantId} AND mobile_hash = #{mobileHash}
+    ]]></select>
+
+    <select id="countActiveAccountsWithRole" resultType="long"><![CDATA[
+SELECT COUNT(*) FROM sys_user u
+JOIN user_role ur ON ur.tenant_id = u.tenant_id AND ur.user_id = u.user_no
+JOIN role r ON r.id = ur.role_id
+WHERE u.tenant_id = #{tenantId} AND r.role_code = #{roleCode} AND u.status = 'ACTIVE'
+    ]]></select>
+
+    <select id="countPendingApprovals" resultType="long"><![CDATA[
+SELECT COUNT(*) FROM approval_order
+WHERE tenant_id = #{tenantId} AND status IN ('PENDING','SUBMITTED','APPROVED','EXECUTING')
+    ]]></select>
+
+    <select id="findRecentPasswordHashes" resultType="java.lang.String"><![CDATA[
+SELECT password_hash FROM password_history
+WHERE user_no = #{userNo} ORDER BY id DESC LIMIT #{limit}
+    ]]></select>
+
+    <select id="findOwnerType" resultType="java.lang.String"><![CDATA[
+SELECT owner_type FROM sys_user WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></select>
+
+    <select id="findLoginName" resultType="java.lang.String"><![CDATA[
+SELECT login_name FROM sys_user WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></select>
+
+    <select id="findTenantIdByUserNo" resultType="java.lang.String"><![CDATA[
+SELECT tenant_id FROM sys_user WHERE user_no = #{userNo} LIMIT 1
+    ]]></select>
+
+    <insert id="insertAccount"><![CDATA[
+INSERT INTO sys_user (user_no, tenant_id, owner_type, owner_no, login_name, real_name,
+                      mobile_hash, mobile_mask, mobile_verified_at, password_hash,
+                      status, pwd_must_change, token_version, created_by)
+VALUES (#{userNo}, #{tenantId}, #{ownerType}, #{ownerNo}, #{loginName}, #{realName},
+        #{mobileHash}, #{mobileMask}, #{mobileVerifiedAt}, #{passwordHash},
+        'ACTIVE', 1, 1, #{createdBy})
+    ]]></insert>
+
+    <update id="updateStatusAndBumpToken"><![CDATA[
+UPDATE sys_user SET status = #{status}, token_version = token_version + 1,
+       lock_reason = #{lockReason}, locked_until = #{lockedUntil},
+       disabled_reason = #{disabledReason}, disabled_at = #{disabledAt},
+       updated_by = #{operator}
+WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></update>
+
+    <update id="updateLock"><![CDATA[
+UPDATE sys_user SET lock_reason = #{lockReason}, locked_until = #{lockedUntil},
+       fail_count = #{failCount}, updated_by = #{operator}
+WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></update>
+
+    <update id="resetPassword"><![CDATA[
+UPDATE sys_user SET password_hash = #{passwordHash}, pwd_must_change = 1,
+       password_changed_at = #{changedAt}, token_version = token_version + 1,
+       updated_by = #{operator}
+WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></update>
+
+    <update id="forcePasswordChange"><![CDATA[
+UPDATE sys_user SET pwd_must_change = 1, updated_by = #{operator}
+WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></update>
+
+    <update id="updateHandover"><![CDATA[
+UPDATE sys_user SET handover_to = #{toUserNo}, handover_at = #{at}, updated_by = #{operator}
+WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></update>
+
+    <update id="updateProfile"><![CDATA[
+UPDATE sys_user
+SET real_name = COALESCE(#{realName}, real_name),
+    mobile_hash = COALESCE(#{mobileHash}, mobile_hash),
+    mobile_mask = COALESCE(#{mobileMask}, mobile_mask),
+    mobile_verified_at = COALESCE(#{verifiedAt}, mobile_verified_at),
+    updated_by = #{operator}
+WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></update>
+
+    <update id="updateMfa"><![CDATA[
+UPDATE sys_user SET mfa_secret = #{secret}, mfa_enabled = #{enabled}, updated_by = #{operator}
+WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    ]]></update>
+
+    <update id="revokeSessions"><![CDATA[
+UPDATE user_session SET revoked_at = #{at}, revoke_reason = #{reason}
+WHERE user_id = #{userNo} AND revoked_at IS NULL
+    ]]></update>
+
+</mapper>

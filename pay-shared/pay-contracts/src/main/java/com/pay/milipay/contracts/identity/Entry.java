@@ -8,5 +8,13 @@ public enum Entry {
     PARTNER,
     MCH,
     DM,
-    CASHIER
+    CASHIER;
+
+    /**
+     * 入口会话 Cookie 名（F15 G3）：{@code POS_<ENTRY>_SID}。
+     * 登录按 entry 下发，网关按请求路径族选同名 Cookie，禁止跨族回退。
+     */
+    public String cookieName() {
+        return "POS_" + name() + "_SID";
+    }
 }

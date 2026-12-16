@@ -132,7 +132,7 @@ function close(): void {
         </div>
         <div>
           <dt>当前状态</dt>
-          <dd>{{ result.status === 'DRAFT' ? '草稿（DRAFT）' : result.status }}</dd>
+          <dd>{{ result.status === 'DRAFT' ? '草稿' : '已受理' }}</dd>
         </div>
       </dl>
       <ul class="checks">

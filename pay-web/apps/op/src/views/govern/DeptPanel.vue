@@ -563,7 +563,7 @@ onMounted(() => {
   color: var(--ink-3);
 }
 
-@media (max-width: 960px) {
+@media (width <= 960px) {
   .layout {
     grid-template-columns: 1fr;
   }

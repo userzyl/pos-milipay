@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useList } from '@pos-web/access'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayStatusTag, type PayTableColumn, PayModal } from '@pos-web/ui'
 import { changeMchStoreStatus, fetchMchStores, saveMchStore, type MchStore } from '@/api/mch'
 import { session } from '@/stores/instance'
 import MchStoreForm from './MchStoreForm.vue'
@@ -94,14 +94,20 @@ onMounted(() => {
       </button>
     </header>
 
-    <MchStoreForm
-      v-if="showForm"
-      :key="editing?.store_no ?? 'new'"
-      :initial="editing"
-      :saving="saving"
-      @submit="save"
-      @cancel="showForm = false"
-    />
+    <PayModal
+      :open="showForm"
+      :title="editing ? '编辑门店' : '新增门店'"
+      width="lg"
+      @close="showForm = false"
+    >
+      <MchStoreForm
+        :key="editing?.store_no ?? 'new'"
+        :initial="editing"
+        :saving="saving"
+        @submit="save"
+        @cancel="showForm = false"
+      />
+    </PayModal>
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 

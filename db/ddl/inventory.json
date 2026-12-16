@@ -563,7 +563,7 @@
     ],
     "tableClass": "A",
     "batch": 4,
-    "columns": 22,
+    "columns": 25,
     "uniqueKeys": 2,
     "indexes": 2,
     "partitionBy": null
@@ -1501,7 +1501,7 @@
     ],
     "tableClass": "C",
     "batch": 6,
-    "columns": 13,
+    "columns": 14,
     "uniqueKeys": 0,
     "indexes": 1,
     "partitionBy": null
@@ -1723,6 +1723,19 @@
     "tableClass": "C",
     "batch": 6,
     "columns": 13,
+    "uniqueKeys": 1,
+    "indexes": 1,
+    "partitionBy": null
+  },
+  {
+    "tId": "T-132",
+    "table": "limit_policy",
+    "schemas": [
+      "platform"
+    ],
+    "tableClass": "C",
+    "batch": 18,
+    "columns": 14,
     "uniqueKeys": 1,
     "indexes": 1,
     "partitionBy": null

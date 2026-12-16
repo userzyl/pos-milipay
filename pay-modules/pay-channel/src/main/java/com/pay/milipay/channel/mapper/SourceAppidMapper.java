@@ -1,7 +1,7 @@
 package com.pay.milipay.channel.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.pay.milipay.channel.entity.SourceAppidPO;
+import com.pay.milipay.channel.repository.model.SourceAppidPO;
 import org.apache.ibatis.annotations.Mapper;
 
 /** source_appid 基础 CRUD；复杂查询必须显式带 tenant/owner 谓词。 */

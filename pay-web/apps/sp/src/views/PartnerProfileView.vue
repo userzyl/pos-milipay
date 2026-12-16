@@ -31,7 +31,11 @@ const tabs = computed(() => TABS.filter((tab) => auth.can(tab.code)))
 const tabItems = computed<readonly PayTabItem[]>(() =>
   tabs.value.map((tab) => ({ key: tab.key, label: tab.label }))
 )
-const activeTab = ref<TabKey>('profile')
+/**
+ * 详情分区（不是页面级页签）：资料 / 保证金 / 合同是**同一个服务商主体**的三个切面，共享同一份主体数据；拆成三页会各请求一次并可能看到不一致。
+ * 命名为 `activeSection` 以在语义上与"页面级页签"区分开。
+ */
+const activeSection = ref<TabKey>('profile')
 
 const profile = ref<PartnerSpView | null>(null)
 const loading = ref(false)
@@ -86,21 +90,21 @@ onMounted(() => {
     <template v-else-if="profile">
       <PayTabs
         v-if="tabs.length > 1"
-        v-model="activeTab"
+        v-model="activeSection"
         :items="tabItems"
         label="商务与财务视图"
       />
 
       <PartnerProfilePanel
-        v-if="activeTab === 'profile'"
+        v-if="activeSection === 'profile'"
         :profile="profile"
         @saved="(value) => (profile = value)"
       />
 
-      <PartnerDepositPanel v-else-if="activeTab === 'deposit'" :profile="profile" />
+      <PartnerDepositPanel v-else-if="activeSection === 'deposit'" :profile="profile" />
 
       <UnopenedCard
-        v-else-if="activeTab === 'contract'"
+        v-else-if="activeSection === 'contract'"
         title="合同：模板、签署与到期预警"
         missing="合同模板库、电子签署、版本与生效期、30/15/7 天到期预警四类接口"
         impact="服务商无法自查合同版本与到期日，续签只能等平台通知"
@@ -108,7 +112,7 @@ onMounted(() => {
       />
 
       <UnopenedCard
-        v-else-if="activeTab === 'account'"
+        v-else-if="activeSection === 'account'"
         title="结算账户与对账差异"
         missing="结算账户（脱敏）查询、账户变更、按号源维度的对账差异接口"
         impact="到账账户变更要走线下；差异只能看到结算单汇总，定位不到具体号源"

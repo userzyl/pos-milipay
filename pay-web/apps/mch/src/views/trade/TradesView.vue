@@ -245,6 +245,7 @@ onMounted(() => {
     />
 
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="rows"
       row-key="pay_no"

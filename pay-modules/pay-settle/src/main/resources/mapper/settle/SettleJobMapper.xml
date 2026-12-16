@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.settle.mapper.SettleJobMapper">
+
+    <!-- T-01：账期内有分录的商户作用域；无法归属的 PLATFORM_UNASSIGNED 不参与出单。 -->
+    <select id="selectSettleScopes" resultType="java.util.LinkedHashMap">
+        SELECT tenant_id AS tenantId,
+               mch_no    AS mchNo
+        FROM entry
+        WHERE occurred_at &gt;= #{start}
+          AND occurred_at &lt; #{end}
+          AND mch_no IS NOT NULL
+          AND mch_no &lt;&gt; ''
+          AND mch_no &lt;&gt; 'PLATFORM_UNASSIGNED'
+        GROUP BY tenant_id, mch_no
+        ORDER BY tenant_id, mch_no
+    </select>
+
+    <!-- T-02：到期未复核的结算单（幂等键 settle_no，只读提醒）。 -->
+    <select id="selectReviewDueSettles" resultType="java.util.LinkedHashMap">
+        SELECT settle_no AS settleNo,
+               tenant_id AS tenantId,
+               mch_no    AS mchNo,
+               period,
+               net,
+               calc_at   AS calcAt
+        FROM settle_order
+        WHERE status = 'CALCULATED'
+          AND calc_at &lt;= #{before}
+        ORDER BY calc_at, id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-05：待人工复核/提交的划付单；绝不自动 submit。 -->
+    <select id="selectPayoutPending" resultType="java.util.LinkedHashMap">
+        SELECT payout_no AS payoutNo,
+               tenant_id AS tenantId,
+               settle_no AS settleNo,
+               status,
+               amount,
+               created_at AS createdAt
+        FROM payout_order
+        WHERE status IN ('DRAFT', 'REVIEWED')
+          AND created_at &lt;= #{before}
+        ORDER BY created_at, id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-05：已确认结算单尚无划付单（只提醒人工创建复核）。 -->
+    <select id="selectSettleConfirmedWithoutPayout" resultType="java.util.LinkedHashMap">
+        SELECT s.settle_no AS settleNo,
+               s.tenant_id AS tenantId,
+               s.mch_no    AS mchNo,
+               s.net,
+               s.confirmed_by AS confirmedBy
+        FROM settle_order s
+        WHERE s.status IN ('CONFIRMED', 'PAID')
+          AND NOT EXISTS (
+              SELECT 1 FROM payout_order p
+              WHERE p.tenant_id = s.tenant_id
+                AND p.settle_no = s.settle_no
+                AND p.status &lt;&gt; 'REJECTED'
+          )
+        ORDER BY s.id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-06：已确认分润单但无账单，用于生成待发账单（不动资金）。 -->
+    <select id="selectProfitConfirmedWithoutBill" resultType="java.util.LinkedHashMap">
+        SELECT o.profit_no AS profitNo,
+               o.tenant_id AS tenantId,
+               o.sp_no     AS spNo,
+               o.amount,
+               o.period
+        FROM profit_order o
+        WHERE o.status = 'CONFIRMED'
+          AND NOT EXISTS (
+              SELECT 1 FROM profit_bill b
+              WHERE b.tenant_id = o.tenant_id
+                AND b.profit_no = o.profit_no
+          )
+        ORDER BY o.id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-06：待发放分润账单；执行器只提醒，不自动发放。 -->
+    <select id="selectProfitBillPending" resultType="java.util.LinkedHashMap">
+        SELECT bill_no AS billNo,
+               tenant_id AS tenantId,
+               profit_no AS profitNo,
+               amount,
+               pay_channel AS payChannel,
+               created_at AS createdAt
+        FROM profit_bill
+        WHERE status = 'PENDING'
+          AND created_at &lt;= #{before}
+        ORDER BY created_at, id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-07：账户三列恒等式（balance = available + frozen + in_transit）。 -->
+    <select id="selectUnbalancedAccounts" resultType="java.util.LinkedHashMap">
+        SELECT account_no AS accountNo,
+               tenant_id  AS tenantId,
+               balance,
+               available,
+               frozen,
+               in_transit AS inTransit
+        FROM account_balance
+        WHERE balance &lt;&gt; COALESCE(available, 0) + COALESCE(frozen, 0) + COALESCE(in_transit, 0)
+        ORDER BY tenant_id, account_no
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-04：账期内结算单逐单重算（执行器用 SettleDerivationService 重算后比对）。 -->
+    <select id="selectSettleOrdersForCheck" resultType="java.util.LinkedHashMap">
+        SELECT settle_no     AS settleNo,
+               tenant_id     AS tenantId,
+               mch_no        AS mchNo,
+               period,
+               cycle,
+               gross,
+               fee,
+               refund_amt    AS refundAmt,
+               split_amount  AS splitAmount,
+               penalty_and_arrears AS penaltyAndArrears,
+               net,
+               status
+        FROM settle_order
+        WHERE period = #{period}
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-10：保证金余额恒等式 = PAY - FREEZE - REFUND 与最新流水 balance_after 比对。 -->
+    <select id="selectGuaranteeFlowMismatch" resultType="java.util.LinkedHashMap">
+        SELECT f.tenant_id AS tenantId,
+               f.sp_no     AS spNo,
+               SUM(CASE f.biz_type
+                       WHEN 'PAY' THEN f.amount
+                       WHEN 'FREEZE' THEN -f.amount
+                       WHEN 'REFUND' THEN -f.amount
+                       ELSE 0 END) AS derivedBalance,
+               l.balance_after AS lastBalance
+        FROM guarantee_flow f
+        JOIN (
+            SELECT tenant_id, sp_no, balance_after
+            FROM (
+                SELECT tenant_id, sp_no, balance_after,
+                       ROW_NUMBER() OVER (PARTITION BY tenant_id, sp_no ORDER BY id DESC) AS rn
+                FROM guarantee_flow
+            ) t
+            WHERE t.rn = 1
+        ) l ON l.tenant_id = f.tenant_id AND l.sp_no = f.sp_no
+        GROUP BY f.tenant_id, f.sp_no, l.balance_after
+        HAVING derivedBalance &lt;&gt; l.balance_after
+        LIMIT #{limit}
+    </select>
+
+    <!-- T-03：失败分账或长期处理中分账；先查渠道，明确失败才重发。 -->
+    <select id="selectSplitRetryable" resultType="java.util.LinkedHashMap">
+        SELECT split_no AS splitNo,
+               tenant_id AS tenantId,
+               pay_no  AS payNo,
+               status,
+               applied_at AS appliedAt
+        FROM split_order
+        WHERE status IN ('FAILED', 'PROCESSING')
+          AND applied_at &lt;= #{before}
+        ORDER BY applied_at, id
+        LIMIT #{limit}
+    </select>
+
+</mapper>

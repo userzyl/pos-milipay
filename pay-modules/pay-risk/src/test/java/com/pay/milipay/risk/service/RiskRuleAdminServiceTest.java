@@ -1,5 +1,7 @@
 package com.pay.milipay.risk.service;
 
+import com.pay.milipay.risk.service.impl.RiskRuleAdminServiceImpl;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,8 +10,8 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pay.milipay.common.error.BizException;
-import com.pay.milipay.risk.entity.RiskRulePO;
-import com.pay.milipay.risk.mapper.RiskRuleMapper;
+import com.pay.milipay.risk.repository.model.RiskRulePO;
+import com.pay.milipay.risk.repository.RiskRuleRepository;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,10 +23,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class RiskRuleAdminServiceTest {
 
     @Mock
-    private RiskRuleMapper ruleMapper;
+    private RiskRuleRepository ruleMapper;
 
     private RiskRuleAdminService service() {
-        return new RiskRuleAdminService(ruleMapper, new ObjectMapper());
+        return new RiskRuleAdminServiceImpl(ruleMapper, new ObjectMapper());
     }
 
     private RiskRuleAdminService.RuleDraft draft(String dimension, String action, String json) {

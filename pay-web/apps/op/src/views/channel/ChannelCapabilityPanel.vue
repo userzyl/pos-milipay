@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
+import { computed, reactive, ref, watch 
+} from 'vue'
+import { createIdempotencyKey, formatDateTime, displayValue, statusLabel, channelScenes, officialSceneOf } from '@pos-web/shared'
 import {
+  DictText,
   PayDataTable,
   PayRing,
   PayStatStrip,
   type PayRingSegment,
   type PayStatItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayQueryForm,
+  PayModal
 } from '@pos-web/ui'
 import {
   fetchChannelCapabilities,
@@ -16,6 +20,7 @@ import {
   type ChannelView
 } from '@/api/channel'
 import { session } from '@/stores/instance'
+import { useListFilter } from '@/composables/useListFilter'
 import ChannelPicker from './ChannelPicker.vue'
 
 /** 渠道能力矩阵：一个场景一条记录，支持/不支持决定号源能否开通该场景。 */
@@ -26,20 +31,32 @@ const readonly = auth.readonly === true
 const canRead = auth.can('channel.capability.read')
 const canWrite = auth.can('channel.capability.write') && !readonly
 
-const SCENE_LABELS: Readonly<Record<string, string>> = {
-  B_SCAN: '付款码当面付（被扫）',
-  C_SCAN: '扫商户码（主扫）',
-  MINI_PROGRAM: '小程序内付款',
-  OFFICIAL_ACCOUNT: '公众号内支付',
-  H5: '手机浏览器付款',
-  APP: '商户 App 内付款',
-  PC: '电脑网页扫码',
-  FACE: '刷脸 / 刷掌',
-  DIGITAL_CNY: '数字人民币'
-}
-
 const selected = ref('')
 const rows = ref<readonly ChannelCapability[]>([])
+
+/**
+ * 列表筛选（关键字）。
+ *
+ * 接口不带筛选参数、全量返回，筛在页面内做 —— 走 `useListFilter`，
+ * 13 个列表页共用同一套行为（trim、大小写、空态区分"本来就没有"与"筛没了"）。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } =
+  useListFilter<ChannelCapability>(rows, {
+  searchable: (row) => [
+    row.scene_code,
+    nameOf(row.scene_code),
+    officialSceneOf(selected.value, row.scene_code)?.officialName ?? '',
+    row.limit_tier,
+    row.settle_mode
+  ],
+  /*
+   * 「是否支持」不是枚举码而是 0/1 位。
+   * 这里把 0/1 映射成 '1' / '0' 字符串做筛选项 —— 不硬造一个字典
+   * （0/1 不是业务码，只是列的是否位）。
+   */
+  statusOf: (row) => (row.supported === 1 ? '1' : '0'),
+  statusOptions: ['1', '0']
+})
 const loading = ref(false)
 const errorMessage = ref('')
 const saving = ref(false)
@@ -65,7 +82,29 @@ const columns: readonly PayTableColumn[] = [
   { key: 'actions', title: '操作', dataIndex: 'actions', width: 90 }
 ]
 
-const nameOf = (code: string): string => SCENE_LABELS[code] ?? code
+/* 统一走 shared 字典：本地 SCENE_LABELS 只覆盖了业务文档那套码，
+ * 接口实际返回的是 NATIVE/JSAPI/BARCODE 这套，漏配就会掉回英文。 */
+const nameOf = (code: string): string => statusLabel('sceneCode', code)
+
+/** 当前渠道在官方文档里的名称（用于提示文案，如「微信支付」）。 */
+const selectedChannelLabel = computed(() => {
+  const hit = props.channels.find((item) => item.channel_code === selected.value)
+  return hit?.channel_name ?? selected.value
+})
+
+/** 该中台标准场景在当前渠道官方文档中的名称；未登记则回退中台场景名。 */
+function officialNameOf(code: string): string {
+  return officialSceneOf(selected.value, code)?.officialName ?? nameOf(code)
+}
+
+/** 新增/覆盖表单的场景选项：渠道官方场景 → 中台标准场景。 */
+const formSceneOptions = computed(() => {
+  const base = [...channelScenes(selected.value)]
+  if (draft.scene_code && !base.some((item) => item.sceneCode === draft.scene_code)) {
+    base.push({ sceneCode: draft.scene_code, officialName: officialNameOf(draft.scene_code) })
+  }
+  return base
+})
 
 const supportedCount = computed(() => rows.value.filter((row) => row.supported === 1).length)
 
@@ -137,7 +176,7 @@ function openEdit(row: Record<string, unknown>): void {
 async function save(): Promise<void> {
   if (!selected.value) return
   if (!draft.scene_code.trim()) {
-    errorMessage.value = '请填写场景编码'
+    errorMessage.value = '请选择支付场景'
     return
   }
   saving.value = true
@@ -157,7 +196,7 @@ async function save(): Promise<void> {
       createIdempotencyKey()
     )
     showForm.value = false
-    notify.value = `已保存 ${draft.scene_code} 的能力配置`
+    notify.value = `已保存 ${selectedChannelLabel.value}「${officialNameOf(draft.scene_code)}」能力（对应中台场景：${nameOf(draft.scene_code)}）`
     await load()
   } catch (caught) {
     errorMessage.value = errorOf(caught)
@@ -169,7 +208,15 @@ async function save(): Promise<void> {
 watch(
   () => props.channels,
   (list) => {
-    if (!selected.value && list.length > 0) selected.value = list[0]?.channel_code ?? ''
+    if (!selected.value && list.length > 0) {
+      // 赋值后显式触发一次加载，不要依赖 `watch(selected)` 的副作用。
+      // 原因（实测复现）：`props.channels` 由父页面异步取回，赋值发生在 `watch(selected)`
+      // 建立之前或同一轮 flush 内，副作用不会执行 → 首次进页面永远空表（KPI 全 0），
+      // 手动改选一次渠道才有数据。显式调用让"选中即加载"成为确定的因果，而非时序巧合。
+      selected.value = list[0]?.channel_code ?? ''
+      notify.value = ''
+      void load()
+    }
   },
   { immediate: true }
 )
@@ -208,9 +255,54 @@ watch(selected, () => {
         </button>
       </div>
 
-      <PayDataTable
+            <PayQueryForm @search="() => {}" @reset="clearFilters">
+
+
+        <label class="field">
+
+
+          <span>关键字</span>
+
+
+          <input
+
+
+            v-model="filters.keyword"
+
+
+            type="search"
+
+
+            placeholder="场景 / 限额档 / 结算模式"
+
+
+            aria-label="按场景、限额档或结算模式搜索"
+
+
+          />
+
+
+        </label>
+
+
+      
+        <label class="field">
+          <span>是否支持</span>
+          <select v-model="filters.status" aria-label="按是否支持筛选">
+            <option value="">全部</option>
+            <option value="1">支持</option>
+            <option value="0">不支持</option>
+          </select>
+        </label>
+      </PayQueryForm>
+
+
+
+      <p v-if="filteredOut" class="page__info">当前没有匹配的记录。可以清空关键字重试。</p>
+<PayDataTable
+      :searchable="false"
         :columns="columns"
-        :rows="rows"
+        :rows="visibleRows"
         row-key="scene_code"
         :loading="loading"
         :error-text="errorMessage"
@@ -219,8 +311,8 @@ watch(selected, () => {
       >
         <template #bodyCell="{ column, record }">
           <span v-if="column.key === 'scene_code'" class="scene">
-            <strong>{{ nameOf(String(record.scene_code ?? '')) }}</strong>
-            <small>{{ record.scene_code }}</small>
+            <strong>{{ officialNameOf(String(record.scene_code ?? '')) }}</strong>
+            <small>对应中台场景：{{ nameOf(String(record.scene_code ?? '')) }}</small>
           </span>
           <span v-else-if="column.key === 'supported'">
             {{ Number(record.supported) === 1 ? '支持' : '不支持' }}
@@ -228,7 +320,12 @@ watch(selected, () => {
           <span v-else-if="column.key === 'effective_from'">
             {{ formatDateTime(record.effective_from as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <DictText
+          v-else-if="column.key === 'settle_mode'"
+          kind="settleMode"
+          :code="record['settle_mode'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
         <template #actions="{ record }">
           <button v-if="canWrite" type="button" class="link-button" @click="openEdit(record)">
@@ -238,10 +335,21 @@ watch(selected, () => {
       </PayDataTable>
     </template>
 
-    <form v-if="showForm && canWrite" class="form-grid" @submit.prevent="save">
+    <PayModal
+      :open="showForm && canWrite"
+      title="渠道能力配置"
+      width="lg"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="save">
       <label class="field">
-        <span>场景编码</span>
-        <input v-model="draft.scene_code" placeholder="如 B_SCAN" />
+        <span>支付场景（{{ selectedChannelLabel }}官方场景 → 中台标准场景）</span>
+        <select v-model="draft.scene_code" aria-label="选择支付场景">
+          <option value="">请选择支付场景</option>
+          <option v-for="item in formSceneOptions" :key="item.sceneCode" :value="item.sceneCode">
+            {{ item.officialName }} → 中台：{{ nameOf(item.sceneCode) }}
+          </option>
+        </select>
       </label>
       <label class="field">
         <span>是否支持</span>
@@ -271,6 +379,7 @@ watch(selected, () => {
         <button type="button" class="button is-ghost" @click="showForm = false">取消</button>
       </div>
     </form>
+    </PayModal>
   </div>
 </template>
 

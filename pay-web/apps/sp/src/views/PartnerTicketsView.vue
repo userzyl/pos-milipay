@@ -7,7 +7,8 @@ import {
   PayDetailPanel,
   PayStatusTag,
   type PayDetailItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayModal
 } from '@pos-web/ui'
 import {
   createPartnerTicket,
@@ -39,6 +40,7 @@ const detail = ref<PartnerTicket | null>(null)
 const detailLoading = ref(false)
 const actionError = ref('')
 const showCreate = ref(false)
+const replyOpen = ref(false)
 const saving = ref(false)
 
 const tableState = computed(() => (canPage ? listStatus.value : 'forbidden'))
@@ -113,6 +115,12 @@ async function create(payload: {
   }
 }
 
+function openReply(row: Record<string, unknown>): void {
+  detail.value = row as unknown as PartnerTicket
+  replyOpen.value = true
+  actionError.value = ''
+}
+
 async function reply(content: string): Promise<void> {
   const ticketNo = detail.value?.ticket_no
   if (!ticketNo || !content.trim()) {
@@ -156,12 +164,18 @@ onMounted(() => {
       </button>
     </header>
 
-    <TicketCreateForm
-      v-if="showCreate"
-      :saving="saving"
-      @submit="create"
-      @cancel="showCreate = false"
-    />
+    <PayModal
+      :open="showCreate"
+      title="新建工单"
+      width="md"
+      @close="showCreate = false"
+    >
+      <TicketCreateForm
+        :saving="saving"
+        @submit="create"
+        @cancel="showCreate = false"
+      />
+    </PayModal>
 
     <div class="filters">
       <label class="field">
@@ -187,12 +201,20 @@ onMounted(() => {
       @close="detail = null"
     />
 
-    <TicketReplyForm
-      v-if="detail && canReply"
-      :ticket-no="detail.ticket_no"
-      :saving="saving"
-      @submit="reply"
-    />
+    <PayModal
+      :open="replyOpen && detail !== null && canReply"
+      title="回复工单"
+      width="md"
+      @close="replyOpen = false"
+    >
+      <TicketReplyForm
+        v-if="detail && canReply"
+        :ticket-no="detail.ticket_no"
+        :saving="saving"
+        @submit="reply"
+        @cancel="replyOpen = false"
+      />
+    </PayModal>
 
     <PayDataTable
       :columns="columns"
@@ -218,6 +240,9 @@ onMounted(() => {
       <template #actions="{ record }">
         <button v-if="canDetail" type="button" class="link-button" @click="openDetail(record)">
           详情
+        </button>
+        <button v-if="canReply" type="button" class="link-button" @click="openReply(record)">
+          回复
         </button>
       </template>
     </PayDataTable>

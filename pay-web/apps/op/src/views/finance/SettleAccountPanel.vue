@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { formatDateTime, formatMoney } from '@pos-web/shared'
-import {
+import { formatDateTime, formatMoney, displayValue } from '@pos-web/shared'
+import {DictText,
   PayAmount,
   PayDataTable,
   PayStatStrip,
   type PayStatItem,
-  type PayTableColumn
-} from '@pos-web/ui'
+  type PayTableColumn } from '@pos-web/ui'
 import {
   fetchAccountFlows,
   fetchBalances,
@@ -96,23 +95,23 @@ onMounted(() => {
         <span>租户 ID</span>
         <input v-model="filters.tenant_id" placeholder="可选" @keyup.enter="refresh" />
       </label>
-      <div class="segmented" role="tablist" aria-label="账户视图">
+      <div class="segmented" role="radiogroup" aria-label="账户视图（余额或流水）">
         <button
           type="button"
-          role="tab"
+          role="radio"
           class="segmented__item"
           :class="{ 'is-active': tab === 'balance' }"
-          :aria-selected="tab === 'balance'"
+          :aria-checked="tab === 'balance'"
           @click="tab = 'balance'"
         >
           余额
         </button>
         <button
           type="button"
-          role="tab"
+          role="radio"
           class="segmented__item"
           :class="{ 'is-active': tab === 'flow' }"
-          :aria-selected="tab === 'flow'"
+          :aria-checked="tab === 'flow'"
           @click="tab = 'flow'"
         >
           流水
@@ -141,7 +140,17 @@ onMounted(() => {
         <span v-else-if="column.key === 'last_check_at'">
           {{ formatDateTime(record.last_check_at as string | null) }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <DictText
+          v-else-if="column.key === 'account_type'"
+          kind="accountType"
+          :code="record['account_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'biz_type'"
+          kind="approvalBiz"
+          :code="record['biz_type'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
     </PayDataTable>
 
@@ -167,7 +176,7 @@ onMounted(() => {
         <span v-else-if="column.key === 'direction'">
           {{ record.direction === 'IN' ? '入账' : record.direction === 'OUT' ? '出账' : '—' }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
     </PayDataTable>
   </div>

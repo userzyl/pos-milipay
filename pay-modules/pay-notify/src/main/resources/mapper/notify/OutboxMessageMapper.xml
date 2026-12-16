@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.notify.mapper.OutboxMessageMapper">
+
+    <!-- 到期待投递：PENDING/FAILED 且 next_retry_at 已到；通道类可排除出 Webhook 队列。 -->
+    <select id="selectDueForDispatch" resultType="com.pay.milipay.notify.repository.model.OutboxMessagePO">
+        SELECT *
+        FROM outbox_message
+        WHERE status IN ('PENDING', 'FAILED')
+          AND (next_retry_at IS NULL OR next_retry_at &lt;= #{now})
+        <if test="excludeChannelTypes">
+            AND aggregate_type NOT IN ('SMS', 'EMAIL', 'PUSH')
+        </if>
+        <if test="aggregateType != null and aggregateType != ''">
+            AND aggregate_type = #{aggregateType}
+        </if>
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <update id="markPublished">
+        UPDATE outbox_message
+        SET status = 'PUBLISHED',
+            published_at = #{publishedAt},
+            last_error = NULL,
+            updated_at = NOW(3)
+        WHERE id = #{id}
+    </update>
+
+    <update id="markFailed">
+        UPDATE outbox_message
+        SET status = 'FAILED',
+            retry_count = #{retryCount},
+            next_retry_at = #{nextRetryAt},
+            last_error = #{lastError},
+            updated_at = NOW(3)
+        WHERE id = #{id}
+    </update>
+
+    <update id="markDead">
+        UPDATE outbox_message
+        SET status = 'DEAD',
+            last_error = #{lastError},
+            updated_at = NOW(3)
+        WHERE id = #{id}
+    </update>
+
+    <select id="countChannelBacklog" resultType="long">
+        SELECT COUNT(*)
+        FROM outbox_message
+        WHERE aggregate_type = #{aggregateType}
+          AND status IN ('PENDING', 'FAILED')
+    </select>
+
+    <select id="countDueBacklog" resultType="long">
+        SELECT COUNT(*)
+        FROM outbox_message
+        WHERE status IN ('PENDING', 'FAILED')
+          AND (next_retry_at IS NULL OR next_retry_at &lt;= #{before})
+    </select>
+
+    <select id="countDead" resultType="long">
+        SELECT COUNT(*)
+        FROM outbox_message
+        WHERE status = 'DEAD'
+    </select>
+
+</mapper>

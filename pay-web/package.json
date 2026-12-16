@@ -17,6 +17,7 @@
     "build": "pnpm -r build",
     "build:report": "node scripts/build-report.mjs",
     "typecheck": "pnpm -r typecheck",
+    "check:components": "node scripts/verify/check-unresolved-components.mjs",
     "test": "pnpm -r test",
     "lint": "eslint . --max-warnings 0 && stylelint \"apps/**/*.{css,vue}\" \"packages/**/*.{css,vue}\"",
     "stylelint": "stylelint \"apps/**/*.{css,vue}\" \"packages/**/*.{css,vue}\"",

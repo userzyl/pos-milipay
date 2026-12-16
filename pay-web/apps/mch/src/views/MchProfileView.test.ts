@@ -6,11 +6,12 @@ const authMock = vi.hoisted(() => ({ can: vi.fn<(code: string) => boolean>(() =>
 vi.mock('@/stores/instance', () => ({ session: () => ({ auth: authMock }) }))
 vi.mock('@/api/mch', () => ({
   fetchMchProfile: vi.fn(),
+  fetchMchGeneralProfile: vi.fn(),
   updateMchProfile: vi.fn(),
   saveMchChange: vi.fn()
 }))
 
-import { fetchMchProfile, saveMchChange, updateMchProfile } from '@/api/mch'
+import { fetchMchGeneralProfile, fetchMchProfile, saveMchChange, updateMchProfile } from '@/api/mch'
 
 const profile = {
   mch_no: 'MCH_001',
@@ -31,6 +32,16 @@ describe('P-MC-12 MchProfileView', () => {
     authMock.can.mockReset()
     authMock.can.mockReturnValue(true)
     vi.mocked(fetchMchProfile).mockReset()
+    vi.mocked(fetchMchGeneralProfile).mockReset()
+    vi.mocked(fetchMchGeneralProfile).mockResolvedValue({
+      mch_no: 'MCH_001',
+      tenant_id: 't_1',
+      contact_name: '',
+      contact_phone: '',
+      address: '',
+      business_hours: '',
+      remark: ''
+    })
     vi.mocked(updateMchProfile).mockReset()
     vi.mocked(saveMchChange).mockReset()
   })
@@ -50,13 +61,16 @@ describe('P-MC-12 MchProfileView', () => {
     vi.mocked(saveMchChange).mockResolvedValue({})
     const wrapper = mount(MchProfileView)
     await flushPromises()
-    await wrapper.find('input').setValue('新名称')
+    await wrapper.findAll('button').find((button) => button.text() === '编辑基础资料')?.trigger('click')
+    await flushPromises()
+    await wrapper.find('form input').setValue('新名称')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(vi.mocked(updateMchProfile)).toHaveBeenCalledTimes(1)
 
-    const forms = wrapper.findAll('form')
-    const changeForm = forms.at(1)
+    await wrapper.findAll('button').find((button) => button.text() === '提交变更单')?.trigger('click')
+    await flushPromises()
+    const changeForm = wrapper.findAll('form').at(-1)
     await changeForm?.find('input').setValue('DOC_1')
     await changeForm?.trigger('submit')
     await flushPromises()

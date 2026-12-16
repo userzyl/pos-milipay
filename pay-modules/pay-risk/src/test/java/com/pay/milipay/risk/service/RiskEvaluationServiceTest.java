@@ -1,5 +1,8 @@
 package com.pay.milipay.risk.service;
 
+import com.pay.milipay.risk.service.impl.RiskEvaluationServiceImpl;
+import com.pay.milipay.risk.domain.policy.RiskRuleEngine;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -8,14 +11,14 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pay.milipay.contracts.risk.RiskApi;
 import com.pay.milipay.contracts.risk.RiskApi.RiskRequest;
-import com.pay.milipay.risk.entity.LegalHoldPO;
-import com.pay.milipay.risk.entity.RiskHitPO;
-import com.pay.milipay.risk.entity.RiskListPO;
-import com.pay.milipay.risk.entity.RiskRulePO;
-import com.pay.milipay.risk.mapper.LegalHoldMapper;
-import com.pay.milipay.risk.mapper.RiskHitMapper;
-import com.pay.milipay.risk.mapper.RiskListMapper;
-import com.pay.milipay.risk.mapper.RiskRuleMapper;
+import com.pay.milipay.risk.repository.model.LegalHoldPO;
+import com.pay.milipay.risk.repository.model.RiskHitPO;
+import com.pay.milipay.risk.repository.model.RiskListPO;
+import com.pay.milipay.risk.repository.model.RiskRulePO;
+import com.pay.milipay.risk.repository.LegalHoldRepository;
+import com.pay.milipay.risk.repository.RiskHitRepository;
+import com.pay.milipay.risk.repository.RiskListRepository;
+import com.pay.milipay.risk.repository.RiskRuleRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -32,13 +35,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class RiskEvaluationServiceTest {
 
     @Mock
-    private RiskRuleMapper ruleMapper;
+    private RiskRuleRepository ruleMapper;
     @Mock
-    private RiskListMapper listMapper;
+    private RiskListRepository listMapper;
     @Mock
-    private RiskHitMapper hitMapper;
+    private RiskHitRepository hitMapper;
     @Mock
-    private LegalHoldMapper legalHoldMapper;
+    private LegalHoldRepository legalHoldMapper;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final Executor direct = Runnable::run;
@@ -52,7 +55,7 @@ class RiskEvaluationServiceTest {
     }
 
     private RiskEvaluationService service(RiskRuleEngine engine, Executor executor, long timeoutMs) {
-        return new RiskEvaluationService(ruleMapper, listMapper, hitMapper, legalHoldMapper,
+        return new RiskEvaluationServiceImpl(ruleMapper, listMapper, hitMapper, legalHoldMapper,
                 engine, executor, timeoutMs);
     }
 
@@ -138,7 +141,10 @@ class RiskEvaluationServiceTest {
 
     @Test
     void legal_hold_true_when_active_exact_hold_exists() {
-        when(legalHoldMapper.selectCount(any())).thenReturn(1L);
+        com.pay.milipay.risk.repository.model.LegalHoldPO hold = new com.pay.milipay.risk.repository.model.LegalHoldPO();
+        hold.scopeType = "MCH";
+        hold.scopeRef = "M0001";
+        when(legalHoldMapper.selectList(any())).thenReturn(java.util.List.of(hold));
 
         boolean held = service(new RiskRuleEngine(objectMapper), direct, 100)
                 .underLegalHold("T0001", "MCH", "M0001");
@@ -147,8 +153,36 @@ class RiskEvaluationServiceTest {
     }
 
     @Test
+    void merchant_hold_blocks_order_scope_by_inheritance() {
+        com.pay.milipay.risk.repository.model.LegalHoldPO hold = new com.pay.milipay.risk.repository.model.LegalHoldPO();
+        hold.scopeType = "MCH";
+        hold.scopeRef = "M0001";
+        when(legalHoldMapper.selectList(any())).thenReturn(java.util.List.of(hold));
+
+        boolean held = service(new RiskRuleEngine(objectMapper), direct, 100)
+                .underLegalHold(new com.pay.milipay.contracts.risk.RiskApi.HoldScope(
+                        "T0001", "M0001", "ACC1", "PAY1"));
+
+        assertThat(held).isTrue();
+    }
+
+    @Test
+    void account_hold_blocks_settlement_scope_by_inheritance() {
+        com.pay.milipay.risk.repository.model.LegalHoldPO hold = new com.pay.milipay.risk.repository.model.LegalHoldPO();
+        hold.scopeType = "ACCOUNT";
+        hold.scopeRef = "ACC1";
+        when(legalHoldMapper.selectList(any())).thenReturn(java.util.List.of(hold));
+
+        boolean held = service(new RiskRuleEngine(objectMapper), direct, 100)
+                .underLegalHold(new com.pay.milipay.contracts.risk.RiskApi.HoldScope(
+                        "T0001", "M0001", "ACC1", null));
+
+        assertThat(held).isTrue();
+    }
+
+    @Test
     void legal_hold_check_failure_fails_closed() {
-        when(legalHoldMapper.selectCount(any())).thenThrow(new IllegalStateException("db down"));
+        when(legalHoldMapper.selectList(any())).thenThrow(new IllegalStateException("db down"));
 
         boolean held = service(new RiskRuleEngine(objectMapper), direct, 100)
                 .underLegalHold("T0001", "MCH", "M0001");

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.merchant.mapper.MchProfileMapper">
+
+    <!-- S04 / 裁决 20：商户租户 = 商户号模型；服务商经 sp_no 校验名下关系 -->
+    <select id="selectOwnedMerchant"
+            resultType="com.pay.milipay.merchant.repository.model.MchProfilePO">
+        SELECT *
+        FROM mch_profile
+        WHERE tenant_id = #{mchNo}
+          AND mch_no = #{mchNo}
+          AND sp_no = #{spNo}
+        LIMIT 1
+    </select>
+
+    <update id="updateReportStatus">
+        UPDATE mch_profile
+        SET report_status = #{reportStatus},
+            updated_at = NOW(3)
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+    </update>
+
+    <!-- S04 / 裁决 20：只读报告，列出 tenant_id <> mch_no 的存量脏数据 -->
+    <select id="selectTenantMismatch"
+            resultType="com.pay.milipay.merchant.repository.model.MchProfilePO">
+        SELECT *
+        FROM mch_profile
+        WHERE tenant_id &lt;&gt; mch_no
+        ORDER BY id
+    </select>
+</mapper>

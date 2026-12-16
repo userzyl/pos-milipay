@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { statusLabel } from '@pos-web/shared'
 import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
 import {
   CATEGORY_LABEL,
@@ -76,18 +77,24 @@ function constraintsOf(record: unknown): readonly string[] {
     @retry="emit('retry')"
   >
     <template #bodyCell="{ column, record, text }">
-      <template v-if="column.key === 'category'">
-        {{ CATEGORY_LABEL[String(record.category ?? '')] ?? text }}
+      <template v-if="column.key === 'exclusive_duty'">
+        <span v-if="record.exclusive_duty" class="duty-tag">
+          {{ statusLabel('exclusiveDuty', String(record.exclusive_duty)) }}
+        </span>
+        <span v-else>—</span>
+      </template>
+      <template v-else-if="column.key === 'category'">
+        {{ CATEGORY_LABEL[String(record.category ?? '')] ?? '未知类别' }}
       </template>
       <template v-else-if="column.key === 'financial'">
         {{ record.financial ? '是' : '否' }}
       </template>
       <template v-else-if="column.key === 'dimension'">
-        {{ DIMENSION_LABEL[String(record.dimension ?? '')] ?? text }}
+        {{ DIMENSION_LABEL[String(record.dimension ?? '')] ?? '未知维度' }}
       </template>
       <template v-else-if="column.key === 'status'">
         <span class="status" :class="String(record.status) === 'ENABLED' ? 'is-up' : 'is-neutral'">
-          {{ JOB_STATUS_LABEL[String(record.status ?? '')] ?? text }}
+          {{ JOB_STATUS_LABEL[String(record.status ?? '')] ?? '未知状态' }}
         </span>
       </template>
       <template v-else-if="column.key === 'cron_expr'">
@@ -209,5 +216,16 @@ function constraintsOf(record: unknown): readonly string[] {
 .link-button:disabled {
   color: var(--ink-4);
   cursor: not-allowed;
+}
+
+/* 唯一职责标记：用 warning 底色是因为它的含义是"不可停用"，
+ * 这是运营必须当心的约束，不是普通标签 */
+.duty-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  color: var(--warn-ink, var(--ink-1));
+  font-size: 12px;
+  background: var(--warn-soft, var(--surface-2));
+  border-radius: var(--radius-sm);
 }
 </style>

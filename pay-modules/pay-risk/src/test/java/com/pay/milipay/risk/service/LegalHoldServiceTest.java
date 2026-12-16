@@ -1,5 +1,7 @@
 package com.pay.milipay.risk.service;
 
+import com.pay.milipay.risk.service.impl.LegalHoldServiceImpl;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -7,8 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pay.milipay.common.error.BizException;
-import com.pay.milipay.risk.entity.LegalHoldPO;
-import com.pay.milipay.risk.mapper.LegalHoldMapper;
+import com.pay.milipay.risk.repository.model.LegalHoldPO;
+import com.pay.milipay.risk.repository.LegalHoldRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -19,10 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class LegalHoldServiceTest {
 
     @Mock
-    private LegalHoldMapper holdMapper;
+    private LegalHoldRepository holdMapper;
 
     private LegalHoldService service() {
-        return new LegalHoldService(holdMapper);
+        return new LegalHoldServiceImpl(holdMapper);
     }
 
     @Test

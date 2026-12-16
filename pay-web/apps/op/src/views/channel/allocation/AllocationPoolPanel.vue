@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { createIdempotencyKey, formatFen } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayQueryForm, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { useListFilter } from '@/composables/useListFilter'
 import {
   describeAllocationBlock,
   recycleQuota,
@@ -56,8 +57,23 @@ const error = ref('')
 
 const revokeForm = reactive({ source_no: '', mch_no: '', scene: '', reason: '' })
 
+/**
+ * 列表筛选（关键字 + 状态）。
+ *
+ * 机动池是"还能分给谁"的池子，快照里号源很多；没搜索无法定位某个号源。
+ * 明细表（detailRows）同样筛 —— 否则筛完主表，明细里还是全量，看的人会混。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter(
+  computed(() => props.rows),
+  {
+    searchable: (row) => [row.source_no, row.source_name, row.channel_name],
+    statusOf: (row) => row.status,
+    statusOptions: ['ENABLED', 'DISABLED']
+  }
+)
+
 const sourceRows = computed(() =>
-  props.rows.map((row) => ({
+  visibleRows.value.map((row) => ({
     ...row,
     total_display: formatFen(row.total_quota_fen),
     allocated_display: formatFen(row.allocated_fen),
@@ -68,7 +84,20 @@ const sourceRows = computed(() =>
 )
 
 const detailRows = computed(() =>
-  props.detailRows.map((row) => ({
+  props.detailRows
+    .filter((row) => {
+      // 明细跟着主表的筛选走：主表筛了号源，明细也只显示这些号源的分配关系
+      const kw = filters.keyword.trim().toLowerCase()
+      const st = filters.status
+      if (st && String(row.status ?? '') !== st) return false
+      if (!kw) return true
+      return (
+        row.source_no.toLowerCase().includes(kw) ||
+        row.mch_no.toLowerCase().includes(kw) ||
+        row.tenant_id.toLowerCase().includes(kw)
+      )
+    })
+    .map((row) => ({
     ...row,
     row_key: `${row.source_no}|${row.tenant_id}|${row.mch_no}|${row.scene ?? 'ALL'}`,
     allocated_display: formatFen(row.allocated_fen),
@@ -128,7 +157,30 @@ async function onRelease(): Promise<void> {
 
 <template>
   <section class="panel">
+    <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="号源编号 / 名称 / 渠道"
+          aria-label="按号源编号、名称或渠道搜索"
+        />
+      </label>
+      <label class="field">
+        <span>状态</span>
+        <select v-model="filters.status" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="ENABLED">启用</option>
+          <option value="DISABLED">停用</option>
+        </select>
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="panel__empty">当前没有匹配的号源。可以清空关键字或放宽状态条件。</p>
+
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="sourceRows"
       row-key="source_no"
@@ -184,6 +236,7 @@ async function onRelease(): Promise<void> {
     <p v-if="error" class="alert" role="alert">{{ error }}</p>
 
     <PayDataTable
+      :searchable="false"
       :columns="detailColumns"
       :rows="detailRows"
       row-key="row_key"

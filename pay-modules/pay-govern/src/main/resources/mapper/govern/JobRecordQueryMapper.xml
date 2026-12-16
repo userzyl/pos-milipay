@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.JobRecordQueryMapper">
+
+    <sql id="columns">
+        id, created_at, trace_id, tenant_id, job_no, job_code, batch_no, biz_no, shard_no,
+        planned_at, started_at, finished_at, total_cnt, fail_cnt, cost_ms, amount, status,
+        rerun_of, operator, trigger_type, fail_reason, rerun_count
+    </sql>
+
+    <sql id="where">
+        WHERE planned_at &gt;= #{from} AND planned_at &lt;= #{to}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        <if test="jobCode != null and jobCode != ''">AND job_code = #{jobCode}</if>
+        <if test="status != null and status != ''">
+            <choose>
+                <when test="status == 'SUCCESS' or status == 'OK'">
+                    AND status IN ('SUCCESS', 'PARTIAL')
+                </when>
+                <when test="status == 'FAIL'">AND status = 'FAILED'</when>
+                <otherwise>AND status = #{status}</otherwise>
+            </choose>
+        </if>
+        <if test="triggerType != null and triggerType != ''">AND trigger_type = #{triggerType}</if>
+        <if test="keyword != null and keyword != ''">
+            AND (job_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR job_code LIKE CONCAT('%', #{keyword}, '%')
+                 OR batch_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR biz_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR operator LIKE CONCAT('%', #{keyword}, '%')
+                 OR trace_id = #{keyword})
+        </if>
+    </sql>
+
+    <select id="searchCount" resultType="long">
+        SELECT COUNT(*) FROM job_record <include refid="where"/>
+    </select>
+
+    <select id="search" resultType="java.util.Map">
+        SELECT id AS id, created_at AS createdAt, trace_id AS traceId, tenant_id AS tenantId,
+               job_no AS jobNo, job_code AS jobCode, batch_no AS batchNo, biz_no AS bizNo,
+               shard_no AS shardNo, planned_at AS plannedAt, started_at AS startedAt,
+               finished_at AS finishedAt, total_cnt AS totalCnt, fail_cnt AS failCnt,
+               cost_ms AS costMs, amount AS amount, status AS status, rerun_of AS rerunOf,
+               operator AS operator, trigger_type AS triggerType,
+               fail_reason AS failReason, rerun_count AS rerunCount
+        FROM job_record <include refid="where"/>
+        ORDER BY planned_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findById" resultType="java.util.Map">
+        SELECT id AS id, created_at AS createdAt, trace_id AS traceId, tenant_id AS tenantId,
+               job_no AS jobNo, job_code AS jobCode, batch_no AS batchNo, biz_no AS bizNo,
+               shard_no AS shardNo, planned_at AS plannedAt, started_at AS startedAt,
+               finished_at AS finishedAt, total_cnt AS totalCnt, fail_cnt AS failCnt,
+               cost_ms AS costMs, amount AS amount, status AS status, rerun_of AS rerunOf,
+               operator AS operator, trigger_type AS triggerType,
+               fail_reason AS failReason, rerun_count AS rerunCount
+        FROM job_record
+        WHERE id = #{id}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        LIMIT 1
+    </select>
+
+    <select id="byTraceId" resultType="java.util.Map">
+        SELECT id AS id, created_at AS createdAt, trace_id AS traceId, tenant_id AS tenantId,
+               job_no AS jobNo, job_code AS jobCode, batch_no AS batchNo, biz_no AS bizNo,
+               shard_no AS shardNo, planned_at AS plannedAt, started_at AS startedAt,
+               finished_at AS finishedAt, total_cnt AS totalCnt, fail_cnt AS failCnt,
+               cost_ms AS costMs, amount AS amount, status AS status, rerun_of AS rerunOf,
+               operator AS operator, trigger_type AS triggerType,
+               fail_reason AS failReason, rerun_count AS rerunCount
+        FROM job_record
+        WHERE trace_id = #{traceId}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        ORDER BY planned_at ASC, id ASC
+    </select>
+
+</mapper>

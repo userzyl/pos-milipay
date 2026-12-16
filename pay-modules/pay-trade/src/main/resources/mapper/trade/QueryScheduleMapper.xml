@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.trade.mapper.QueryScheduleMapper">
+
+    <select id="selectByPayNo"
+            resultType="com.pay.milipay.trade.repository.model.QuerySchedulePO">
+        SELECT *
+        FROM query_schedule
+        WHERE tenant_id = #{tenantId}
+          AND pay_no = #{payNo}
+        LIMIT 1
+    </select>
+
+    <update id="advance">
+        UPDATE query_schedule
+        SET stage = #{stage},
+            next_query_at = #{nextQueryAt},
+            exhausted = #{exhausted},
+            updated_at = NOW(3),
+            updated_by = 'scheduler'
+        WHERE tenant_id = #{tenantId}
+          AND pay_no = #{payNo}
+    </update>
+</mapper>

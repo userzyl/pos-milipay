@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayStatStrip, type PayStatItem, type PayTableColumn } from '@pos-web/ui'
+import { computed, reactive, ref, watch 
+} from 'vue'
+import { createIdempotencyKey, formatDateTime, displayValue, statusLabel } from '@pos-web/shared'
+import {
+  PayDataTable,
+  PayStatStrip,
+  type PayStatItem,
+  type PayTableColumn,
+  PayStatusTag,
+  PayQueryForm,
+  PayModal
+} from '@pos-web/ui'
 import {
   fetchChannelMaintainWindows,
   saveChannelMaintainWindow,
@@ -9,10 +18,45 @@ import {
   type ChannelView
 } from '@/api/channel'
 import { session } from '@/stores/instance'
+import { useListFilter } from '@/composables/useListFilter'
 import ChannelPicker from './ChannelPicker.vue'
 
 /** 维护窗口：窗口内路由应主动绕行，避免把可预见的维护打成交易失败。 */
 const props = defineProps<{ channels: readonly ChannelView[] }>()
+
+/**
+ * 影响范围的可读化。
+ *
+ * 原实现直接渲染 `scope_json` 原文 —— 页面上会出现
+ * `{"scenes":["NATIVE","JSAPI"]}` 这样的裸 JSON。运营看不出这是
+ * "哪些支付场景在维护窗口内受影响"，更没法据此判断要不要通知商户。
+ *
+ * 这里把 JSON 解成中文短语：场景码走字典，渠道号原样（它是定位键）。
+ * 解析失败时退回原文而不是报错 —— 显示原文总好过整列空掉。
+ */
+function formatScope(raw: unknown): string {
+  const text = String(raw ?? '').trim()
+  if (!text) return '全渠道'
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>
+    const parts: string[] = []
+    if (Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
+      parts.push(`场景：${parsed.scenes.map((x) => statusLabel('sceneCode', String(x))).join('、')}`)
+    }
+    if (Array.isArray(parsed.channels) && parsed.channels.length > 0) {
+      parts.push(`渠道：${parsed.channels.join('、')}`)
+    }
+    if (Array.isArray(parsed.sources) && parsed.sources.length > 0) {
+      parts.push(`号源：${parsed.sources.join('、')}`)
+    }
+    if (parts.length > 0) return parts.join('；')
+    // 结构不认识：列出键名，至少让读者知道影响维度
+    const keys = Object.keys(parsed)
+    return keys.length > 0 ? `按 ${keys.join('、')} 限定` : '全渠道'
+  } catch {
+    return text
+  }
+}
 
 const auth = session().auth
 const readonly = auth.readonly === true
@@ -21,6 +65,20 @@ const canWrite = auth.can('channel.maintenance.write') && !readonly
 
 const selected = ref('')
 const rows = ref<readonly ChannelMaintainWindow[]>([])
+
+/**
+ * 列表筛选（关键字）。
+ *
+ * 接口不带筛选参数、全量返回，筛在页面内做 —— 走 `useListFilter`，
+ * 13 个列表页共用同一套行为（trim、大小写、空态区分"本来就没有"与"筛没了"）。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } =
+  useListFilter<ChannelMaintainWindow>(rows, {
+    searchable: (row) => [row.channel_code, row.scope_json, row.reason],
+    // 窗口状态走通用启用/停用字典（PLANNED/ACTIVE/DISABLED 都在里面）
+    statusOf: (row) => row.status,
+    statusOptions: ['PLANNED', 'ACTIVE', 'DISABLED']
+  })
 const loading = ref(false)
 const errorMessage = ref('')
 const notify = ref('')
@@ -157,7 +215,13 @@ async function save(): Promise<void> {
 watch(
   () => props.channels,
   (list) => {
-    if (!selected.value && list.length > 0) selected.value = list[0]?.channel_code ?? ''
+    if (!selected.value && list.length > 0) {
+      // 显式触发：父页面异步取回渠道后赋值，若只依赖 watch(selected) 的副作用，
+      // 首次进页面会出现"空表"，手动切换渠道才有数据（实测复现）。
+      selected.value = list[0]?.channel_code ?? ''
+      notify.value = ''
+      void load()
+    }
   },
   { immediate: true }
 )
@@ -187,9 +251,58 @@ watch(selected, () => {
         <button v-if="canWrite" type="button" class="button" @click="openCreate">新增窗口</button>
       </div>
 
-      <PayDataTable
+            <PayQueryForm @search="() => {}" @reset="clearFilters">
+
+
+        <label class="field">
+
+
+          <span>关键字</span>
+
+
+          <input
+
+
+            v-model="filters.keyword"
+
+
+            type="search"
+
+
+            placeholder="渠道 / 影响范围 / 原因"
+
+
+            aria-label="按渠道、影响范围或原因搜索"
+
+
+          />
+
+
+        </label>
+
+
+      
+        <label class="field">
+          <span>状态</span>
+          <select v-model="filters.status" aria-label="按状态筛选">
+            <option value="">全部</option>
+            <!--
+              维护窗口的新建记录状态恒为 PLANNED（见 fixture 的 maintain-window 保存端点），
+              所以这里只给这一个选项 —— 列上"生效中/已停用"这两个永远不会出现的值，
+              只会让人以为筛选坏了。
+            -->
+            <option value="PLANNED">{{ statusLabel('channelStatus', 'PLANNED') }}</option>
+          </select>
+        </label>
+      </PayQueryForm>
+
+
+
+      <p v-if="filteredOut" class="page__info">当前没有匹配的记录。可以清空关键字重试。</p>
+<PayDataTable
+      :searchable="false"
         :columns="columns"
-        :rows="rows"
+        :rows="visibleRows"
         row-key="window_start"
         :loading="loading"
         :error-text="errorMessage"
@@ -200,9 +313,14 @@ watch(selected, () => {
           <span v-if="column.key === 'window_start' || column.key === 'window_end'">
             {{ formatDateTime(record[column.key] as string | null) }}
           </span>
-          <span v-else-if="column.key === 'scope_json'">{{ record.scope_json || '全渠道' }}</span>
-          <span v-else-if="column.key === 'status'">{{ record.status }}</span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <span v-else-if="column.key === 'scope_json'">{{ formatScope(record.scope_json) }}</span>
+          
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          kind="channel"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
         <template #actions="{ record }">
           <button v-if="canWrite" type="button" class="link-button" @click="openEdit(record)">
@@ -212,7 +330,13 @@ watch(selected, () => {
       </PayDataTable>
     </template>
 
-    <form v-if="showForm && canWrite" class="form-grid" @submit.prevent="save">
+    <PayModal
+      :open="showForm && canWrite"
+      title="维护窗口配置"
+      width="lg"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="save">
       <label class="field">
         <span>开始时间</span>
         <input v-model="draft.window_start" type="datetime-local" />
@@ -243,5 +367,6 @@ watch(selected, () => {
         <button type="button" class="button is-ghost" @click="showForm = false">取消</button>
       </div>
     </form>
+    </PayModal>
   </div>
 </template>

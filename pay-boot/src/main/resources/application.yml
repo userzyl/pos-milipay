@@ -1,6 +1,14 @@
+# P0-C 说明：仓库无生产 profile（deploy/config 仅 ci/staging 示例，application-local.yml 不入库）。
+# 生产打包不另设 profile，以本文件为准；生产差异项（callback-base-url、server-egress-ip 等）用环境变量注入。
 server:
   port: 8080
   shutdown: graceful
+  # TRD-07：反代（Nginx proxy_pass）后按 X-Forwarded-* 还原真实客户端 IP。
+  # native 走 Tomcat RemoteIpValve，只信任 internal-proxies 内的代理，避免伪造头绕过白名单。
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${PAY_TRUSTED_PROXIES:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|::1}
 
 spring:
   application:
@@ -49,6 +57,46 @@ springdoc:
 pay:
   db:
     enabled: false
+  trade:
+    # M04：平台回调入口基地址（非敏感）。发给渠道的 notify_url 一律由平台生成，
+    # 形如 ${pay.trade.callback-base-url}/v1/callback/{channel}/{sourceNo}；
+    # 未配置时下单直接拒绝（ADAPTER_NOT_READY），商户传入的 notify_url 被忽略。
+    callback-base-url: ${PAY_TRADE_CALLBACK_BASE_URL:}
+    # S13：平台服务器出口 IP，微信 V2 付款码 spbill_create_ip 用（不是用户 IP）。
+    server-egress-ip: ${PAY_TRADE_SERVER_EGRESS_IP:}
+  channel:
+    # P1-10：凭证适用环境 LOCAL/SANDBOX/PROD。未配置按 PROD，fail-closed（M06）：
+    # 本地/联调库录入凭证若未显式指定 env，默认按 PROD 装配，避免误触达生产网关。
+    # LOCAL→SIMULATION、SANDBOX→SANDBOX、PROD→PROD（见 SourceAdapterResolver.spec）。
+    env: PROD
+    wxpay:
+      # P1-22：微信 API 主域名（W01）显式登记，默认官方域名。
+      base-url: https://api.mch.weixin.qq.com
+    alipay:
+      # P1-22：支付宝生产网关显式登记，默认官方域名。
+      gateway: https://openapi.alipay.com/gateway.do
+      # 09 §11.5：支付宝沙箱网关；SANDBOX 凭证装配时使用（沙箱值 N9 未核实，联调环境可覆盖）。
+      sandbox-gateway: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  identity:
+    mfa:
+      # P0-C：平台岗强制 TOTP MFA。生产必须 true（本文件即生产有效配置）；
+      # 如需临时关闭必须走部署审批并在对应 profile 显式覆盖。
+      enforce-platform: true
+  isolation:
+    # 闸四（MyBatis 租户谓词校验）：B2 已全量租户化 update/delete 并补齐平台上下文，
+    # TableRegistry 覆盖 156/156 表后强制生效；缺谓词即 fail-closed。
+    enforce: true
+    expected-tables: 159
+  job:
+    xxl:
+      # 默认 false：不连接调度中心，避免本地/测试拉起执行器端口。生产置 true。
+      enabled: false
+      admin-addresses: http://127.0.0.1:8088/xxl-job-admin
+      appname: milipay-executor
+      port: 9999
+      access-token:
+      log-path: ./logs/xxl-job
+      log-retention-days: 30
 
 logging:
   config: classpath:logback-spring.xml

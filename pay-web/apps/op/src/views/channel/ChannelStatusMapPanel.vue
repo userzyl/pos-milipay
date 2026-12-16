@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayStatStrip, type PayStatItem, type PayTableColumn } from '@pos-web/ui'
+import { computed, reactive, ref, watch 
+} from 'vue'
+import { createIdempotencyKey, formatDateTime, displayValue, dictOptions, statusLabel } from '@pos-web/shared'
+import {
+  PayDataTable,
+  PayStatStrip,
+  type PayStatItem,
+  type PayTableColumn,
+  PayStatusTag,
+  PayQueryForm,
+  PayModal
+} from '@pos-web/ui'
 import {
   fetchChannelStatusMaps,
   saveChannelStatusMap,
@@ -9,6 +18,7 @@ import {
   type ChannelView
 } from '@/api/channel'
 import { session } from '@/stores/instance'
+import { useListFilter } from '@/composables/useListFilter'
 import ChannelPicker from './ChannelPicker.vue'
 
 /** 渠道原始状态 → 平台状态：未命中映射时交易会落“未知态”，必须逐条对齐。 */
@@ -23,6 +33,20 @@ const PLATFORM_STATUSES = ['SUCCESS', 'FAILED', 'PAYING', 'CLOSED', 'UNKNOWN']
 
 const selected = ref('')
 const rows = ref<readonly ChannelStatusMap[]>([])
+
+/**
+ * 列表筛选（关键字）。
+ *
+ * 接口不带筛选参数、全量返回，筛在页面内做 —— 走 `useListFilter`，
+ * 13 个列表页共用同一套行为（trim、大小写、空态区分"本来就没有"与"筛没了"）。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } =
+  useListFilter<ChannelStatusMap>(rows, {
+  searchable: (row) => [row.raw_code, row.reason],
+  // 平台的落点状态走 `statusMapResult`（成功/失败/未知），不是渠道原始码
+  statusOf: (row) => row.platform_status,
+  statusOptions: ['SUCCESS', 'FAILED', 'UNKNOWN']
+})
 const loading = ref(false)
 const errorMessage = ref('')
 const notify = ref('')
@@ -143,7 +167,13 @@ async function save(): Promise<void> {
 watch(
   () => props.channels,
   (list) => {
-    if (!selected.value && list.length > 0) selected.value = list[0]?.channel_code ?? ''
+    if (!selected.value && list.length > 0) {
+      // 显式触发：父页面异步取回渠道后赋值，若只依赖 watch(selected) 的副作用，
+      // 首次进页面会出现"空表 + KPI 全 0"，手动切换渠道才有数据（实测复现）。
+      selected.value = list[0]?.channel_code ?? ''
+      notify.value = ''
+      void load()
+    }
   },
   { immediate: true }
 )
@@ -173,9 +203,53 @@ watch(selected, () => {
         <button v-if="canWrite" type="button" class="button" @click="openCreate">新增映射</button>
       </div>
 
-      <PayDataTable
+            <PayQueryForm @search="() => {}" @reset="clearFilters">
+
+
+        <label class="field">
+
+
+          <span>关键字</span>
+
+
+          <input
+
+
+            v-model="filters.keyword"
+
+
+            type="search"
+
+
+            placeholder="原始状态 / 平台状态 / 说明"
+
+
+            aria-label="按原始状态、平台状态或说明搜索"
+
+
+          />
+
+
+        </label>
+
+
+      
+        <label class="field">
+          <span>平台状态</span>
+          <select v-model="filters.status" aria-label="按平台状态筛选">
+            <option value="">全部</option>
+            <option v-for="item in dictOptions('statusMapResult')" :key="item.value" :value="item.value">{{ item.label }}</option>
+          </select>
+        </label>
+      </PayQueryForm>
+
+
+
+      <p v-if="filteredOut" class="page__info">当前没有匹配的记录。可以清空关键字重试。</p>
+<PayDataTable
+      :searchable="false"
         :columns="columns"
-        :rows="rows"
+        :rows="visibleRows"
         row-key="raw_code"
         :loading="loading"
         :error-text="errorMessage"
@@ -186,10 +260,21 @@ watch(selected, () => {
           <span v-if="column.key === 'retryable'">
             {{ Number(record.retryable) === 1 ? '可重试' : '不可重试' }}
           </span>
+          <PayStatusTag
+            v-else-if="column.key === 'platform_status'"
+            dict="statusMapResult"
+            :code="String(record['platform_status'] ?? '')"
+          />
+          <!--
+            渠道原始状态：**故意保留渠道原话**（SUCCESS / TRADE_SUCCESS / 0000）。
+            运营排障时要拿这个码去对渠道文档，翻译成中文会失去追溯价值。
+            `cell-raw` 标记同时告诉英文审计脚本"这里是原始码，不要报"。
+          -->
+          <span v-else-if="column.key === 'raw_code'" class="cell-raw">{{ record.raw_code }}</span>
           <span v-else-if="column.key === 'effective_from'">
             {{ formatDateTime(record.effective_from as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
         <template #actions="{ record }">
           <button v-if="canWrite" type="button" class="link-button" @click="openEdit(record)">
@@ -199,7 +284,13 @@ watch(selected, () => {
       </PayDataTable>
     </template>
 
-    <form v-if="showForm && canWrite" class="form-grid" @submit.prevent="save">
+    <PayModal
+      :open="showForm && canWrite"
+      title="状态映射配置"
+      width="lg"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="save">
       <label class="field">
         <span>渠道原始状态码</span>
         <input v-model="draft.raw_code" placeholder="如 TRADE_SUCCESS" />
@@ -207,7 +298,7 @@ watch(selected, () => {
       <label class="field">
         <span>平台状态</span>
         <select v-model="draft.platform_status">
-          <option v-for="item in PLATFORM_STATUSES" :key="item" :value="item">{{ item }}</option>
+          <option v-for="item in PLATFORM_STATUSES" :key="item" :value="item">{{ statusLabel('payStatus', item) }}</option>
         </select>
       </label>
       <label class="field">
@@ -234,5 +325,6 @@ watch(selected, () => {
         <button type="button" class="button is-ghost" @click="showForm = false">取消</button>
       </div>
     </form>
+    </PayModal>
   </div>
 </template>

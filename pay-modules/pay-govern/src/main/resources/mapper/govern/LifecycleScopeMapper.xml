@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.LifecycleScopeMapper">
+    <select id="findAccountNos" resultType="java.lang.String"><![CDATA[
+SELECT account_no FROM account WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <delete id="cleanupOutbox"><![CDATA[
+DELETE FROM outbox_message WHERE tenant_id = #{tenantId} AND status IN ('PUBLISHED','DEAD') AND created_at < #{before}
+    ]]></delete>
+    <delete id="destroyOutbox"><![CDATA[
+DELETE FROM outbox_message WHERE tenant_id = #{tenantId}
+    ]]></delete>
+    <insert id="insertDestroyRecordWithProof"><![CDATA[
+INSERT INTO destroy_record (destroy_no, data_scope, data_class, row_cnt, approval_no, method, executed_by, executed_at, verify_ref, created_by) VALUES (#{destroyNo}, #{dataScope}, 'SENSITIVE', #{rowCnt}, #{approvalNo}, 'OVERWRITE', 'SYSTEM', NOW(3), #{verifyRef}, 'SYSTEM')
+    ]]></insert>
+</mapper>

@@ -1,0 +1,32 @@
+{
+  "title": "路由可达性 · op",
+  "at": "2026-12-14T08:55:14.970Z",
+  "pass": 4,
+  "fail": 0,
+  "total": 52,
+  "notFound": [],
+  "redirected": [],
+  "emptyPage": [],
+  "items": [
+    {
+      "pass": true,
+      "name": "登录成功",
+      "detail": ""
+    },
+    {
+      "pass": true,
+      "name": "菜单叶子无 404",
+      "detail": "0/52 落 404：\n      "
+    },
+    {
+      "pass": true,
+      "name": "菜单叶子未被重定向到别的页",
+      "detail": "0 条被重定向：\n      "
+    },
+    {
+      "pass": true,
+      "name": "菜单叶子都有实际内容",
+      "detail": "0 条内容过少：\n      "
+    }
+  ]
+}

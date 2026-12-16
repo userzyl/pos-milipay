@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { usePagedList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
+import { createIdempotencyKey, formatDateTime, dictOptions, statusLabel } from '@pos-web/shared'
 import {
   PayDataTable,
   PayDetailPanel,
+  PayModal,
   PayQueryForm,
   PayStatStrip,
   PayStatusTag,
@@ -12,18 +13,39 @@ import {
   type PayStatItem,
   type PayTableColumn
 } from '@pos-web/ui'
-import { closeTenant, fetchTenantDetail, fetchTenants, type TenantLifecycle } from '@/api/saas'
+import {
+  closeTenant,
+  createTenant,
+  deleteTenant,
+  fetchPlans,
+  fetchTenantDetail,
+  fetchTenants,
+  updateTenant,
+  type SaasPlan,
+  type TenantLifecycle,
+  type TenantSaveRequest
+} from '@/api/saas'
 import { session } from '@/stores/instance'
 import ExportButton from '@/components/ExportButton.vue'
 
-/** P-OP-14 租户生命周期（saas.tenant.page）；列表/详情/注销。 */
+/**
+ * P-OP-14 租户管理（saas.tenant.page）。
+ *
+ * 对齐通用后台（yudao 租户管理 + 租户套餐关系）的增删改查：
+ *   租户 → 绑定套餐（saas_plan，含套餐菜单权限菜单范围）→ 角色授权做减法。
+ * 列表支持按租户编号 / 名称 / 联系人搜索、按状态与套餐筛选；
+ * 新增与修改通过居中弹窗完成，删除与注销均需二次确认。
+ */
 const auth = session().auth
 const readonly = auth.readonly === true
 const canPage = auth.can('saas.tenant.page')
 const canDetail = auth.can('saas.tenant.detail')
+const canCreate = auth.can('saas.tenant.create') && !readonly
+const canUpdate = auth.can('saas.tenant.update') && !readonly
+const canDelete = auth.can('saas.tenant.delete') && !readonly
 const canClose = auth.can('saas.tenant.close') && !readonly
 
-const filters = reactive({ tenant_id: '', status: '', keyword: '' })
+const filters = reactive({ tenant_id: '', status: '', plan_no: '', keyword: '' })
 const {
   rows,
   status: listStatus,
@@ -34,12 +56,15 @@ const {
   load,
   search,
   reset,
-  setPage
+  setPage,
+  afterDelete
 } = usePagedList<TenantLifecycle>(fetchTenants)
 
+const plans = ref<readonly SaasPlan[]>([])
 const detail = ref<TenantLifecycle | null>(null)
 const detailLoading = ref(false)
 const actionError = ref('')
+const notice = ref('')
 
 const tableState = computed(() => (canPage ? listStatus.value : 'forbidden'))
 
@@ -62,24 +87,52 @@ const stats = computed<readonly PayStatItem[]>(() => {
 })
 
 const columns: readonly PayTableColumn[] = [
-  { key: 'tenant_id', title: '租户', dataIndex: 'tenant_id', width: 130 },
-  { key: 'tenant_type', title: '类型', dataIndex: 'tenant_type', width: 90 },
-  { key: 'status', title: '状态', dataIndex: 'status', width: 100 },
-  { key: 'plan_no', title: '套餐', dataIndex: 'plan_no', width: 110 },
-  { key: 'trial_end_at', title: '试用到期', dataIndex: 'trial_end_at', width: 170 },
-  { key: 'activated_at', title: '转正时间', dataIndex: 'activated_at', width: 170 },
-  { key: 'actions', title: '操作', dataIndex: 'actions', width: 140 }
+  { key: 'tenant_id', title: '租户编号', dataIndex: 'tenant_id', width: 100, priority: 1 },
+  { key: 'tenant_name', title: '租户名', dataIndex: 'tenant_name', width: 180, priority: 1 },
+  { key: 'plan_no', title: '租户套餐', dataIndex: 'plan_no', width: 130, priority: 1 },
+  { key: 'tenant_type', title: '租户类型', dataIndex: 'tenant_type', width: 100, priority: 2 },
+  { key: 'contact_name', title: '联系人', dataIndex: 'contact_name', width: 90, priority: 2 },
+  { key: 'contact_mobile', title: '联系手机', dataIndex: 'contact_mobile', width: 120, priority: 3 },
+  { key: 'account_count', title: '账号额度', dataIndex: 'account_count', width: 90, align: 'right', priority: 3 },
+  { key: 'expire_at', title: '过期时间', dataIndex: 'expire_at', width: 150, priority: 2 },
+  { key: 'status', title: '状态', dataIndex: 'status', width: 90, priority: 1 },
+  { key: 'actions', title: '操作', dataIndex: 'actions', width: 210, priority: 1 }
 ]
+
+const planLabelMap = computed(() => {
+  const map = new Map<string, string>()
+  for (const plan of plans.value) {
+    map.set(plan.plan_no, plan.plan_name)
+  }
+  return map
+})
+
+function planLabel(planNo: string | null | undefined): string {
+  if (!planNo) return '未绑定套餐'
+  return planLabelMap.value.get(planNo) ?? statusLabel('saasPlan', planNo)
+}
+
+const planOptions = computed(() =>
+  plans.value.filter((plan) => plan.status === 'ACTIVE')
+)
 
 const detailItems = computed<readonly PayDetailItem[]>(() => {
   const value = detail.value
   if (!value) return []
   return [
     { label: '生命周期号', value: value.lifecycle_no },
-    { label: '租户', value: value.tenant_id },
-    { label: '类型', value: value.tenant_type },
-    { label: '状态', value: value.status },
-    { label: '套餐', value: value.plan_no || '—' },
+    { label: '租户编号', value: value.tenant_id },
+    { label: '租户名称', value: value.tenant_name || '—' },
+    { label: '租户类型', value: statusLabel('tenantType', value.tenant_type) },
+    { label: '状态', value: statusLabel('tenant', value.status) },
+    { label: '租户套餐', value: planLabel(value.plan_no) },
+    { label: '联系人', value: value.contact_name || '—' },
+    { label: '联系手机', value: value.contact_mobile || '—' },
+    {
+      label: '账号额度',
+      value: value.account_count === null || value.account_count === undefined ? '不限' : String(value.account_count)
+    },
+    { label: '套餐到期', value: formatDateTime(value.expire_at) },
     { label: '归属商务', value: value.owner_staff || '—' },
     { label: '试用开始', value: formatDateTime(value.trial_start_at) },
     { label: '试用到期', value: formatDateTime(value.trial_end_at) },
@@ -88,7 +141,8 @@ const detailItems = computed<readonly PayDetailItem[]>(() => {
     { label: '冻结时间', value: formatDateTime(value.frozen_at) },
     { label: '注销时间', value: formatDateTime(value.closed_at) },
     { label: '数据清除到期', value: formatDateTime(value.purge_due_at) },
-    { label: '注销原因', value: value.close_reason || '—' }
+    { label: '注销原因', value: value.close_reason || '—' },
+    { label: '备注', value: value.remark || '—' }
   ]
 })
 
@@ -96,18 +150,22 @@ function queryParams() {
   return {
     tenant_id: filters.tenant_id || undefined,
     status: filters.status || undefined,
+    plan_no: filters.plan_no || undefined,
     keyword: filters.keyword || undefined
   }
 }
 
 function onSearch(): void {
+  actionError.value = ''
   void search(queryParams())
 }
 
 function onReset(): void {
   filters.tenant_id = ''
   filters.status = ''
+  filters.plan_no = ''
   filters.keyword = ''
+  actionError.value = ''
   void reset()
 }
 
@@ -118,6 +176,15 @@ function errorOf(caught: unknown): string {
     return requestId ? `${caught.message}（request_id：${requestId}）` : caught.message
   }
   return '操作失败，请稍后重试'
+}
+
+async function loadPlans(): Promise<void> {
+  try {
+    plans.value = await fetchPlans()
+  } catch {
+    // 套餐下拉失败不阻塞租户列表；表格仍可显示租户自身字段。
+    plans.value = []
+  }
 }
 
 async function openDetail(row: Record<string, unknown>): Promise<void> {
@@ -132,6 +199,172 @@ async function openDetail(row: Record<string, unknown>): Promise<void> {
   }
 }
 
+/* ── 租户新增 / 修改弹窗 ─────────────────────────────────── */
+const formOpen = ref(false)
+const editing = ref<TenantLifecycle | null>(null)
+const formSaving = ref(false)
+const formError = ref('')
+const form = reactive({
+  tenant_id: '',
+  tenant_name: '',
+  tenant_type: 'MERCHANT',
+  plan_no: '',
+  contact_name: '',
+  contact_mobile: '',
+  account_count: '',
+  expire_at: '',
+  trial_end: '',
+  onboard_channel: 'SELF',
+  owner_staff: '',
+  remark: ''
+})
+
+const tenantTypeOptions = dictOptions('tenantType')
+const onboardOptions = [
+  { value: 'SELF', label: '自助注册' },
+  { value: 'SALES', label: '商务代开' },
+  { value: 'IMPORT', label: '批量导入' }
+]
+
+function toInputTime(value: string | null | undefined): string {
+  if (!value) return ''
+  return value.replace(' ', 'T').slice(0, 16)
+}
+
+function fromInputTime(value: string): string | null {
+  if (!value.trim()) return null
+  return value.length === 16 ? `${value}:00` : value
+}
+
+function resetForm(): void {
+  form.tenant_id = ''
+  form.tenant_name = ''
+  form.tenant_type = 'MERCHANT'
+  form.plan_no = ''
+  form.contact_name = ''
+  form.contact_mobile = ''
+  form.account_count = ''
+  form.expire_at = ''
+  form.trial_end = ''
+  form.onboard_channel = 'SELF'
+  form.owner_staff = ''
+  form.remark = ''
+  formError.value = ''
+}
+
+function openCreate(): void {
+  if (!canCreate) return
+  editing.value = null
+  resetForm()
+  formOpen.value = true
+}
+
+function openEdit(row: Record<string, unknown>): void {
+  if (!canUpdate) return
+  const tenantId = String(row['tenant_id'] ?? '')
+  const current = rows.value.find((item) => item.tenant_id === tenantId) ?? null
+  editing.value = current
+  resetForm()
+  form.tenant_id = tenantId
+  form.tenant_name = current?.tenant_name ?? String(row['tenant_name'] ?? '')
+  form.tenant_type = current?.tenant_type ?? String(row['tenant_type'] ?? 'MERCHANT')
+  form.plan_no = current?.plan_no ?? String(row['plan_no'] ?? '')
+  form.contact_name = current?.contact_name ?? ''
+  form.contact_mobile = current?.contact_mobile ?? ''
+  form.account_count =
+    current?.account_count === null || current?.account_count === undefined
+      ? ''
+      : String(current.account_count)
+  form.expire_at = toInputTime(current?.expire_at)
+  form.trial_end = toInputTime(current?.trial_end_at)
+  form.onboard_channel = current?.onboard_channel || 'SELF'
+  form.owner_staff = current?.owner_staff ?? ''
+  form.remark = current?.remark ?? ''
+  formOpen.value = true
+}
+
+function buildPayload(): TenantSaveRequest | null {
+  const tenantId = form.tenant_id.trim()
+  const tenantName = form.tenant_name.trim()
+  if (!tenantId) {
+    formError.value = '请填写租户编号'
+    return null
+  }
+  if (!tenantName) {
+    formError.value = '请填写租户名称'
+    return null
+  }
+  let accountCount: number | null = null
+  if (form.account_count.trim()) {
+    const parsed = Number(form.account_count)
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      formError.value = '账号额度必须是非负整数'
+      return null
+    }
+    accountCount = parsed
+  }
+  if (form.contact_mobile.trim() && !/^[0-9+\-\s]{6,20}$/.test(form.contact_mobile.trim())) {
+    formError.value = '联系手机格式不正确'
+    return null
+  }
+  return {
+    tenant_id: tenantId,
+    tenant_name: tenantName,
+    tenant_type: form.tenant_type || 'MERCHANT',
+    plan_no: form.plan_no || null,
+    contact_name: form.contact_name.trim() || null,
+    contact_mobile: form.contact_mobile.trim() || null,
+    account_count: accountCount,
+    expire_at: fromInputTime(form.expire_at),
+    trial_end: fromInputTime(form.trial_end),
+    onboard_channel: form.onboard_channel || 'SELF',
+    owner_staff: form.owner_staff.trim() || null,
+    remark: form.remark.trim() || null
+  }
+}
+
+async function save(): Promise<void> {
+  if (!editing.value && !canCreate) return
+  if (editing.value && !canUpdate) return
+  formError.value = ''
+  const payload = buildPayload()
+  if (!payload) return
+  formSaving.value = true
+  actionError.value = ''
+  try {
+    if (editing.value) {
+      await updateTenant(payload, createIdempotencyKey())
+      notice.value = `已修改租户「${payload.tenant_name}」。`
+    } else {
+      await createTenant(payload, createIdempotencyKey())
+      notice.value = `已新增租户「${payload.tenant_name}」，初始状态为试用中。`
+    }
+    formOpen.value = false
+    editing.value = null
+    await load()
+  } catch (caught) {
+    formError.value = errorOf(caught)
+  } finally {
+    formSaving.value = false
+  }
+}
+
+async function removeTenant(row: Record<string, unknown>): Promise<void> {
+  if (!canDelete) return
+  const tenantId = String(row['tenant_id'] ?? '')
+  const name = String(row['tenant_name'] ?? tenantId)
+  if (!window.confirm(`确定删除租户「${name}」？该操作不可恢复。`)) return
+  actionError.value = ''
+  try {
+    await deleteTenant(tenantId, createIdempotencyKey())
+    notice.value = `已删除租户「${name}」。`
+    const rolled = await afterDelete(rows.value.length - 1)
+    if (!rolled) await load()
+  } catch (caught) {
+    actionError.value = errorOf(caught)
+  }
+}
+
 async function close(row: Record<string, unknown>): Promise<void> {
   const tenantId = String(row['tenant_id'] ?? '')
   const approvalNo = window.prompt(`注销租户 ${tenantId}，请输入审批单号`)
@@ -139,6 +372,7 @@ async function close(row: Record<string, unknown>): Promise<void> {
   actionError.value = ''
   try {
     await closeTenant({ tenant_id: tenantId, approval_no: approvalNo }, createIdempotencyKey())
+    notice.value = `已提交租户「${tenantId}」注销。`
     await load()
   } catch (caught) {
     actionError.value = errorOf(caught)
@@ -147,35 +381,52 @@ async function close(row: Record<string, unknown>): Promise<void> {
 
 onMounted(() => {
   void load()
+  void loadPlans()
 })
 </script>
 
 <template>
-  <section class="page glass-page page-enter">
+  <section class="page page-enter">
     <header class="page__header">
       <div>
-        <h1 class="page__title">租户生命周期</h1>
-        <p class="page__hint">租户查询、详情与注销。</p>
+        <h1 class="page__title">租户管理</h1>
+        <p class="page__hint">
+          租户查询、新增、修改、删除与注销；租户套餐决定可开放的菜单范围（套餐菜单权限 ∩ 角色授权）。
+        </p>
       </div>
-      <ExportButton
-        path="/v1/admin/govern/tenants/export"
-        permission="saas.tenant.export"
-        export-type="租户"
-        label="导出租户"
-        :query="{ status: filters.status || undefined }"
-      />
+      <div class="page__actions">
+        <ExportButton
+          path="/v1/admin/govern/tenants/export"
+          permission="saas.tenant.export"
+          export-type="租户"
+          label="导出租户"
+          :query="{ status: filters.status || undefined }"
+        />
+        <button v-if="canCreate" type="button" class="primary-button" @click="openCreate">
+          新增租户
+        </button>
+      </div>
     </header>
 
     <PayStatStrip :items="stats" label="租户概览" />
 
     <PayQueryForm :loading="listStatus === 'loading'" @search="onSearch" @reset="onReset">
       <label class="field">
-        <span>租户 ID</span>
+        <span>租户编号</span>
         <input v-model="filters.tenant_id" placeholder="精确匹配" />
       </label>
       <label class="field">
         <span>关键字</span>
-        <input v-model="filters.keyword" placeholder="租户/名称" />
+        <input v-model="filters.keyword" placeholder="租户名 / 联系人 / 手机" />
+      </label>
+      <label class="field">
+        <span>租户套餐</span>
+        <select v-model="filters.plan_no">
+          <option value="">全部套餐</option>
+          <option v-for="plan in plans" :key="plan.plan_no" :value="plan.plan_no">
+            {{ plan.plan_name }}（{{ plan.plan_no }}）
+          </option>
+        </select>
       </label>
       <label class="field">
         <span>状态</span>
@@ -190,6 +441,7 @@ onMounted(() => {
       </label>
     </PayQueryForm>
 
+    <p v-if="notice" class="page__notice" role="status">{{ notice }}</p>
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 
     <PayDetailPanel
@@ -201,6 +453,7 @@ onMounted(() => {
     />
 
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="rows"
       row-key="tenant_id"
@@ -216,23 +469,49 @@ onMounted(() => {
       @page-change="setPage"
     >
       <template #bodyCell="{ column, record }">
-        <PayStatusTag
-          v-if="column.key === 'status'"
-          kind="tenant"
-          :code="String(record.status ?? '')"
-        />
-        <span v-else-if="column.key === 'trial_end_at' || column.key === 'activated_at'">
-          {{ formatDateTime(String(record[column.key] ?? '')) }}
-        </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <template v-if="column.key === 'tenant_id'">
+          <span class="cell-code">{{ record['tenant_id'] }}</span>
+        </template>
+        <template v-else-if="column.key === 'tenant_name'">
+          {{ record['tenant_name'] || '—' }}
+        </template>
+        <template v-else-if="column.key === 'plan_no'">
+          <span class="plan-tag">{{ planLabel(record['plan_no'] as string | null | undefined) }}</span>
+        </template>
+        <template v-else-if="column.key === 'tenant_type'">
+          <PayStatusTag dict="tenantType" :code="String(record['tenant_type'] ?? '')" />
+        </template>
+        <template v-else-if="column.key === 'account_count'">
+          {{ record['account_count'] === null || record['account_count'] === undefined ? '不限' : record['account_count'] }}
+        </template>
+        <template v-else-if="column.key === 'expire_at'">
+          {{ formatDateTime(record['expire_at'] as string | null | undefined) }}
+        </template>
+        <template v-else-if="column.key === 'status'">
+          <PayStatusTag kind="tenant" :code="String(record['status'] ?? '')" />
+        </template>
+        <template v-else>
+          {{ record[column.key] || '—' }}
+        </template>
       </template>
 
       <template #actions="{ record }">
         <button v-if="canDetail" type="button" class="link-button" @click="openDetail(record)">
           详情
         </button>
+        <button v-if="canUpdate" type="button" class="link-button" @click="openEdit(record)">
+          修改
+        </button>
         <button
-          v-if="canClose && record.status !== 'CLOSED'"
+          v-if="canDelete"
+          type="button"
+          class="link-button is-danger"
+          @click="removeTenant(record)"
+        >
+          删除
+        </button>
+        <button
+          v-if="canClose && record['status'] !== 'CLOSED'"
           type="button"
           class="link-button is-danger"
           @click="close(record)"
@@ -241,6 +520,97 @@ onMounted(() => {
         </button>
       </template>
     </PayDataTable>
+
+    <!-- 租户新增 / 修改 -->
+    <PayModal
+      :open="formOpen"
+      :title="editing ? `修改租户 · ${editing.tenant_id}` : '新增租户'"
+      :subtitle="editing ? '只修改档案字段；生命周期状态由状态流转与注销流程控制。' : '初始状态为试用中（TRIAL），可通过套餐绑定菜单权限。'"
+      width="lg"
+      @close="formOpen = false"
+    >
+      <form class="tenant-form" @submit.prevent="save">
+        <label class="form-field">
+          <span>租户编号 <em>*</em></span>
+          <input
+            v-model="form.tenant_id"
+            :disabled="Boolean(editing)"
+            maxlength="32"
+            placeholder="如 T202600001"
+          />
+        </label>
+        <label class="form-field">
+          <span>租户名称 <em>*</em></span>
+          <input v-model="form.tenant_name" maxlength="128" placeholder="如 张三餐饮管理有限公司" />
+        </label>
+        <label class="form-field">
+          <span>租户套餐</span>
+          <select v-model="form.plan_no">
+            <option value="">暂不绑定套餐</option>
+            <option v-for="plan in planOptions" :key="plan.plan_no" :value="plan.plan_no">
+              {{ plan.plan_name }}（{{ plan.plan_no }}）
+            </option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>租户类型</span>
+          <select v-model="form.tenant_type">
+            <option v-for="item in tenantTypeOptions" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>联系人</span>
+          <input v-model="form.contact_name" maxlength="64" placeholder="联系人姓名" />
+        </label>
+        <label class="form-field">
+          <span>联系手机</span>
+          <input v-model="form.contact_mobile" maxlength="32" placeholder="如 13800138000" />
+        </label>
+        <label class="form-field">
+          <span>账号额度</span>
+          <input v-model="form.account_count" inputmode="numeric" placeholder="不填表示不限" />
+        </label>
+        <label class="form-field">
+          <span>套餐过期时间</span>
+          <input v-model="form.expire_at" type="datetime-local" />
+        </label>
+        <label class="form-field">
+          <span>试用结束时间</span>
+          <input v-model="form.trial_end" type="datetime-local" />
+        </label>
+        <label class="form-field">
+          <span>获客渠道</span>
+          <select v-model="form.onboard_channel">
+            <option v-for="item in onboardOptions" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+        </label>
+        <label class="form-field">
+          <span>归属商务</span>
+          <input v-model="form.owner_staff" maxlength="64" placeholder="可选" />
+        </label>
+        <label class="form-field form-field--wide">
+          <span>备注</span>
+          <textarea v-model="form.remark" rows="2" maxlength="256" placeholder="变更说明 / 备注（可选）" />
+        </label>
+        <p v-if="formError" class="form-error form-field--wide" role="alert">{{ formError }}</p>
+        <div class="form-actions form-field--wide">
+          <button type="button" class="button-ghost" :disabled="formSaving" @click="formOpen = false">
+            取消
+          </button>
+          <button
+            type="submit"
+            class="primary-button"
+            :disabled="formSaving || (editing ? !canUpdate : !canCreate)"
+          >
+            {{ formSaving ? '保存中…' : '保存' }}
+          </button>
+        </div>
+      </form>
+    </PayModal>
   </section>
 </template>
 
@@ -253,202 +623,189 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
+.page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.page__title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.page__hint {
+  max-width: 760px;
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
 .field input,
-.field select {
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--pay-color-border);
-  border-radius: var(--pay-radius);
+.field select,
+.form-field input,
+.form-field select,
+.form-field textarea {
+  height: 34px;
+  padding: 0 10px;
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.field input:focus,
+.field select:focus,
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.page__notice {
+  padding: 8px 12px;
+  margin: 0 0 12px;
+  color: var(--up);
+  font-size: 13px;
+  background: var(--up-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.page__error {
+  padding: 8px 12px;
+  margin: 0 0 12px;
+  color: var(--down);
+  font-size: 13px;
+  background: var(--down-soft);
+  border: 1px solid var(--down-border, var(--border));
+  border-radius: var(--radius-sm);
+}
+
+.cell-code {
+  color: var(--ink-2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  color: var(--accent);
+  font-size: 12px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+}
+
+.link-button {
+  padding: 0;
+  margin-right: 8px;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 13px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
 }
 
 .link-button.is-danger {
-  color: var(--pay-color-danger);
-}
-/* ── 玻璃拟态皮肤：优先使用 packages/ui 令牌，未生效时回退（不改 packages/ui） ── */
-@keyframes glass-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  color: var(--down);
 }
 
-.glass-page.page-enter {
-  animation: glass-rise var(--dur-base, 420ms) var(--ease-out, cubic-bezier(0.22, 0.61, 0.36, 1))
-    both;
+.primary-button {
+  height: 34px;
+  padding: 0 14px;
+  color: var(--on-accent);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  background-color: var(--accent);
+  background-image: var(--accent-gradient);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
-.glass-page :deep(.pay-stat-strip),
-.glass-page :deep(.pay-query-form),
-.glass-page :deep(.pay-data-table),
-.glass-page :deep(.pay-tabs),
-.glass-page :deep(.pay-detail-panel),
-.glass-page :deep(.pay-page-state),
-.glass-page :deep(.form-grid),
-.glass-page :deep(.block),
-.glass-page :deep(.card) {
-  background: var(--glass-bg, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.18));
-  border-radius: var(--radius-lg, 18px);
-  box-shadow: var(--glass-shadow, 0 18px 46px rgba(15, 23, 42, 0.14));
-  backdrop-filter: blur(18px) saturate(1.25);
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
-.glass-page .page__title,
-.glass-page :deep(.pane__title),
-.glass-page :deep(.block__title),
-.glass-page :deep(.card__title) {
-  background: var(--brand-gradient, linear-gradient(120deg, var(--accent), var(--accent-2)));
-  background-clip: text;
-  color: transparent;
-  -webkit-background-clip: text;
+.button-ghost {
+  height: 34px;
+  padding: 0 14px;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
 }
 
-.glass-page :deep(.pay-stat-strip__item.is-lead) {
-  background: var(--brand-gradient-soft, var(--accent-soft));
+.tenant-form {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
-.glass-page :deep(.pay-data-table__table th) {
-  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(10px);
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: 12px;
 }
 
-.glass-page :deep(.pay-data-table__table td) {
-  background: transparent;
+.form-field em {
+  color: var(--down);
+  font-style: normal;
 }
 
-.glass-page :deep(.pay-data-table__table tbody tr:hover td) {
-  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.12));
+.form-field--wide {
+  grid-column: 1 / -1;
 }
 
-.glass-page :deep(.pay-query-form__submit),
-.glass-page :deep(.button:not(.is-ghost):not(.is-danger):not(.is-danger-solid)) {
-  background-color: transparent;
-  background-image: var(--brand-gradient, linear-gradient(120deg, var(--accent), var(--accent-2)));
-  border-color: transparent;
+.form-field textarea {
+  height: auto;
+  min-height: 60px;
+  padding: 8px 10px;
+  resize: vertical;
 }
 
-.glass-page :deep(.pay-query-form__submit:hover:not(:disabled)),
-.glass-page
-  :deep(.button:not(.is-ghost):not(.is-danger):not(.is-danger-solid):hover:not(:disabled)) {
-  background-color: transparent;
-  background-image: var(--brand-gradient, linear-gradient(120deg, var(--accent), var(--accent-2)));
-  box-shadow: 0 8px 22px var(--accent-soft, rgba(58, 49, 184, 0.22));
-  filter: brightness(1.06);
+.form-field input:disabled {
+  background: var(--surface-2);
+  opacity: 0.75;
 }
 
-.glass-page :deep(.pay-stat-strip) {
-  transition:
-    transform var(--dur-base, 240ms) var(--ease-out, ease),
-    box-shadow var(--dur-base, 240ms) var(--ease-out, ease);
+.form-error {
+  margin: 0;
+  color: var(--down);
+  font-size: 13px;
 }
 
-.glass-page :deep(.pay-stat-strip:hover) {
-  box-shadow: var(--glass-shadow, 0 24px 56px rgba(15, 23, 42, 0.18));
-  transform: translateY(-2px);
+.form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
 }
-
-/* 列表逐项入场：最多 6 项，之后直接呈现，避免长列表拖慢首屏 */
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(-n + 6)) {
-  animation: glass-rise var(--dur-base, 360ms) var(--ease-out, ease) both;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(1)) {
-  animation-delay: 30ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(2)) {
-  animation-delay: 60ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(3)) {
-  animation-delay: 90ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(4)) {
-  animation-delay: 120ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(5)) {
-  animation-delay: 150ms;
-}
-
-.glass-page :deep(.pay-data-table__table tbody tr:nth-child(6)) {
-  animation-delay: 180ms;
-}
-
-@media (width <= 720px) {
-  .glass-page :deep(.pay-stat-strip) {
-    grid-template-columns: 1fr;
-  }
-
-  .glass-page :deep(.pay-stat-strip__item + .pay-stat-strip__item)::before {
-    display: none;
-  }
-
-  .glass-page :deep(.pay-query-form) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .glass-page.page-enter,
-  .glass-page :deep(.pay-data-table__table tbody tr:nth-child(-n + 6)) {
-    animation: none;
-  }
-
-  .glass-page :deep(.pay-stat-strip) {
-    transition: none;
-  }
-}
-/* 表单卡与步骤条同样使用玻璃面，避免页内出现两种材质 */
-.glass-page :deep(.create),
-.glass-page :deep(.form),
-.glass-page :deep(.stepbar) {
-  background: var(--glass-bg, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.18));
-  border-radius: var(--radius-lg, 18px);
-  box-shadow: var(--glass-shadow, 0 18px 46px rgba(15, 23, 42, 0.14));
-  backdrop-filter: blur(18px) saturate(1.25);
-}
-
-/* 详情抽屉：玻璃面板 + 模糊遮罩，保持与页面卡片同一材质 */
-.glass-page :deep(.pay-drawer__panel) {
-  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.12));
-  border-left: 1px solid var(--glass-border, rgba(255, 255, 255, 0.18));
-  box-shadow: var(--glass-shadow, 0 24px 60px rgba(15, 23, 42, 0.2));
-  backdrop-filter: blur(22px) saturate(1.2);
-}
-
-.glass-page :deep(.pay-drawer__scrim) {
-  background: var(--scrim, rgba(5, 9, 20, 0.42));
-  backdrop-filter: blur(4px);
-}
-
-/* 筛选区焦点反馈：不改查询时机，只让当前操作位置立刻可见 */
-.glass-page :deep(.pay-query-form:focus-within) {
-  border-color: var(--glass-border, rgba(255, 255, 255, 0.28));
-  box-shadow:
-    var(--glass-shadow, 0 18px 46px rgba(15, 23, 42, 0.14)),
-    0 0 0 3px var(--accent-soft, rgba(58, 49, 184, 0.18));
-}
-
-@media (width <= 720px) {
-  .glass-page .page__header {
-    flex-direction: column;
-  }
-
-  .glass-page .page__actions,
-  .glass-page .page__header-actions {
-    align-items: flex-start;
-    justify-content: flex-start;
-    width: 100%;
-  }
-}
-
 </style>

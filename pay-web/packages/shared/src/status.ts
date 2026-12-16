@@ -65,6 +65,10 @@ const PAYMENT: StatusDictionary = {
    * 只是"还没收敛"。显示成「失败」会让用户重复付款，显示成英文代码则等于没解释。
    */
   UNKNOWN: { label: '处理中', tone: 'warning' },
+  /* 接口还会返回 PROCESSING / PENDING：前者=渠道已受理未回执，
+   * 后者=等待发起。二者都不是终态，不能判失败。 */
+  PROCESSING: { label: '支付中', tone: 'processing' },
+  PENDING: { label: '待支付', tone: 'processing' },
   SUCCESS: { label: '支付成功', tone: 'success' },
   FAILED: { label: '支付失败', tone: 'error' },
   CLOSED: { label: '已关闭', tone: 'default' },
@@ -183,6 +187,17 @@ const MERCHANT: StatusDictionary = {
 
 const SERVICE_PROVIDER: StatusDictionary = {
   ENABLED: { label: '启用', tone: 'success' },
+  /**
+   * `ACTIVE` / `SUSPENDED` / `TRIAL` 是接口实际返回的码。
+   *
+   * 原先字典只有 ENABLED/DISABLED/CLEARED，导致服务商列表的状态列在页面上
+   * 直接把 `ACTIVE` 显示出来（字典未命中 → 原样返回）。
+   * 服务商有"试用期"这个独立阶段，不能并进 ENABLED——
+   * 试用期内功能受限，把它显示成"启用"会让运营以为可以正常结算。
+   */
+  ACTIVE: { label: '启用', tone: 'success' },
+  TRIAL: { label: '试用中', tone: 'processing' },
+  SUSPENDED: { label: '已暂停', tone: 'warning' },
   DISABLED: { label: '停用', tone: 'warning' },
   CLEARED: { label: '清退', tone: 'default' }
 }
@@ -227,10 +242,15 @@ const DISPOSITION: StatusDictionary = {
 const CHANNEL: StatusDictionary = {
   ONLINE: { label: '在线', tone: 'success' },
   OFFLINE: { label: '已下线', tone: 'default' },
-  MAINTAIN: { label: '维护中', tone: 'warning' }
+  MAINTAIN: { label: '维护中', tone: 'warning' },
+  /* 维护窗口页用 PLANNED 表示"已排期未生效"，它不是渠道的收款状态 */
+  PLANNED: { label: '计划中', tone: 'processing' }
 }
 
 const SOURCE: StatusDictionary = {
+  /* 号源分配视图里状态是 ACTIVE（可分配）；与 EFFECTIVE 属同一套语义分组 */
+  ACTIVE: { label: '可用', tone: 'success' },
+  OFFLINE_DISABLED: { label: '已停用', tone: 'default' },
   NOT_EFFECTIVE: { label: '未生效', tone: 'default' },
   EFFECTIVE: { label: '已生效', tone: 'success' },
   WARNING: { label: '预警', tone: 'warning' },
@@ -240,11 +260,20 @@ const SOURCE: StatusDictionary = {
 
 const ROUTE_RULE: StatusDictionary = {
   DRAFT: { label: '草稿', tone: 'default' },
+  /**
+   * 接口实际返回 ENABLED/DISABLED，而字典只登记了 EFFECTIVE/EXPIRED ——
+   * 未命中时会原样显示英文码。两套码并存是历史原因（规则引擎叫 enabled，
+   * 运营口径叫"生效中"），所以两组都登记，语义对齐。
+   */
+  ENABLED: { label: '生效中', tone: 'success' },
+  DISABLED: { label: '已停用', tone: 'default' },
   EFFECTIVE: { label: '生效中', tone: 'success' },
   EXPIRED: { label: '已失效', tone: 'default' }
 }
 
 const RISK_RULE: StatusDictionary = {
+  ENABLED: { label: '启用', tone: 'success' },
+  DISABLED: { label: '停用', tone: 'default' },
   EFFECTIVE: { label: '生效中', tone: 'success' },
   EXPIRED: { label: '已失效', tone: 'default' }
 }
@@ -284,7 +313,16 @@ const RECON_DIFF: StatusDictionary = {
   OPEN: { label: '待处置', tone: 'warning' },
   HANDLING: { label: '处置中', tone: 'processing' },
   RESOLVED: { label: '已处置', tone: 'success' },
-  CLOSED: { label: '已关闭', tone: 'default' }
+  CLOSED: { label: '已关闭', tone: 'default' },
+  /*
+   * 差异池接口实际用 PENDING/PROCESSING/IGNORED/ESCALATED，
+   * 与 OPEN/HANDLING/RESOLVED 是两套码（历史原因：池子先做，状态机后统一）。
+   * 两组都登记，语义一一对应，避免页面回退成英文码。
+   */
+  PENDING: { label: '待处置', tone: 'warning' },
+  PROCESSING: { label: '处置中', tone: 'processing' },
+  IGNORED: { label: '已忽略', tone: 'default' },
+  ESCALATED: { label: '已升级', tone: 'error' }
 }
 
 const ADJUST: StatusDictionary = {
@@ -305,7 +343,16 @@ const ABNORMAL: StatusDictionary = {
   OPEN: { label: '待处置', tone: 'warning' },
   HANDLING: { label: '处置中', tone: 'processing' },
   RESOLVED: { label: '已处置', tone: 'success' },
-  CLOSED: { label: '已关闭', tone: 'default' }
+  CLOSED: { label: '已关闭', tone: 'default' },
+  /*
+   * 异常池接口实际返回的是 PROCESSING / PENDING / UNKNOWN（与支付状态同套码），
+   * 而不是 OPEN/HANDLING/RESOLVED。两套并存属于契约不一致：
+   * 这里登记别名让页面不露英文，同时保留原语义分组
+   * （PENDING=待处置、PROCESSING=处置中、UNKNOWN=结果未定）。
+   */
+  PENDING: { label: '待处置', tone: 'warning' },
+  PROCESSING: { label: '处置中', tone: 'processing' },
+  UNKNOWN: { label: '结果未知', tone: 'warning' }
 }
 
 const DISPUTE: StatusDictionary = {
@@ -324,6 +371,7 @@ const TICKET: StatusDictionary = {
 
 const APP: StatusDictionary = {
   ACTIVE: { label: '启用', tone: 'success' },
+  ENABLED: { label: '启用', tone: 'success' },
   DISABLED: { label: '停用', tone: 'warning' }
 }
 

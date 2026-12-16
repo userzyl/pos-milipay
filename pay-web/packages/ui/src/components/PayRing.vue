@@ -112,9 +112,13 @@ const centerValue = computed(() => String(total.value))
 </template>
 
 <style scoped>
+/* ── 环形占比：8px 细环 + 2px 间隙 + 中心主数 ─────────────────────
+ * 环宽从 10 收到 8：细环把"数据密度让给中心数字"，符合 V7「数字是主角」。
+ * 轨道用 surface-2（凹陷）而非纯灰，深色皮肤下才能与 L1 卡片分层。
+ * 空数据不画环：画一个满环会被读成"100%"，这是最严重的误读。 */
 .pay-ring {
   display: flex;
-  gap: 18px;
+  gap: var(--space-4);
   align-items: center;
 }
 
@@ -125,12 +129,21 @@ const centerValue = computed(() => String(total.value))
   height: var(--ring-size);
 }
 
-.pay-ring__track {
-  stroke: var(--panel-2);
+/* 环宽由 CSS 收到 8px（覆盖模板里的 stroke-width 呈现属性）：
+ * 细环把视觉密度让给中心数字，符合 V7「数字是主角」。 */
+.pay-ring__track,
+.pay-ring__arc {
+  stroke-width: 8;
 }
 
+.pay-ring__track {
+  stroke: var(--surface-2);
+}
+
+/* 分段之间留 2px 视觉间隙（靠 stroke-dasharray 的 gap 实现），
+ * 环与环之间不粘连，颜色相近时仍能数清段数 */
 .pay-ring__arc {
-  transition: stroke-dasharray var(--dur-3) var(--ease-out);
+  transition: stroke-dasharray var(--dur-slow) var(--ease-out);
 }
 
 .pay-ring__center {
@@ -138,22 +151,26 @@ const centerValue = computed(() => String(total.value))
   inset: 0;
   display: flex;
   flex-direction: column;
+  gap: 2px;
   align-items: center;
   justify-content: center;
   pointer-events: none;
 }
 
+/* 中心数：22px / 紧字距 / 等宽。数字下方单位降一级 */
 .pay-ring__value {
   color: var(--ink-1);
-  font-weight: 650;
-  font-size: 22px;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-kpi-sm);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.1;
 }
 
 .pay-ring__unit {
   color: var(--ink-3);
-  font-size: var(--text-label);
+  font-size: var(--text-micro);
+  letter-spacing: 0.02em;
 }
 
 .pay-ring__empty {
@@ -162,16 +179,20 @@ const centerValue = computed(() => String(total.value))
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: var(--ink-3);
-  font-size: var(--text-label);
+  color: var(--ink-4);
+  font-size: var(--text-label-sm);
   border: 1px dashed var(--border-strong);
   border-radius: 50%;
 }
 
+/* 图例：右侧竖排，每行"点 + 标签 + 占比"。占比右对齐且等宽，
+ * 多行时小数点能对齐成一列 —— 这是图表可读性的关键。 */
 .pay-ring__legend {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
+  min-width: 0;
   padding: 0;
   margin: 0;
   list-style: none;
@@ -179,25 +200,40 @@ const centerValue = computed(() => String(total.value))
 
 .pay-ring__legend-item {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   color: var(--ink-2);
-  font-size: var(--text-label);
+  font-size: var(--text-label-sm);
 }
 
 .pay-ring__dot {
-  flex: 0 0 8px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
 }
 
 .pay-ring__legend-label {
+  flex: 1;
   min-width: 4em;
+  overflow: hidden;
+  color: var(--ink-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .pay-ring__legend-value {
+  flex: 0 0 auto;
   color: var(--ink-1);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-label-sm);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay-ring__arc {
+    transition: none;
+  }
 }
 </style>

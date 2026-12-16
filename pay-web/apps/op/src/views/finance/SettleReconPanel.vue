@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime, formatMoney } from '@pos-web/shared'
+import { createIdempotencyKey, formatDateTime, formatMoney, displayValue } from '@pos-web/shared'
 import {
+  DictText,
   PayAmount,
   PayDataTable,
+  PayModal,
   PayStatStrip,
   PayStatusTag,
   type PayStatItem,
@@ -53,6 +55,7 @@ const { rows, status, errorMessage, load } = useList<ReconDiff>(() =>
 const actionError = ref('')
 const actionHint = ref('')
 const saving = ref(false)
+const showForm = ref(false)
 const handleDraft = reactive({
   diff_no: '',
   action: 'SUPPLEMENT',
@@ -135,6 +138,7 @@ async function submitHandle(): Promise<void> {
       createIdempotencyKey()
     )
     actionHint.value = `差异 ${handleDraft.diff_no} 已按 ${handleDraft.action} 处置`
+      showForm.value = false
     handleDraft.diff_no = ''
     await load()
   } catch (caught) {
@@ -174,12 +178,19 @@ onMounted(() => {
       >
         自动终态
       </button>
+      <button v-if="canHandle" type="button" class="button" @click="showForm = true">提交处置</button>
     </div>
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
     <p v-if="actionHint" class="page__hint">{{ actionHint }}</p>
 
-    <form v-if="canHandle" class="form-grid" @submit.prevent="submitHandle">
+    <PayModal
+      :open="showForm && canHandle"
+      title="提交差异处置"
+      width="md"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="submitHandle">
       <label class="field">
         <span>差异号</span>
         <input v-model="handleDraft.diff_no" required />
@@ -210,6 +221,12 @@ onMounted(() => {
       </label>
       <button type="submit" class="button" :disabled="saving">提交处置</button>
     </form>
+    </PayModal>
+
+    <p class="panel__note">
+      处置权限三档：财务全量（含销账/调账）、运营仅补单/转工单/忽略、服务商与商户只能查看与申诉；
+      动作由后端按差异类型与权限裁剪。
+    </p>
 
     <PayDataTable
       :columns="columns"
@@ -232,14 +249,26 @@ onMounted(() => {
           kind="reconDiff"
           :code="String(record.status ?? '')"
         />
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'diff_type'"
+          dict="reconDiffType"
+          :code="String(record['diff_type'] ?? '')"
+        />
+        <DictText
+          v-else-if="column.key === 'pool_type'"
+          kind="abnormalPoolType"
+          :code="record['pool_type'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
     </PayDataTable>
 
-    <p class="panel__note">
-      处置权限三档：财务全量（含销账/调账）、运营仅补单/转工单/忽略、服务商与商户只能查看与申诉；
-      动作由后端按差异类型与权限裁剪。
-    </p>
+    
   </div>
 </template>
 

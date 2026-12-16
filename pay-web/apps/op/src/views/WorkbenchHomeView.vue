@@ -14,6 +14,10 @@ import ChainRail from './workbench/ChainRail.vue'
 import TodoPanel from './workbench/TodoPanel.vue'
 import ExceptionPanel from './workbench/ExceptionPanel.vue'
 import ChannelSplitPanel from './workbench/ChannelSplitPanel.vue'
+import ChannelSuccessRatePanel from './workbench/ChannelSuccessRatePanel.vue'
+import TrendPanel from './workbench/TrendPanel.vue'
+import SuccessPanel from './workbench/SuccessPanel.vue'
+import TodoRingPanel from './workbench/TodoRingPanel.vue'
 
 /**
  * 运营端工作台（对齐需求 §1.4 P0 九节点）。
@@ -133,6 +137,16 @@ onMounted(() => {
     <template v-else>
       <PayHero :items="hero" label="今日资金面" />
 
+      <div class="wb__charts">
+        <TrendPanel :trend="snapshot?.trend" />
+        <SuccessPanel :success="snapshot?.success" />
+      </div>
+
+      <div class="wb__charts">
+        <ChannelSuccessRatePanel :items="snapshot?.channel_split ?? []" />
+        <TodoRingPanel :todos="snapshot?.todos ?? []" />
+      </div>
+
       <div class="wb__grid">
         <ChainRail :nodes="snapshot?.chain ?? []" @open="openPath" />
         <div class="wb__side">
@@ -197,6 +211,14 @@ onMounted(() => {
   margin-bottom: var(--space-4);
 }
 
+/* 图表区：趋势占 1.7 份，成功率占 1 份，与下方网格同栏宽对齐 */
+.wb__charts {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  margin-bottom: var(--space-4);
+}
+
 .wb__side {
   display: flex;
   flex-direction: column;
@@ -205,7 +227,8 @@ onMounted(() => {
 }
 
 @media (width <= 1200px) {
-  .wb__grid {
+  .wb__grid,
+  .wb__charts {
     grid-template-columns: minmax(0, 1fr);
   }
 

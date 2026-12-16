@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.route.mapper.SourceAllocationMapper">
+
+    <!-- P-D1：某号源当前生效的商户分配 -->
+    <select id="selectActiveBySource"
+            resultType="com.pay.milipay.route.repository.model.SourceAllocationPO">
+        SELECT *
+        FROM source_allocation
+        WHERE source_no = #{sourceNo}
+          AND status = 'ACTIVE'
+        ORDER BY id
+    </select>
+</mapper>

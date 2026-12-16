@@ -37,7 +37,11 @@ const tabs = computed<readonly TabDef[]>(() => TAB_DEFS.filter((tab) => auth.can
 const tabItems = computed<readonly PayTabItem[]>(() =>
   tabs.value.map((tab) => ({ key: tab.key, label: tab.label }))
 )
-const activeTab = ref<TabKey>(tabs.value[0]?.key ?? 'list')
+/**
+ * 详情分区（不是页面级页签）：应用列表 / 配置 / 检测是**同一个应用**的三个切面，共享同一份应用数据；拆成三页会各请求一次并可能看到不一致。
+ * 命名为 `activeSection` 以在语义上与"页面级页签"区分开。
+ */
+const activeSection = ref<TabKey>(tabs.value[0]?.key ?? 'list')
 
 const { rows, status, errorMessage, load } = useList<MchAppRow>(fetchMchApps)
 
@@ -70,20 +74,20 @@ onMounted(() => {
     <template v-else>
       <PayTabs
         v-if="tabs.length > 1"
-        v-model="activeTab"
+        v-model="activeSection"
         :items="tabItems"
         label="应用与对接子页"
       />
 
       <AppListPanel
-        v-if="activeTab === 'list'"
+        v-if="activeSection === 'list'"
         :rows="rows"
         :status="status"
         :error-message="errorMessage"
         @reload="reload"
       />
-      <AppConfigPanel v-else-if="activeTab === 'config'" :apps="rows" />
-      <AppCheckPanel v-else-if="activeTab === 'check'" :apps="rows" />
+      <AppConfigPanel v-else-if="activeSection === 'config'" :apps="rows" />
+      <AppCheckPanel v-else-if="activeSection === 'check'" :apps="rows" />
       <AppDocPanel v-else />
     </template>
   </section>

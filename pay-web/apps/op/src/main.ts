@@ -8,6 +8,7 @@ import { appConfig } from './app-config'
 import { buildFixtureAdapter } from './api/fixtures/runtime'
 import { opFixtureRoutes } from './api/fixtures/routes'
 import { createAppRouter } from './router'
+import { initDictOverrides } from './stores/dict-admin'
 import { registerSession } from './stores/instance'
 
 /**
@@ -36,6 +37,13 @@ registerSession(
     httpOptions: { adapter: buildFixtureAdapter(opFixtureRoutes) }
   })
 )
+
+/*
+ * 字典覆盖层必须在挂载前灌注：`resolveDict` 是纯函数，
+ * 它不知道浏览器存储，由应用层把已保存的覆写推给它。
+ * 否则刷新后页面会退回内置字典 —— "昨天改的标签今天变回去了"。
+ */
+initDictOverrides()
 
 const router = createAppRouter()
 app.use(router)

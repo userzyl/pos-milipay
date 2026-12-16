@@ -24,6 +24,13 @@ export const PERMISSION_CODES = [
   'cashier.shift',
   'channel.account.online',
   'channel.appid.read',
+  /*
+   * 直连商户的渠道凭据（AppID 明文 + 密钥掩码）。
+   * 与「能看详情」分开：密钥属于平台最敏感的数据之一，
+   * 不该随着"能看商户详情"一起下发。
+   */
+  'channel.secret.read',
+  'channel.secret.write',
   'channel.appid.write',
   'channel.capability.read',
   'channel.capability.write',
@@ -155,6 +162,45 @@ export const PERMISSION_CODES = [
   'gov.audit.log.search',
   'gov.audit.log.trace',
   'gov.config.read',
+  /*
+   * 数据字典（裁决 2）：读/写分开。
+   * 字典是全站显示口径的源头，改错会让所有页面显示错的业务含义，
+   * 所以写权限不随着读权限下发，需单独授予。
+   */
+  'gov.dict.read',
+  'gov.dict.write',
+  /*
+   * 多端菜单配置：配置服务商 / 商户 / 直连商户三端菜单的开放状态。
+   * 读写分离 —— 误停一个入口会让对应端整块功能消失。
+   */
+  'gov.menu.read',
+  'gov.menu.write',
+  'sys.menu.create',
+  'sys.menu.delete',
+  'sys.menu.edit',
+  'sys.menu.grant',
+  'sys.menu.read',
+  'sys.menu.roleread',
+  'sys.menu.sort',
+  'sys.menu.status',
+  /*
+   * 地区管理：全站地址类字段的唯一数据源（商户经营地址 / 门店城市 / 号源区域分配）。
+   * 写权限收紧 —— 改错一个地区代码会让按区域路由与统计全偏。
+   */
+  'gov.region.read',
+  'gov.region.write',
+  /*
+   * 收款码（线下收单入口）。
+   * 写权限含"生成/批量生成/下载/停用" —— 生成大量码会影响对账，
+   * 所以与读分开。
+   */
+  'qrcode.read',
+  'qrcode.write',
+  /*
+   * 白标与域名：白标域名对外服务，写权限等同"改对外门面"。
+   */
+  'open.whitelabel.read',
+  'open.whitelabel.write',
   'gov.role.read',
   // 角色写（新建/编辑/删除，需求 §3.11 / F-14）。front-only：后端 OpenAPI 目前只有
   // gov.role.read，接真时必须补；缺失会导致角色 CRUD 入口全线不出现。
@@ -329,6 +375,7 @@ export const PERMISSION_CODES = [
   'saas.tenant.create',
   'saas.tenant.degradeapply',
   'saas.tenant.degraderead',
+  'saas.tenant.delete',
   'saas.tenant.detail',
   'saas.tenant.export',
   'saas.tenant.page',
@@ -338,6 +385,7 @@ export const PERMISSION_CODES = [
   'saas.tenant.signovercreate',
   'saas.tenant.signoverlist',
   'saas.tenant.status',
+  'saas.tenant.update',
   'saas.usage.write',
   'sp.agent.create',
   'sp.agent.read',

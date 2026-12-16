@@ -1,54 +1,56 @@
 package com.pay.milipay.govern.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.pay.milipay.govern.entity.ApprovalOrderPO;
-import com.pay.milipay.govern.entity.ConfigItemPO;
-import com.pay.milipay.govern.entity.SaasEntitlementPO;
-import com.pay.milipay.govern.entity.SaasPlanPO;
-import com.pay.milipay.govern.mapper.ApprovalOrderMapper;
-import com.pay.milipay.govern.mapper.ConfigItemMapper;
-import com.pay.milipay.govern.mapper.SaasEntitlementMapper;
-import com.pay.milipay.govern.mapper.SaasPlanMapper;
+import com.pay.milipay.common.api.PageResult;
+import com.pay.milipay.govern.repository.model.ApprovalOrderPO;
+import com.pay.milipay.govern.repository.model.ConfigItemPO;
+import com.pay.milipay.govern.repository.model.SaasBillPO;
+import com.pay.milipay.govern.repository.model.SaasEntitlementPO;
+import com.pay.milipay.govern.repository.model.SaasPlanPO;
+import com.pay.milipay.govern.repository.model.TenantLifecyclePO;
 import java.util.List;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
+import java.util.Map;
 
-/** 治理域只读查询（P2-12 管理接口）。 */
-@Service
-@ConditionalOnProperty(prefix = "pay.govern", name = "enabled", havingValue = "true")
-public class GovernQueryService {
-    private final ApprovalOrderMapper approvalMapper;
-    private final ConfigItemMapper configMapper;
-    private final SaasPlanMapper planMapper;
-    private final SaasEntitlementMapper entitlementMapper;
+public interface GovernQueryService {
 
-    public GovernQueryService(ApprovalOrderMapper approvalMapper, ConfigItemMapper configMapper,
-                              SaasPlanMapper planMapper, SaasEntitlementMapper entitlementMapper) {
-        this.approvalMapper = approvalMapper;
-        this.configMapper = configMapper;
-        this.planMapper = planMapper;
-        this.entitlementMapper = entitlementMapper;
+    record PlanCommand(Long id, String planNo, String planName, String tier, Integer quotaTxn,
+                       Integer quotaMch, Integer quotaSource, String featureJson, String slaLevel,
+                       String supportLevel, Long price, String status, String menuCodes) {
     }
 
-    public List<ApprovalOrderPO> approvals(String status) {
-        QueryWrapper<ApprovalOrderPO> q = new QueryWrapper<ApprovalOrderPO>().orderByDesc("id");
-        if (status != null && !status.isBlank()) q.eq("status", status);
-        return approvalMapper.selectList(q);
+    public List<ApprovalOrderPO> approvals(String status);
+    public List<ConfigItemPO> configs(String scopeType);
+    public List<SaasPlanPO> plans();
+    public List<SaasEntitlementPO> entitlements(String tenantId);
+    public SaasPlanPO plan(String planNo);
+    public SaasPlanPO savePlan(PlanCommand plan);
+    record TenantSaveCommand(String tenantId, String tenantName, String tenantType, String planNo,
+                             String contactName, String contactMobile, Integer accountCount,
+                             java.time.LocalDateTime expireAt, java.time.LocalDateTime trialEnd,
+                             String onboardChannel, String ownerStaff, String remark, String operator) {
     }
-
-    public List<ConfigItemPO> configs(String scopeType) {
-        QueryWrapper<ConfigItemPO> q = new QueryWrapper<ConfigItemPO>().orderByDesc("id");
-        if (scopeType != null && !scopeType.isBlank()) q.eq("scope_type", scopeType);
-        return configMapper.selectList(q);
+    public PageResult<TenantLifecyclePO> tenantPage(String tenantId, String status, String keyword, int page, int pageSize);
+    default PageResult<TenantLifecyclePO> tenantPage(String tenantId, String status, String keyword,
+                                                     String planNo, int page, int pageSize) {
+        return tenantPage(tenantId, status, keyword, page, pageSize);
     }
-
-    public List<SaasPlanPO> plans() {
-        return planMapper.selectList(new QueryWrapper<SaasPlanPO>().orderByDesc("id"));
-    }
-
-    public List<SaasEntitlementPO> entitlements(String tenantId) {
-        QueryWrapper<SaasEntitlementPO> q = new QueryWrapper<SaasEntitlementPO>().orderByDesc("id");
-        if (tenantId != null && !tenantId.isBlank()) q.eq("tenant_id", tenantId);
-        return entitlementMapper.selectList(q);
-    }
+    public TenantLifecyclePO tenant(String tenantId);
+    /** M-04：租户创建入口；生命周期初始为 TRIAL。 */
+    public TenantLifecyclePO createTenant(String tenantId, String tenantType,
+                                          java.time.LocalDateTime trialEnd,
+                                          String onboardChannel, String ownerStaff);
+    /** 租户管理：新增（含套餐/联系人/账号额度/到期时间等档案字段）。 */
+    public TenantLifecyclePO createTenant(TenantSaveCommand command);
+    /** 租户管理：修改档案字段（不改生命周期状态）。 */
+    public TenantLifecyclePO updateTenant(TenantSaveCommand command);
+    /** 租户管理：删除租户档案。 */
+    public boolean deleteTenant(String tenantId);
+    public TenantLifecyclePO changeTenantStatus(String tenantId, String target, String operator);
+    TenantLifecyclePO closeTenant(String tenantId, String approvalNo, String operator);
+    public PageResult<SaasBillPO> billPage(String tenantId, String status, String period, int page, int pageSize);
+    public SaasBillPO bill(String tenantId, String billNo);
+    public PageResult<Map<String, Object>> renewalPage(String tenantId, int page, int pageSize);
+    public Map<String, Object> renewal(String tenantId, String subNo);
+    public List<Map<String, Object>> exportTenants(String status);
+    public List<Map<String, Object>> exportBills(String tenantId, String period);
+    public List<Map<String, Object>> exportRenewals();
 }

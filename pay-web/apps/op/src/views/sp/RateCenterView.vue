@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { describeRequestError } from '@pos-web/shared'
-import { PAY_EMPTY_SCENARIO_TEXT, PayPageState, PayStatStrip, PayTabs } from '@pos-web/ui'
-import type { PayStatItem, PayTabItem } from '@pos-web/ui'
+import {
+  PAY_EMPTY_SCENARIO_TEXT,
+  PayPageState,
+  PayStatStrip,
+  SegmentedControl
+} from '@pos-web/ui'
+import type { PayStatItem } from '@pos-web/ui'
 import {
   fetchAgentProfits,
   fetchMerchantRates,
@@ -45,12 +50,18 @@ const TAB_DEFS: readonly TabDef[] = [
 ]
 
 const tabs = computed<readonly TabDef[]>(() => TAB_DEFS.filter((tab) => auth.can(tab.code)))
-const tabItems = computed<readonly PayTabItem[]>(() => tabs.value.map((tab) => ({
+const tabItems = computed<readonly { key: string; label: string }[]>(() => tabs.value.map((tab) => ({
   key: tab.key,
   label: tab.label
 })))
 
-const activeTab = ref<TabKey>(tabs.value[0]?.key ?? 'merchant')
+/**
+ * 详情分区（不是页面级页签）：商户费率 / 服务商分润 / 代理商分润 / 版本与审批
+ * 是**同一套费率体系**的四个切面，共享同一份版本数据与试算上下文。
+ * 拆成四页会各取一次版本，且试算结果无法跨页保留。
+ * 命名为 `activeSection` 以在语义上与"页面级页签"区分开。
+ */
+const activeSection = ref<TabKey>(tabs.value[0]?.key ?? 'merchant')
 
 const loading = ref(true)
 const errorMessage = ref('')
@@ -169,33 +180,34 @@ onMounted(() => {
       />
 
       <template v-else>
-        <PayTabs
+        <SegmentedControl
           v-if="tabs.length > 1"
-          v-model="activeTab"
           :items="tabItems"
-          label="费率与分润页签"
+          :model-value="activeSection"
+          label="费率与分润分区"
+          @update:model-value="activeSection = $event as TabKey"
         />
 
         <MerchantRatePanel
-          v-if="activeTab === 'merchant' && auth.can('rate.version.read')"
+          v-if="activeSection === 'merchant' && auth.can('rate.version.read')"
           :rows="merchantRates"
           :versions="versions"
           @refresh="load"
         />
         <SpProfitPanel
-          v-else-if="activeTab === 'sp' && auth.can('profit.rule.read')"
+          v-else-if="activeSection === 'sp' && auth.can('profit.rule.read')"
           :rows="spProfits"
           :agents="agentProfits"
           @refresh="load"
         />
         <AgentProfitPanel
-          v-else-if="activeTab === 'agent' && auth.can('profit.rule.read')"
+          v-else-if="activeSection === 'agent' && auth.can('profit.rule.read')"
           :rows="agentProfits"
           :sp-profits="spProfits"
           @refresh="load"
         />
         <RateVersionPanel
-          v-else-if="activeTab === 'version' && auth.can('rate.version.read')"
+          v-else-if="activeSection === 'version' && auth.can('rate.version.read')"
           :rows="versions"
           :empty-text="PAY_EMPTY_SCENARIO_TEXT['E-03'].replace('{对象}', '费率版本')"
           @refresh="load"

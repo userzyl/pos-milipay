@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
+import {DictText, PayDataTable, type PayTableColumn, PayStatusTag   } from '@pos-web/ui'
 import {
   createRiskDisposition,
   fetchAmlReports,
@@ -151,7 +151,17 @@ onMounted(() => {
           <span v-if="column.key === 'deadline'">
             {{ formatDateTime(record.deadline as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <DictText
+          v-else-if="column.key === 'report_type'"
+          kind="reportType"
+          :code="record['report_type'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
 
@@ -180,7 +190,7 @@ onMounted(() => {
     </section>
 
     <section class="block">
-      <h3 class="block__title">AML 报送</h3>
+      <h3 class="block__title">反洗钱（AML）报送</h3>
       <PayDataTable
         :columns="amlColumns"
         :rows="amlReports.rows.value"
@@ -195,7 +205,7 @@ onMounted(() => {
           <span v-if="column.key === 'submitted_at'">
             {{ formatDateTime(record.submitted_at as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
 

@@ -67,6 +67,34 @@ export interface WorkbenchSnapshot {
   readonly exceptions: readonly WorkbenchException[]
   /** 今日成功交易的渠道分布：条形长度按笔数，金额走 `amount_display`。 */
   readonly channel_split: readonly ChannelSplitItem[]
+  /** 近 7 日趋势（服务端聚合；后端未提供时前端整块不渲染）。 */
+  readonly trend?: WorkbenchTrend
+  /** 今日支付成功率（服务端聚合；后端未提供时整块不渲染）。 */
+  readonly success?: WorkbenchSuccess
+}
+
+export interface WorkbenchTrendPoint {
+  readonly label: string
+  /** 已格式化串，如 `12,480.00`；页面不再换算。 */
+  readonly display: string
+  /** 仅用于画高度，单位与 `metric` 一致（当前为分）。 */
+  readonly value: number
+}
+
+export interface WorkbenchTrend {
+  readonly title: string
+  /** 指标说明，如「交易额（元）」。 */
+  readonly metric: string
+  readonly points: readonly WorkbenchTrendPoint[]
+}
+
+export interface WorkbenchSuccess {
+  /** 已格式化占比串，如 `98.2%`。 */
+  readonly rate: string
+  readonly success: number
+  readonly total: number
+  readonly unknown: number
+  readonly hint: string
 }
 
 export interface ChannelSplitItem {
@@ -76,6 +104,10 @@ export interface ChannelSplitItem {
   readonly amount_display: string
   /** 未回执笔数：与成功笔数并看，避免"成功率看着还行"的误判。 */
   readonly unknown_count: number
+  /** 今日该渠道全部下单（含失败与未知态），用于成功率分母；比率仍由服务端算好下发。 */
+  readonly total_count?: number
+  /** 已格式化的成功率串，如 `87.5%`；分母含失败与未知态，页面不再换算。 */
+  readonly success_rate?: string
 }
 
 export function fetchWorkbench(): Promise<WorkbenchSnapshot> {

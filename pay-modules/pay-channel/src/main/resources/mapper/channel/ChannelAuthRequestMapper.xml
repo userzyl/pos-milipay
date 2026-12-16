@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.channel.mapper.ChannelAuthRequestMapper">
+
+    <select id="selectByRequestNo"
+            resultType="com.pay.milipay.channel.repository.model.ChannelAuthRequestPO">
+        SELECT *
+        FROM channel_auth_request
+        WHERE tenant_id = #{tenantId}
+          AND auth_request_no = #{authRequestNo}
+        LIMIT 1
+    </select>
+</mapper>

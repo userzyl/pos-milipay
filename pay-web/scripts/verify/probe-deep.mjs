@@ -1,0 +1,11 @@
+import { Cdp } from './cdp.mjs'
+const cdp = await Cdp.connect()
+await cdp.goto('http://127.0.0.1:5173/admin/login', 4000)
+console.log('READY:', await cdp.eval('document.readyState'))
+console.log('APP HTML LEN:', await cdp.eval('document.getElementById("app")?.innerHTML.length'))
+console.log('APP HTML:', JSON.stringify((await cdp.eval('document.getElementById("app")?.innerHTML || ""')).slice(0,400)))
+console.log('SCRIPTS:', await cdp.eval('[...document.querySelectorAll("script")].map(s=>s.src||("inline:"+s.textContent.length))'))
+console.log('STYLESHEETS:', await cdp.eval('document.styleSheets.length'))
+console.log('consoleErrors:', cdp.consoleErrors)
+console.log('pageErrors:', cdp.pageErrors)
+cdp.close()

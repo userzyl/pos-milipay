@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.OpLogMapper">
+
+    <sql id="columns">
+        id, version, updated_at, created_by, updated_by, log_no, operator, tenant_id,
+        module, action, target_ref, before_json, after_json, act_as, act_as_tenant,
+        trace_id, prev_hash, curr_hash, created_at
+    </sql>
+
+    <!-- §15.6.2 统一检索条件；时间区间必填（由服务层保证），命中 idx_1/idx_2。 -->
+    <sql id="searchWhere">
+        WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        <if test="operator != null and operator != ''">AND operator = #{operator}</if>
+        <if test="module != null and module != ''">AND module = #{module}</if>
+        <if test="action != null and action != ''">AND action = #{action}</if>
+        <if test="keyword != null and keyword != ''">
+            AND (target_ref LIKE CONCAT('%', #{keyword}, '%')
+                 OR trace_id = #{keyword})
+        </if>
+    </sql>
+
+    <select id="search" resultType="com.pay.milipay.govern.repository.model.OpLogPO">
+        SELECT <include refid="columns"/>
+        FROM op_log
+        <include refid="searchWhere"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="searchCount" resultType="long">
+        SELECT COUNT(*) FROM op_log
+        <include refid="searchWhere"/>
+    </select>
+
+    <!-- 资金操作日志：模块/动作命中其一即归入 FUND_OP（§15.6.1），不新增表。 -->
+    <sql id="fundWhere">
+        WHERE created_at &gt;= #{from} AND created_at &lt;= #{to}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        <if test="operator != null and operator != ''">AND operator = #{operator}</if>
+        <if test="module != null and module != ''">AND module = #{module}</if>
+        <if test="action != null and action != ''">AND action = #{action}</if>
+        AND (LOWER(module) IN ('settle', 'payout', 'split', 'profit', 'ledger', 'fund',
+             'adjust', 'recon', 'settlement')
+             OR UPPER(action) IN ('SETTLE_CREATE', 'SETTLE_CONFIRM', 'PAYOUT_CREATE',
+             'PAYOUT_REVIEW', 'PAYOUT_SUBMIT', 'PAYOUT_MARK_PAID', 'PAYOUT_RETURN',
+             'SPLIT_APPLY', 'SPLIT_REVERSE', 'PROFIT_ISSUE', 'PROFIT_BALANCE_REASSIGN',
+             'PROFIT_BALANCE_VOID', 'ADJUST_CREATE', 'ADJUST_REVIEW', 'ADJUST_EXECUTE',
+             'LEDGER_POST'))
+        <if test="keyword != null and keyword != ''">
+            AND (target_ref LIKE CONCAT('%', #{keyword}, '%')
+                 OR trace_id = #{keyword}
+                 OR after_json LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="searchFund" resultType="com.pay.milipay.govern.repository.model.OpLogPO">
+        SELECT <include refid="columns"/>
+        FROM op_log
+        <include refid="fundWhere"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="searchFundCount" resultType="long">
+        SELECT COUNT(*) FROM op_log
+        <include refid="fundWhere"/>
+    </select>
+
+    <select id="findByIdScoped" resultType="com.pay.milipay.govern.repository.model.OpLogPO">
+        SELECT <include refid="columns"/>
+        FROM op_log
+        WHERE id = #{id}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        LIMIT 1
+    </select>
+
+    <select id="byTraceId" resultType="com.pay.milipay.govern.repository.model.OpLogPO">
+        SELECT <include refid="columns"/>
+        FROM op_log
+        WHERE trace_id = #{traceId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <select id="lastChainEntry" resultType="com.pay.milipay.govern.repository.model.OpLogPO">
+        SELECT <include refid="columns"/>
+        FROM op_log
+        WHERE tenant_id = #{tenantId}
+        ORDER BY log_no DESC, id DESC
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="chainSegment" resultType="com.pay.milipay.govern.repository.model.OpLogPO">
+        SELECT <include refid="columns"/>
+        FROM op_log
+        WHERE tenant_id = #{tenantId}
+          AND log_no &gt;= #{fromLogNo}
+        ORDER BY log_no ASC, id ASC
+        LIMIT #{limit}
+    </select>
+</mapper>

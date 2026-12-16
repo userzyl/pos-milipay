@@ -58,6 +58,10 @@ withDefaults(
 </template>
 
 <style scoped>
+/* ── 卡片：V7 一级表面（L1）────────────────────────────────────
+ * 视觉权重刻意做得比旧版"轻"：去掉玻璃、去掉内高光边，
+ * 只保留 1px 细线 + shadow-1 —— 这样一屏放 6 张卡也不会像 6 个白盒子叠着。
+ * 层次由"标题区 L2 底色 + 内容区留白"承担，而不是靠边框加粗。 */
 .glass-card {
   transition:
     box-shadow var(--dur-base) var(--ease-out),
@@ -65,18 +69,49 @@ withDefaults(
     border-color var(--dur-base) var(--ease-out);
 }
 
+/* 主色微染卡（一屏唯一）：左 3px 主色条 + 极淡光斑，不做整块渐变 */
 .glass-card.is-accent {
-  background: var(--brand-gradient-soft), var(--glass-bg);
+  background: var(--grad-tile), var(--surface-1);
+  border-color: var(--border-strong);
+}
+
+.glass-card.is-accent::before {
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  left: 0;
+  width: 3px;
+  content: '';
+  background: var(--accent);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+/* 可点击卡片：hover 抬 2px + shadow-2 + 主色描边，三层反馈同时到位 */
+.glass-card.is-interactive {
+  cursor: pointer;
 }
 
 .glass-card.is-interactive:hover {
+  border-color: var(--accent);
   box-shadow:
     var(--shadow-2),
-    0 0 0 1px var(--accent-soft),
-    inset 0 1px 0 var(--glass-border);
+    0 0 0 1px var(--accent-soft-2);
   transform: translateY(-2px);
 }
 
+.glass-card.is-interactive:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-1);
+}
+
+.glass-card.is-interactive:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--shadow-2),
+    var(--ring-focus);
+}
+
+/* ── 结构 ─────────────────────────────────────────────── */
 .glass-card__head {
   display: flex;
   gap: var(--space-3);
@@ -92,15 +127,17 @@ withDefaults(
 .glass-card__title {
   margin: 0;
   color: var(--ink-1);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   font-size: var(--text-section);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.45;
 }
 
 .glass-card__subtitle {
-  margin: var(--space-1) 0 0;
+  margin: 3px 0 0;
   color: var(--ink-3);
-  font-size: var(--text-label);
+  font-size: var(--text-label-sm);
+  line-height: 1.55;
 }
 
 .glass-card__actions {
@@ -115,6 +152,7 @@ withDefaults(
   border-top: 1px solid var(--border);
 }
 
+/* ── 间距档位：sm 12 / md 16~20 / lg 20~24 ────────────── */
 .glass-card.is-pad-none .glass-card__head {
   padding: var(--space-3) var(--space-4);
   margin-bottom: 0;
@@ -152,7 +190,8 @@ withDefaults(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glass-card.is-interactive:hover {
+  .glass-card.is-interactive:hover,
+  .glass-card.is-interactive:active {
     transform: none;
   }
 }

@@ -291,33 +291,7 @@ export const missingFixtureRoutes: readonly FixtureRoute[] = [
       })
     }
   },
-  {
-    method: 'POST',
-    path: '/v1/admin/govern/tenants/close',
-    handler: (request) => {
-      const body = request.body as { tenant_id?: string; reason?: string } | null
-      if (!body?.tenant_id) return rejected('租户号必填')
-      const row = TENANTS.get(body.tenant_id)
-      if (!row) return notFound('租户不存在')
-      // 注销是终态，必须过六道闸门（§5.5.6）。
-      const gates = [
-        { key: 'no_open_payment', label: '无未收敛支付' },
-        { key: 'no_open_refund', label: '无未收敛退款' },
-        { key: 'no_open_split', label: '无未结分账' },
-        { key: 'no_open_profit', label: '无未发放分润' },
-        { key: 'no_judicial_hold', label: '无司法保全' },
-        { key: 'deposit_cleared', label: '保证金已结清' }
-      ]
-      // 演示数据未带保全，直接放行；真实实现应逐项查库。
-      row.status = 'CLOSED'
-      return ok({
-        tenant_id: row.tenant_id,
-        status: 'CLOSED',
-        gates,
-        note: '已注销。终态不可恢复；如需再合作请新建租户，原记录保留可查。'
-      })
-    }
-  },
+  
 
   // -------------------------------------------------- 账单支付
   {

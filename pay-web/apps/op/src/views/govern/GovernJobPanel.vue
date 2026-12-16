@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { formatDateTime } from '@pos-web/shared'
-import {
-  PayDataTable,
+import { formatDateTime, displayValue, statusLabel } from '@pos-web/shared'
+import {PayDataTable,
   PayStatStrip,
   PayStatusTag,
   type PayStatItem,
   type PayTableColumn
-} from '@pos-web/ui'
+  } from '@pos-web/ui'
 import {
   checkNotifyEndpoint,
   executeJob,
@@ -216,7 +215,25 @@ onMounted(() => {
           <span v-if="column.key === 'financial'">
             {{ record.financial ? '是' : '否' }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <span v-else-if="column.key === 'code'" class="cell-code">
+            <span class="cell-code__name">{{ statusLabel('jobCode', String(record.code)) }}</span>
+            <code class="cell-code__raw">{{ record.code }}</code>
+          </span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'job_code' || column.key === 'task_code'"
+          dict="jobCode"
+          :code="String(record[column.key] ?? '')"
+        />
+        <span v-else-if="column.key === 'code'" class="cell-code">
+          <span class="cell-code__name">{{ statusLabel('jobCode', String(record.code)) }}</span>
+          <code class="cell-code__raw">{{ record.code }}</code>
+        </span>
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
 
         <template #actions="{ record }">
@@ -274,7 +291,16 @@ onMounted(() => {
             kind="notify"
             :code="String(record.status ?? '')"
           />
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <PayStatusTag
+          v-else-if="column.key === 'job_code' || column.key === 'task_code'"
+          dict="jobCode"
+          :code="String(record[column.key] ?? '')"
+        />
+        <span v-else-if="column.key === 'code'" class="cell-code">
+          <span class="cell-code__name">{{ statusLabel('jobCode', String(record.code)) }}</span>
+          <code class="cell-code__raw">{{ record.code }}</code>
+        </span>
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
 
         <template #actions="{ record }">

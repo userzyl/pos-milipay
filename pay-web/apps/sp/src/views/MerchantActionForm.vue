@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { statusLabel } from '@pos-web/shared'
 import type { PartnerApplyPayload, PartnerChangePayload } from '@/api/partner'
 
 /** P-SP-02 代进件/变更表单；只收集字段，提交由页面执行。 */
@@ -74,10 +75,6 @@ function onSubmit(): void {
 
 <template>
   <form class="merchant-form" @submit.prevent="onSubmit">
-    <header class="merchant-form__header">
-      <h3>{{ mode === 'apply' ? '代客进件' : '发起商户变更' }}</h3>
-      <button type="button" class="link-button" @click="emit('cancel')">关闭</button>
-    </header>
     <p v-if="localError" class="merchant-form__error" role="alert">{{ localError }}</p>
 
     <div v-if="mode === 'apply'" class="grid">
@@ -100,7 +97,7 @@ function onSubmit(): void {
       <label class="field">
         <span>变更类型</span>
         <select v-model="changeForm.change_type">
-          <option v-for="item in CHANGE_TYPES" :key="item" :value="item">{{ item }}</option>
+          <option v-for="item in CHANGE_TYPES" :key="item" :value="item">{{ statusLabel('changeType', item) }}</option>
         </select>
       </label>
       <label class="field"

@@ -8,7 +8,8 @@ import {
   PayDetailPanel,
   PayStatusTag,
   type PayDetailItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayModal
 } from '@pos-web/ui'
 import {
   applyMerchantRefund,
@@ -48,7 +49,7 @@ const {
 )
 
 const page = ref(1)
-const pageSize = 20
+const pageSize = ref(5)
 const filteredRows = computed(() =>
   rows.value.filter(
     (row) =>
@@ -57,11 +58,15 @@ const filteredRows = computed(() =>
   )
 )
 const pagedRows = computed(() => {
-  const start = (page.value - 1) * pageSize
-  return filteredRows.value.slice(start, start + pageSize)
+  const start = (page.value - 1) * pageSize.value
+  return filteredRows.value.slice(start, start + pageSize.value)
 })
 function onFilter(): void {
   page.value = 1
+}
+function onPagerChange(next: number, size: number): void {
+  pageSize.value = Math.min(10, Math.max(5, size || pageSize.value))
+  page.value = next
 }
 
 const detail = ref<MerchantRefundView | null>(null)
@@ -207,7 +212,13 @@ onMounted(() => {
       </button>
     </header>
 
-    <form v-if="showApply" class="apply-form" @submit.prevent="submitApply">
+    <PayModal
+      :open="showApply"
+      title="发起退款"
+      width="md"
+      @close="showApply = false"
+    >
+      <form class="apply-form" @submit.prevent="submitApply">
       <label class="field">
         <span>支付单号</span>
         <input v-model="applyForm.pay_no" placeholder="pay_no" />
@@ -228,6 +239,7 @@ onMounted(() => {
         {{ applying ? '提交中' : '提交申请' }}
       </button>
     </form>
+    </PayModal>
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 
@@ -269,7 +281,7 @@ onMounted(() => {
       :page="page"
       :page-size="pageSize"
       @retry="load"
-      @page-change="(next: number) => (page = next)"
+      @page-change="onPagerChange"
     >
       <template #bodyCell="{ column, record }">
         <PayAmount

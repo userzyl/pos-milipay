@@ -57,11 +57,28 @@ jobs:
           ./scripts/db/migrate-local.sh
           mvn -N -q flyway:validate -Dflyway.url="jdbc:mysql://127.0.0.1:3306/mili_pay_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true" -Dflyway.user=root -Dflyway.password= -Dflyway.locations=filesystem:db/flyway/platform
 
+      - name: DDL MySQL gate (baseline == V1-V17, partitioned unique keys)
+        env:
+          PAY_DDL_HOST: 127.0.0.1
+          PAY_DDL_PORT: "3306"
+          PAY_DDL_USER: root
+          PAY_DDL_PASSWORD: ""
+        run: node scripts/check-ddl-mysql.mjs
+
       - name: Build and test
         run: mvn -B -T 1C clean verify
 
       - name: OpenAPI snapshot field gate
         run: node scripts/check-openapi-fields.mjs
+
+      - name: Persistence baseline gate (rules/03 only-decrease)
+        run: node scripts/check-persistence-baseline.mjs
+
+      - name: Permission code snapshot gate (annotation vs OpenAPI vs registry)
+        run: node scripts/check-permission-snapshot.mjs
+
+      - name: DDL baseline gate (V12/V16/V17 sync, no single-column tenant unique)
+        run: node scripts/check-ddl-baseline.mjs
 
       - name: OpenAPI snapshot compare (start app)
         run: |
@@ -75,6 +92,7 @@ jobs:
             exit 1
           fi
           node scripts/verify-openapi-snapshot.mjs http://127.0.0.1:18080/v3/api-docs
+          node scripts/check-permission-snapshot.mjs http://127.0.0.1:18080/v3/api-docs
           pkill -f pay-boot.jar || true
 
       - name: Upload OpenAPI app log on failure
@@ -93,3 +111,44 @@ jobs:
           name: pay-boot-${{ github.sha }}
           path: pay-boot-0.1.0-${{ github.sha }}.jar
           if-no-files-found: error
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pay-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.16.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.2"
+          cache: pnpm
+          cache-dependency-path: pay-web/pnpm-lock.yaml
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint (ESLint + Stylelint)
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm -r typecheck
+
+      # 静态检查模板里用到但未导入的组件。
+      # vue-tsc 看不出这个问题：Vue 对未知的 PascalCase 标签不报错，
+      # 而是降级成 <payqueryform> 渲染，页面"看起来有内容"但插槽/事件全失效。
+      # 运行时兜底是结构门禁 E 项（扫 DOM），但那要起服务+浏览器，成本高；
+      # 这条静态检查在 3 秒内就能拦住同类回归。
+      - name: Unresolved components check
+        run: pnpm check:components
+
+      - name: Test
+        run: pnpm -r test
+
+      - name: Build four apps
+        run: pnpm -r build

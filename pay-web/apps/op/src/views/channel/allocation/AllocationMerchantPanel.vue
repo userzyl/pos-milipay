@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { formatFen } from '@pos-web/shared'
-import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import { formatFen, statusLabel } from '@pos-web/shared'
+import { PayDataTable, PayQueryForm, type PayTableColumn } from '@pos-web/ui'
+import { useListFilter } from '@/composables/useListFilter'
 import type { AllocationByMerchant } from '@/api/allocation'
 
 /**
@@ -44,8 +45,18 @@ const columns: readonly PayTableColumn[] = [
   { key: 'used_total_display', title: '已用合计', dataIndex: 'used_total_display', width: 140, align: 'right' }
 ]
 
+/**
+ * 列表筛选（关键字）。
+ *
+ * 按商户看分配时，一个租户下可能有上百个商户 —— 没搜索只能翻页找。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter(
+  computed(() => props.rows),
+  { searchable: (row) => [row.mch_no, row.tenant_id] }
+)
+
 const displayRows = computed(() =>
-  props.rows.map((row) => ({
+  visibleRows.value.map((row) => ({
     ...row,
     allocated_total_display: formatFen(row.allocated_total_fen),
     used_total_display: formatFen(row.used_total_fen)
@@ -76,7 +87,22 @@ function submit(): void {
       <button type="button" class="link" @click="emit('retry')">重试</button>
     </p>
 
+    <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="商户号 / 租户"
+          aria-label="按商户号或租户搜索"
+        />
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="panel__empty">当前没有匹配的商户。可以清空关键字重试。</p>
+
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="displayRows"
       row-key="key"
@@ -94,7 +120,7 @@ function submit(): void {
                 <span class="sources__scene">{{ item.scene ?? '不限场景' }}</span>
                 <span class="sources__quota">{{ formatFen(item.allocated_fen) }}</span>
                 <span class="sources__used">已用 {{ formatFen(item.used_fen) }}</span>
-                <span class="sources__status">{{ item.status }}</span>
+                <span class="sources__status">{{ statusLabel('sourceStatus', item.status) }}</span>
               </li>
             </ul>
           </div>

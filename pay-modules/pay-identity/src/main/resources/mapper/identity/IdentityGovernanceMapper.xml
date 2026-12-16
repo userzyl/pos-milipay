@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.identity.mapper.IdentityGovernanceMapper">
+
+    <!-- 账号目录公共谓词；只允许白名单字段，不接收裸 SQL 片段 -->
+    <sql id="accountWhere">
+        <where>
+            <if test="q.tenantId != null and q.tenantId != ''">AND u.tenant_id = #{q.tenantId}</if>
+            <if test="q.ownerType != null and q.ownerType != ''">AND u.owner_type = #{q.ownerType}</if>
+            <if test="q.status != null and q.status != ''">AND u.status = #{q.status}</if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (u.login_name LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR u.real_name LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR u.mobile_mask LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+            <if test="q.roleCode != null and q.roleCode != ''">
+                AND EXISTS (SELECT 1 FROM user_role ur2 JOIN role r2 ON r2.id = ur2.role_id
+                            WHERE ur2.tenant_id = u.tenant_id AND ur2.user_id = u.user_no
+                              AND r2.role_code = #{q.roleCode})
+            </if>
+            <if test="q.createdFrom != null">AND u.created_at &gt;= #{q.createdFrom}</if>
+            <if test="q.createdTo != null">AND u.created_at &lt; #{q.createdTo}</if>
+            <if test="q.lastLoginFrom != null">
+                AND (SELECT MAX(ll.created_at) FROM login_log ll WHERE ll.user_id = u.user_no)
+                    &gt;= #{q.lastLoginFrom}
+            </if>
+            <if test="q.lastLoginTo != null">
+                AND (SELECT MAX(ll.created_at) FROM login_log ll WHERE ll.user_id = u.user_no)
+                    &lt; #{q.lastLoginTo}
+            </if>
+            <if test="q.cursorCreatedAt != null">
+                AND (u.created_at &lt; #{q.cursorCreatedAt}
+                     OR (u.created_at = #{q.cursorCreatedAt} AND u.id &lt; #{q.cursorId}))
+            </if>
+        </where>
+    </sql>
+
+    <select id="searchAccountRows" resultType="java.util.Map">
+        SELECT u.user_no AS accountNo, u.login_name AS loginName, u.real_name AS realName,
+               u.mobile_mask AS mobileMask, u.tenant_id AS subjectNo,
+               u.id AS id,
+               COALESCE(tl.tenant_code, u.tenant_id) AS subjectName,
+               u.owner_no AS subjectOwnerNo, u.owner_type AS dataScope, u.status AS status,
+               u.created_by AS creator, u.created_at AS createdAt,
+               (SELECT MAX(ll.created_at) FROM login_log ll WHERE ll.user_id = u.user_no)
+                   AS recentLoginAt,
+               GROUP_CONCAT(DISTINCT r.role_code) AS roleCode
+        FROM sys_user u
+        LEFT JOIN tenant_lease tl ON tl.tenant_id = u.tenant_id
+        LEFT JOIN user_role ur ON ur.tenant_id = u.tenant_id AND ur.user_id = u.user_no
+        LEFT JOIN role r ON r.id = ur.role_id
+        <include refid="accountWhere"/>
+        GROUP BY u.id
+        <choose>
+            <when test="q.sort == 'recent_login_at'">
+                ORDER BY recentLoginAt
+                <choose><when test="q.order == 'asc'">ASC</when><otherwise>DESC</otherwise></choose>
+                , u.id DESC
+            </when>
+            <when test="q.sort == 'status'">
+                ORDER BY u.status
+                <choose><when test="q.order == 'asc'">ASC</when><otherwise>DESC</otherwise></choose>
+                , u.id DESC
+            </when>
+            <otherwise>
+                ORDER BY u.created_at
+                <choose><when test="q.order == 'asc'">ASC</when><otherwise>DESC</otherwise></choose>
+                , u.id DESC
+            </otherwise>
+        </choose>
+        LIMIT #{q.limit} OFFSET #{q.offset}
+    </select>
+
+    <select id="countAccountRows" resultType="long">
+        SELECT COUNT(*) FROM sys_user u
+        <include refid="accountWhere"/>
+    </select>
+
+    <update id="batchDisable">
+        UPDATE sys_user
+        SET status = 'DISABLED', disabled_reason = #{reason}, disabled_at = #{now},
+            token_version = token_version + 1, updated_by = #{operator}, updated_at = #{now}
+        WHERE tenant_id = #{tenantId} AND user_no IN
+        <foreach collection="userNos" item="userNo" open="(" separator="," close=")">#{userNo}</foreach>
+    </update>
+
+    <update id="batchRevokeSessions">
+        UPDATE user_session SET revoked_at = #{now}, revoke_reason = #{reason}
+        WHERE revoked_at IS NULL AND user_id IN
+        <foreach collection="userNos" item="userNo" open="(" separator="," close=")">#{userNo}</foreach>
+    </update>
+
+    <select id="findAccountBrief" resultType="java.util.Map">
+        SELECT user_no AS accountNo, tenant_id AS tenantId, login_name AS loginName,
+               owner_type AS ownerType, status AS status
+        FROM sys_user WHERE user_no = #{userNo} LIMIT 1
+    </select>
+
+    <select id="countAccountsInTenant" resultType="long">
+        SELECT COUNT(*) FROM sys_user WHERE tenant_id = #{tenantId} AND user_no IN
+        <foreach collection="userNos" item="userNo" open="(" separator="," close=")">#{userNo}</foreach>
+    </select>
+
+    <delete id="deleteUserRolesBatch">
+        DELETE FROM user_role WHERE tenant_id = #{tenantId} AND user_id IN
+        <foreach collection="userNos" item="userNo" open="(" separator="," close=")">#{userNo}</foreach>
+    </delete>
+
+    <insert id="insertUserRoleBatch">
+        INSERT IGNORE INTO user_role (tenant_id, user_id, role_id, is_primary, granted_by)
+        VALUES
+        <foreach collection="userNos" item="userNo" separator=",">
+            (#{tenantId}, #{userNo}, #{roleId}, 1, #{operator})
+        </foreach>
+    </insert>
+
+    <select id="listActiveSessions" resultType="java.util.Map">
+        SELECT session_id AS sessionId, entry AS entry, issued_at AS issuedAt,
+               expire_at AS expireAt, last_active_at AS lastActiveAt
+        FROM user_session
+        WHERE user_id = #{userNo} AND revoked_at IS NULL AND expire_at &gt; NOW(3)
+        ORDER BY last_active_at DESC, id DESC
+    </select>
+
+    <update id="revokeOtherSessions">
+        UPDATE user_session SET revoked_at = NOW(3), revoke_reason = #{reason}
+        WHERE user_id = #{userNo} AND revoked_at IS NULL
+        <if test="keepSessionId != null and keepSessionId != ''">
+            AND session_id &lt;&gt; #{keepSessionId}
+        </if>
+    </update>
+
+    <!-- ===== 租户自建角色 ===== -->
+
+    <select id="findRoleByCode" resultType="java.util.Map">
+        SELECT id AS roleId, role_code AS roleCode, role_name AS roleName, tenant_id AS tenantId,
+               owner_type AS ownerType, builtin AS builtin, status AS status, remark AS remark
+        FROM role WHERE tenant_id = #{tenantId} AND role_code = #{roleCode} LIMIT 1
+    </select>
+
+    <select id="findManagedRoles" resultType="java.util.Map">
+        SELECT r.role_code AS roleCode, r.role_name AS roleName, r.owner_type AS ownerType,
+               r.builtin AS builtin, r.status AS status, r.remark AS remark,
+               (SELECT COUNT(*) FROM role_permission rp WHERE rp.tenant_id = r.tenant_id
+                    AND rp.role_id = r.id) AS permissionCount,
+               (SELECT COUNT(*) FROM user_role ur WHERE ur.tenant_id = r.tenant_id
+                    AND ur.role_id = r.id) AS accountCount
+        FROM role r
+        WHERE r.tenant_id = #{tenantId}
+        ORDER BY r.builtin DESC, r.id ASC
+    </select>
+
+    <select id="findRolePermissions" resultType="java.lang.String">
+        SELECT perm_code FROM role_permission WHERE tenant_id = #{tenantId} AND role_id = #{roleId}
+    </select>
+
+    <select id="findAdminPermissions" resultType="java.lang.String">
+        SELECT DISTINCT rp.perm_code
+        FROM role r JOIN role_permission rp ON rp.role_id = r.id AND rp.tenant_id = r.tenant_id
+        WHERE r.tenant_id = #{tenantId} AND r.status = 'ACTIVE'
+          AND (r.role_code IN ('ADMIN', 'SP_ADMIN', 'MCH_ADMIN', 'DIRECT_ADMIN')
+               OR (r.owner_type = #{ownerType} AND r.role_code LIKE '%ADMIN%'))
+    </select>
+
+    <insert id="insertRole">
+        INSERT INTO role (tenant_id, role_code, role_name, owner_type, builtin, status, remark,
+                          created_by, updated_by)
+        VALUES (#{tenantId}, #{roleCode}, #{roleName}, #{ownerType}, 0, 'ACTIVE', #{remark},
+                #{operator}, #{operator})
+    </insert>
+
+    <update id="updateRole">
+        UPDATE role SET role_name = #{roleName}, remark = #{remark}, updated_by = #{operator}
+        WHERE tenant_id = #{tenantId} AND role_code = #{roleCode}
+    </update>
+
+    <update id="updateRoleStatus">
+        UPDATE role SET status = #{status}, updated_by = #{operator}
+        WHERE tenant_id = #{tenantId} AND role_code = #{roleCode}
+    </update>
+
+    <delete id="deleteRolePermissions">
+        DELETE FROM role_permission WHERE tenant_id = #{tenantId} AND role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRolePermission">
+        INSERT IGNORE INTO role_permission (tenant_id, role_id, perm_code, granted_by, granted_at)
+        VALUES (#{tenantId}, #{roleId}, #{permCode}, #{operator}, NOW(3))
+    </insert>
+
+    <select id="countAccountsWithRoleId" resultType="long">
+        SELECT COUNT(*) FROM user_role WHERE tenant_id = #{tenantId} AND role_id = #{roleId}
+    </select>
+
+    <select id="findMaxRoleVersion" resultType="java.lang.Integer">
+        SELECT MAX(version_no) FROM role_version WHERE tenant_id = #{tenantId} AND role_id = #{roleId}
+    </select>
+
+    <insert id="insertRoleVersion">
+        INSERT INTO role_version (tenant_id, role_id, version_no, perm_codes_json, before_json,
+                                  after_json, operator, affected_accounts, created_by)
+        VALUES (#{tenantId}, #{roleId}, #{versionNo}, #{permCodesJson}, #{beforeJson}, #{afterJson},
+                #{operator}, #{affectedAccounts}, #{operator})
+    </insert>
+
+    <select id="findRoleVersions" resultType="java.util.Map">
+        SELECT v.version_no AS versionNo, v.perm_codes_json AS permCodesJson,
+               v.before_json AS beforeJson, v.after_json AS afterJson, v.operator AS operator,
+               v.affected_accounts AS affectedAccounts, v.created_at AS createdAt
+        FROM role_version v
+        JOIN role r ON r.id = v.role_id AND r.tenant_id = v.tenant_id
+        WHERE v.tenant_id = #{tenantId} AND r.role_code = #{roleCode}
+        ORDER BY v.version_no DESC
+    </select>
+
+    <select id="findPublishedPermissions" resultType="java.lang.String">
+        SELECT perm_code FROM permission_code WHERE status = 'PUBLISHED' ORDER BY perm_code
+    </select>
+
+    <!-- ===== 找回密码一次性令牌 ===== -->
+
+    <insert id="insertResetToken">
+        INSERT INTO password_reset_token (request_no, tenant_id, user_no, token_hash, expire_at,
+                                          approver, request_ip, created_by)
+        VALUES (#{requestNo}, #{tenantId}, #{userNo}, #{tokenHash}, #{expireAt},
+                #{approver}, #{requestIp}, 'forgot')
+    </insert>
+
+    <select id="findResetToken" resultType="java.util.Map">
+        SELECT id AS id, request_no AS requestNo, tenant_id AS tenantId, user_no AS userNo,
+               expire_at AS expireAt, used_at AS usedAt, approver AS approver
+        FROM password_reset_token WHERE token_hash = #{tokenHash} LIMIT 1
+    </select>
+
+    <update id="markResetTokenUsed">
+        UPDATE password_reset_token SET used_at = #{usedAt}
+        WHERE id = #{id} AND used_at IS NULL
+    </update>
+
+</mapper>

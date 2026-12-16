@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatMoney } from '@pos-web/shared'
+import { createIdempotencyKey, formatMoney, displayValue } from '@pos-web/shared'
 import {
   PayAmount,
   PayDataTable,
   PayStatStrip,
   PayStatusTag,
   type PayStatItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayModal
 } from '@pos-web/ui'
 import {
   createPayout,
@@ -69,7 +70,7 @@ const stats = computed<readonly PayStatItem[]>(() => {
     {
       label: '在途划付',
       value: formatMoney({ amountFen: inTransit }),
-      hint: '未到 PAID/FAILED 的金额合计'
+      hint: '尚未打款成功或已失败的金额合计'
     },
     { label: '待推进', value: String(pending), unit: '笔' },
     { label: '待出款', value: String(review), unit: '笔', tone: review > 0 ? 'warn' : 'neutral' }
@@ -169,7 +170,13 @@ onMounted(() => {
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 
-    <div v-if="showForm && canCreate" class="form-grid">
+    <PayModal
+      :open="showForm && canCreate"
+      title="新建划付单"
+      width="md"
+      @close="showForm = false"
+    >
+      <div class="form-grid">
       <label class="field"><span>租户 ID</span><input v-model="draft.tenant_id" /></label>
       <label class="field"><span>结算单号</span><input v-model="draft.settle_no" /></label>
       <label class="field"
@@ -186,6 +193,12 @@ onMounted(() => {
         创建划付单
       </button>
     </div>
+
+    </PayModal>
+
+    <p class="panel__note">
+      受理时间与出款时间由渠道回单回填；页面上的时间取自接口返回值，不在前端计算。
+    </p>
 
     <PayDataTable
       :columns="columns"
@@ -205,7 +218,12 @@ onMounted(() => {
           kind="payout"
           :code="String(record.status ?? '')"
         />
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
 
       <template #actions="{ record }">
@@ -248,9 +266,7 @@ onMounted(() => {
       </template>
     </PayDataTable>
 
-    <p class="panel__note">
-      受理时间与出款时间由渠道回单回填；页面上的时间取自接口返回值，不在前端计算。
-    </p>
+    
   </div>
 </template>
 

@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { usePagedList } from '@pos-web/access'
 import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayStatusTag, type PayTableColumn, PayModal } from '@pos-web/ui'
 import {
   changePartnerPromoterStatus,
   createPartnerPromoter,
@@ -45,6 +45,7 @@ const {
 } = usePagedList<PartnerPromoterRelation>(fetchPartnerPromoterRelations)
 
 const name = ref('')
+const showCreate = ref(false)
 const saving = ref(false)
 const actionError = ref('')
 const relationsOpen = ref(false)
@@ -130,13 +131,25 @@ onMounted(() => {
   <section class="panel">
     <header class="panel__header">
       <h2 class="panel__title">推广员</h2>
-      <form v-if="props.canCreate" class="create-form" @submit.prevent="create">
-        <input v-model="name" placeholder="推广员姓名" />
-        <button type="submit" class="primary-button" :disabled="saving">新增推广员</button>
-      </form>
+      <button v-if="props.canCreate" type="button" class="primary-button" @click="showCreate = true">新增推广员</button>
     </header>
 
-    <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
+    <PayModal
+      :open="showCreate && props.canCreate"
+      title="新增推广员"
+      width="sm"
+      @close="showCreate = false"
+    >
+      <form class="create-form" @submit.prevent="create">
+        <input v-model="name" placeholder="推广员姓名" />
+        <div class="form-actions">
+          <button type="button" class="button-ghost" @click="showCreate = false">取消</button>
+          <button type="submit" class="primary-button" :disabled="saving">提交</button>
+        </div>
+      </form>
+    </PayModal>
+
+        <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
 
     <PayDataTable
       :columns="columns"

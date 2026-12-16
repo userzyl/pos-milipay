@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { createIdempotencyKey, describeRequestError } from '@pos-web/shared'
+import { createIdempotencyKey, describeRequestError, statusLabel } from '@pos-web/shared'
 import { createSource, SOURCE_STATUS_FLOW } from '@/api/source-edit'
 import type { ChannelAdminView } from '@/api/channel-edit'
 import type { SpView } from '@/api/sp'
@@ -108,7 +108,7 @@ const describeError = describeRequestError
   <form class="form" @submit.prevent="submit">
     <div class="state-note" role="note">
       <strong>状态机是单向的</strong>
-      ：{{ SOURCE_STATUS_FLOW.join(' → ') }}。到 <code>OFFLINE</code> 之后
+      ：{{ SOURCE_STATUS_FLOW.map((code) => statusLabel('sourceStatus', code)).join(' → ') }}。到达「已下线」之后
       <strong>不可再启用</strong>，只能新建号源；历史交易仍按原号源统计。
     </div>
 

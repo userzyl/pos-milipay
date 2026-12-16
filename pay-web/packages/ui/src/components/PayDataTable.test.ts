@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { afterEach, describe, expect, it } from 'vitest'
+import { h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import PayDataTable from './PayDataTable.vue'
 
@@ -92,10 +92,121 @@ describe('PayDataTable', () => {
 
   it('分页变化透传事件', async () => {
     const wrapper = mount(PayDataTable, {
-      props: { columns, rows, rowKey: 'pay_no', total: 50, pageSize: 20 }
+      props: { columns, rows, rowKey: 'pay_no', total: 50, pageSize: 10 }
     })
-    // 页脚已抽为 `PayTablePager`，类名随之改为 `footer__next`；行为不变。
+    // 页脚已抽为 `PayTablePager`，类名随之改为 `footer__next`；每页条数上限 10。
     await wrapper.find('button.footer__next').trigger('click')
-    expect(wrapper.emitted('page-change')?.[0]).toEqual([2, 20])
+    expect(wrapper.emitted('page-change')?.[0]).toEqual([2, 10])
+  })
+
+  /*
+   * 响应式表格（按 priority 裁列 + <768 卡片化）。
+   *
+   * 这些断言守的是"窄屏不能把关键列切掉"这条业务要求：
+   * 表可以少列，但单号/状态/操作必须始终可见 —— 否则用户在手机上
+   * 看到一行数据却不知道它是什么、也没法操作。
+   */
+  describe('响应式裁列', () => {
+    const responsiveColumns = [
+      { key: 'pay_no', title: '支付单号', dataIndex: 'pay_no', priority: 1 as const },
+      { key: 'amount', title: '金额', dataIndex: 'amount', priority: 1 as const },
+      { key: 'channel', title: '渠道', dataIndex: 'channel', priority: 2 as const },
+      { key: 'adapter', title: '适配器', dataIndex: 'adapter', priority: 3 as const },
+      { key: 'actions', title: '操作', dataIndex: 'actions', priority: 1 as const }
+    ]
+
+    const setWidth = (width: number): void => {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width })
+      window.dispatchEvent(new Event('resize'))
+    }
+
+    afterEach(() => {
+      setWidth(1440)
+    })
+
+    it('宽屏（≥1200）显示全部列', async () => {
+      setWidth(1440)
+      const wrapper = mount(PayDataTable, {
+        props: { columns: responsiveColumns, rows, rowKey: 'pay_no' }
+      })
+      await nextTick()
+      const headers = wrapper.findAll('table thead th').map((th) => th.text())
+      expect(headers).toEqual(['序号', '支付单号', '金额', '渠道', '适配器', '操作'])
+    })
+
+    it('平板（1024–1199）隐掉 priority 3，保留关键列', async () => {
+      setWidth(1100)
+      const wrapper = mount(PayDataTable, {
+        props: { columns: responsiveColumns, rows, rowKey: 'pay_no' }
+      })
+      await nextTick()
+      const headers = wrapper.findAll('table thead th').map((th) => th.text())
+      expect(headers).toEqual(['序号', '支付单号', '金额', '渠道', '操作'])
+      expect(headers).not.toContain('适配器')
+    })
+
+    it('窄平板（768–1023）只保留 priority 1，且操作列始终在', async () => {
+      setWidth(900)
+      const wrapper = mount(PayDataTable, {
+        props: { columns: responsiveColumns, rows, rowKey: 'pay_no' }
+      })
+      await nextTick()
+      const headers = wrapper.findAll('table thead th').map((th) => th.text())
+      expect(headers).toEqual(['序号', '支付单号', '金额', '操作'])
+    })
+
+    it('手机（<768）改为卡片，不渲染表格', async () => {
+      setWidth(480)
+      const wrapper = mount(PayDataTable, {
+        props: { columns: responsiveColumns, rows, rowKey: 'pay_no' }
+      })
+      await nextTick()
+      expect(wrapper.find('table').exists()).toBe(false)
+      expect(wrapper.findAll('.pay-data-table__card')).toHaveLength(rows.length)
+      // 卡片里必须有主值，否则一条记录认不出来
+      expect(wrapper.text()).toContain('PAY_20261206_001')
+    })
+  })
+})
+
+describe('PayDataTable 内置搜索与分页', () => {
+  it('未传 total 时按 pageSize 内置分页，不一次性渲染全部行', () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({
+      pay_no: `PAY_${String(i + 1).padStart(3, '0')}`
+    }))
+    const wrapper = mount(PayDataTable, {
+      props: { columns, rows: many, rowKey: 'pay_no', pageSize: 10 }
+    })
+    expect(wrapper.findAll('tbody tr')).toHaveLength(10)
+    expect(wrapper.text()).toContain('共 25 条')
+    expect(wrapper.text()).toContain('10 条/页')
+    expect(wrapper.text()).toContain('1 / 3')
+  })
+
+  it('内置关键字搜索按当前列过滤，并给出匹配统计', async () => {
+    const many = [
+      { pay_no: 'PAY_001', name: '张三火锅店' },
+      { pay_no: 'PAY_002', name: '王五便利店' }
+    ]
+    const cols = [
+      { title: '单号', dataIndex: 'pay_no', key: 'pay_no' },
+      { title: '商户', dataIndex: 'name', key: 'name' }
+    ]
+    const wrapper = mount(PayDataTable, {
+      props: { columns: cols, rows: many, rowKey: 'pay_no' }
+    })
+    const input = wrapper.find('.pay-data-table__search-input')
+    expect(input.exists()).toBe(true)
+    await input.setValue('火锅')
+    expect(wrapper.text()).toContain('PAY_001')
+    expect(wrapper.text()).not.toContain('PAY_002')
+    expect(wrapper.text()).toContain('匹配 1 条 / 全部 2 条')
+  })
+
+  it('searchable=false 时不渲染内置搜索框', () => {
+    const wrapper = mount(PayDataTable, {
+      props: { columns, rows, rowKey: 'pay_no', searchable: false }
+    })
+    expect(wrapper.find('.pay-data-table__search-input').exists()).toBe(false)
   })
 })

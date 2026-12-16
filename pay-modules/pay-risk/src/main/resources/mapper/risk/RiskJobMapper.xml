@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.risk.mapper.RiskJobMapper">
+
+    <!-- T-34：最近一次巡检的 next_at 已到期或从未巡检；按等级周期由巡检记录自身携带。 -->
+    <select id="selectInspectionDue" resultType="java.util.LinkedHashMap">
+        SELECT l.tenant_id AS tenantId,
+               l.mch_no    AS mchNo,
+               MAX(i.next_at) AS lastNextAt
+        FROM risk_level l
+        LEFT JOIN risk_inspection i
+               ON i.tenant_id = l.tenant_id
+              AND i.mch_no = l.mch_no
+        GROUP BY l.tenant_id, l.mch_no
+        HAVING MAX(i.next_at) IS NULL OR MAX(i.next_at) &lt;= #{now}
+        ORDER BY l.tenant_id, l.mch_no
+        LIMIT #{limit}
+    </select>
+
+</mapper>

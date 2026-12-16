@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.trade.mapper.AbnormalOrderMapper">
+
+    <!-- F04：系统退款前置校验，只认 REFUND_PENDING 的异常单 -->
+    <select id="selectPendingRefund"
+            resultType="com.pay.milipay.trade.repository.model.AbnormalOrderPO">
+        SELECT *
+        FROM abnormal_order
+        WHERE tenant_id = #{tenantId}
+          AND pay_no = #{payNo}
+          AND resolution = 'REFUND_PENDING'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+</mapper>

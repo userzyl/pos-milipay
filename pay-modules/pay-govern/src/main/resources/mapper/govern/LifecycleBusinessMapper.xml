@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.LifecycleBusinessMapper">
+    <select id="selectPayOrders" resultType="java.util.Map"><![CDATA[
+SELECT * FROM pay_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectRefundOrders" resultType="java.util.Map"><![CDATA[
+SELECT * FROM refund_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectSettleOrders" resultType="java.util.Map"><![CDATA[
+SELECT * FROM settle_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectPayTraces" resultType="java.util.Map"><![CDATA[
+SELECT * FROM pay_order_trace WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectRefundTraces" resultType="java.util.Map"><![CDATA[
+SELECT * FROM refund_order_trace WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectAccountFlows" resultType="java.util.Map"><![CDATA[
+SELECT * FROM account_flow WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectVouchers" resultType="java.util.Map"><![CDATA[
+SELECT * FROM voucher WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectEntries" resultType="java.util.Map"><![CDATA[
+SELECT * FROM entry WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectOutbox" resultType="java.util.Map"><![CDATA[
+SELECT * FROM outbox_message WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectAttributionSnapshots" resultType="java.util.Map"><![CDATA[
+SELECT * FROM order_attribution_snapshot WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectAbnormalOrders" resultType="java.util.Map"><![CDATA[
+SELECT * FROM abnormal_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectDisputeCases" resultType="java.util.Map"><![CDATA[
+SELECT * FROM dispute_case WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectChargebackCases" resultType="java.util.Map"><![CDATA[
+SELECT * FROM chargeback_case WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectPayouts" resultType="java.util.Map"><![CDATA[
+SELECT * FROM payout_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectSplitOrders" resultType="java.util.Map"><![CDATA[
+SELECT * FROM split_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectProfitOrders" resultType="java.util.Map"><![CDATA[
+SELECT * FROM profit_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectGuaranteeFlows" resultType="java.util.Map"><![CDATA[
+SELECT * FROM guarantee_flow WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectAdjustOrders" resultType="java.util.Map"><![CDATA[
+SELECT * FROM adjust_order WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectReconDetails" resultType="java.util.Map"><![CDATA[
+SELECT * FROM recon_detail WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectReconDiffs" resultType="java.util.Map"><![CDATA[
+SELECT * FROM recon_diff WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectReconSummaries" resultType="java.util.Map"><![CDATA[
+SELECT * FROM recon_summary WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <select id="selectPriceTaxChecks" resultType="java.util.Map"><![CDATA[
+SELECT * FROM price_tax_check WHERE tenant_id = #{tenantId}
+    ]]></select>
+    <update id="markApprovalExecuted"><![CDATA[
+UPDATE approval_order SET status = EXECUTED, finished_at = NOW(3) WHERE approval_no = #{approvalNo} AND status = APPROVED
+    ]]></update>
+    <select id="findDestroyApproval" resultType="java.lang.String"><![CDATA[
+SELECT approval_no FROM approval_order WHERE biz_type = 'DESTROY' AND ref_no = #{tenantId} AND status = 'APPROVED' ORDER BY id DESC LIMIT 1
+    ]]></select>
+    <insert id="insertExportTask"><![CDATA[
+INSERT INTO export_task (export_no, tenant_id, export_type, row_cnt, file_ref, status, created_by, finished_at) VALUES (#{exportNo}, #{tenantId}, 'CUSTOM', #{rowCnt}, #{fileRef}, 'DONE', 'SYSTEM', NOW(3))
+    ]]></insert>
+    <delete id="deleteOutbox"><![CDATA[
+DELETE FROM outbox_message WHERE tenant_id = #{tenantId}
+    ]]></delete>
+    <delete id="cleanupOutbox"><![CDATA[
+DELETE FROM outbox_message WHERE tenant_id = #{tenantId} AND status IN ('PUBLISHED','DEAD') AND created_at < #{before}
+    ]]></delete>
+</mapper>

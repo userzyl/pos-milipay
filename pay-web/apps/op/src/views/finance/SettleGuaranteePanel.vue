@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { createIdempotencyKey, formatMoney } from '@pos-web/shared'
-import { PayStatStrip, type PayStatItem } from '@pos-web/ui'
+import { PayModal, PayStatStrip, type PayStatItem } from '@pos-web/ui'
 import {
   fetchGuarantee,
   guaranteeAction,
@@ -21,6 +21,7 @@ const flow = ref<GuaranteeFlowRecord | null>(null)
 const actionError = ref('')
 const actionHint = ref('')
 const loading = ref(false)
+const showForm = ref(false)
 
 const draft = reactive({
   action: 'pay' as 'pay' | 'freeze' | 'deduct' | 'refund',
@@ -95,6 +96,7 @@ async function submit(): Promise<void> {
       createIdempotencyKey()
     )
     actionHint.value = `已提交 ${flow.value.biz_type} 流水 ${flow.value.flow_no}`
+      showForm.value = false
     view.value = await fetchGuarantee(query.tenant_id, query.sp_no)
   } catch (caught) {
     actionError.value = errorOf(caught)
@@ -121,11 +123,18 @@ async function submit(): Promise<void> {
       <button type="button" class="button is-ghost" :disabled="loading" @click="load">
         查询台账
       </button>
+      <button v-if="canWrite" type="button" class="button" @click="showForm = true">保证金操作</button>
     </div>
 
     <PayStatStrip v-if="view" :items="stats" label="保证金台账" />
 
-    <form v-if="canWrite" class="form-grid" @submit.prevent="submit">
+    <PayModal
+      :open="showForm && canWrite"
+      title="保证金操作"
+      width="md"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="submit">
       <label class="field">
         <span>动作</span>
         <select v-model="draft.action">
@@ -149,6 +158,7 @@ async function submit(): Promise<void> {
       </label>
       <button type="submit" class="button" :disabled="loading">提交</button>
     </form>
+    </PayModal>
 
     <p v-if="flow" class="panel__note">
       最近流水：{{ flow.flow_no }} / {{ flow.biz_type }} / 变动后可用

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.channel.mapper.ChannelMerchantMappingMapper">
+
+    <sql id="columns">
+        id, version, created_at, updated_at, created_by, updated_by, trace_id,
+        tenant_id, mch_no, sp_no, channel_code, source_no,
+        channel_merchant_id_cipher, channel_merchant_id_hash, sub_appid, auth_app_id,
+        applyment_id, out_request_no, report_status, channel_apply_state, scenes_json,
+        app_auth_token_cipher, app_refresh_token_cipher, token_status,
+        token_issued_at, token_refreshed_at, token_re_expires_at,
+        effective_from, expire_at, status
+    </sql>
+
+    <select id="selectActive"
+            resultType="com.pay.milipay.channel.repository.model.ChannelMerchantMappingPO">
+        SELECT <include refid="columns"/>
+        FROM channel_merchant_mapping
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+          AND channel_code = #{channelCode}
+          AND source_no = #{sourceNo}
+          AND status = 'ACTIVE'
+          AND effective_from &lt;= NOW(3)
+          AND (expire_at IS NULL OR expire_at &gt; NOW(3))
+        LIMIT 1
+    </select>
+
+    <select id="countActiveByChannel" resultType="int">
+        SELECT COUNT(1)
+        FROM channel_merchant_mapping
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+          AND channel_code = #{channelCode}
+          AND status = 'ACTIVE'
+          AND effective_from &lt;= NOW(3)
+          AND (expire_at IS NULL OR expire_at &gt; NOW(3))
+    </select>
+
+    <select id="selectByHash"
+            resultType="com.pay.milipay.channel.repository.model.ChannelMerchantMappingPO">
+        SELECT <include refid="columns"/>
+        FROM channel_merchant_mapping
+        WHERE channel_code = #{channelCode}
+          AND channel_merchant_id_hash = #{hash}
+          AND status = 'ACTIVE'
+        LIMIT 1
+    </select>
+
+    <select id="selectByMerchant"
+            resultType="com.pay.milipay.channel.repository.model.ChannelMerchantMappingPO">
+        SELECT <include refid="columns"/>
+        FROM channel_merchant_mapping
+        WHERE tenant_id = #{tenantId}
+          AND mch_no = #{mchNo}
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectBySource"
+            resultType="com.pay.milipay.channel.repository.model.ChannelMerchantMappingPO">
+        SELECT <include refid="columns"/>
+        FROM channel_merchant_mapping
+        WHERE source_no = #{sourceNo}
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectBySp"
+            resultType="com.pay.milipay.channel.repository.model.ChannelMerchantMappingPO">
+        SELECT <include refid="columns"/>
+        FROM channel_merchant_mapping
+        WHERE sp_no = #{spNo}
+        ORDER BY id DESC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE channel_merchant_mapping
+        SET status = #{status},
+            expire_at = #{expireAt},
+            updated_at = NOW(3),
+            updated_by = 'channel-mapping'
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <update id="updateToken">
+        UPDATE channel_merchant_mapping
+        SET app_auth_token_cipher = #{tokenCipher},
+            app_refresh_token_cipher = #{refreshCipher},
+            token_status = #{tokenStatus},
+            token_issued_at = #{issuedAt},
+            token_refreshed_at = #{refreshedAt},
+            token_re_expires_at = #{reExpiresAt},
+            updated_at = NOW(3),
+            updated_by = 'channel-mapping-token'
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <update id="markTokenRevoked">
+        UPDATE channel_merchant_mapping
+        SET token_status = 'REVOKED',
+            updated_at = NOW(3),
+            updated_by = 'channel-auth-revoke'
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+</mapper>

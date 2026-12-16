@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.PlatformConfigMapper">
+
+    <select id="selectEffective" resultType="java.lang.String">
+        SELECT CAST(`value_json` AS CHAR)
+        FROM `sys_config`
+        WHERE `layer` = #{layer}
+          AND `owner_key` = #{ownerKey}
+          AND `config_key` = #{configKey}
+          AND `status` = 'ACTIVE'
+          AND (`effective_from` IS NULL OR `effective_from` &lt;= NOW(3))
+        LIMIT 1
+    </select>
+</mapper>

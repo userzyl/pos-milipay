@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayPageState } from '@pos-web/ui'
+import { PayPageState, PayModal } from '@pos-web/ui'
 import { applyMerchantDeactivate } from '@/api/partner-ext'
 import { fetchPartnerMerchants, type PartnerMchView } from '@/api/partner'
 import { session } from '@/stores/instance'
@@ -135,16 +135,22 @@ onMounted(() => {
         <DeactivateImpact />
       </section>
 
-      <section v-if="selected" class="block">
-        <h2 class="block__title">③ 填写申请</h2>
+      <PayModal
+        :open="selected !== null"
+        :title="selected ? `填写停用申请 · ${selected.mch_name}` : '填写停用申请'"
+        width="md"
+        @close="selectedNo = ''"
+      >
         <DeactivateForm
+          v-if="selected"
           :mch-name="selected.mch_name"
           :submitting="submitting"
           :submit-error="submitError"
           :submitted="submitted"
           @submit="onSubmit"
+          @close="selectedNo = ''"
         />
-      </section>
+      </PayModal>
 
       <PayPageState
         v-if="!canPick && !listError"

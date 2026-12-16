@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayQueryForm } from '@pos-web/ui'
+import { computed, onMounted } from 'vue'
+import { formatDateTime, displayValue } from '@pos-web/shared'
+import {DictText, PayDataTable, PayQueryForm, PayStatusTag   } from '@pos-web/ui'
 import type { ApprovalRecord, ApprovalStatus } from '@/api/approval-execute'
 import ApprovalRowOps from './approvals/ApprovalRowOps.vue'
 import ApprovalStatusPill from './approvals/ApprovalStatusPill.vue'
@@ -11,6 +11,7 @@ import {
   APPROVAL_STATUS_OPTIONS
 } from './approvals/approval-columns'
 import { useApprovalActions } from './approvals/use-approval-actions'
+import { useListFilter } from '@/composables/useListFilter'
 
 /**
  * P-OP-11 审批中心：审批「通过 ≠ 执行」两步（需求 §3.11、§15.3，F-12）。
@@ -47,6 +48,17 @@ const actions = useApprovalActions(async () => {
   await actions.load()
 })
 
+/**
+ * 关键字筛选（前端筛）。
+ *
+ * 状态筛选由服务端做（接口只接受 status 参数）；关键字在页面内做 ——
+ * 审批单按 `approval_no` / 被审对象 / 申请人找。
+ */
+const { state: filters, visible: visibleRows, clear: clearFilters } = useListFilter(
+  computed(() => actions.rows.value),
+  { searchable: (row) => [row.approval_no, row.target_no, row.target_name, row.applicant] }
+)
+
 /** `PayDataTable` 的插槽给 `Record<string, unknown>`，收窄回契约类型。 */
 function asRecord(value: unknown): ApprovalRecord {
   return value as ApprovalRecord
@@ -69,7 +81,20 @@ onMounted(() => {
       </p>
     </header>
 
-    <PayQueryForm :loading="actions.loading.value" @search="actions.load" @reset="actions.status.value = ''">
+    <PayQueryForm
+      :loading="actions.loading.value"
+      @search="actions.load"
+      @reset="() => { actions.status.value = ''; clearFilters() }"
+    >
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="审批单号 / 被审对象 / 申请人"
+          aria-label="按审批单号、被审对象或申请人搜索"
+        />
+      </label>
       <label class="field">
         <span>状态</span>
         <select v-model="actions.status.value">
@@ -85,16 +110,23 @@ onMounted(() => {
     </p>
     <p v-if="actions.notice.value" class="info" role="status">{{ actions.notice.value }}</p>
 
+    <p class="panel__legend">
+      状态含义：<strong>已通过·待执行</strong> 表示审批人已同意但对象<strong>尚未变更</strong>；
+      <strong>已执行</strong> 才是真正生效。两者不可合并——合并会让审批人误以为事情已经做完。
+      本页只做审批，不提供执行入口：<strong>执行由下游业务系统完成</strong>，后端亦无执行接口。
+    </p>
+
     <PayDataTable
+      :searchable="false"
       :columns="APPROVAL_COLUMNS"
-      :rows="actions.rows.value"
+      :rows="visibleRows"
       row-key="approval_no"
       :state="actions.listError.value ? 'error' : 'ready'"
       :loading="actions.loading.value"
       :error-text="actions.listError.value"
       :empty-scene="actions.status.value ? 'filtered' : 'firstUse'"
       :empty-text="APPROVAL_EMPTY_TEXT"
-      :total="actions.rows.value.length"
+      :total="visibleRows.length"
       @retry="actions.load"
     >
       <template #bodyCell="{ column, record }">
@@ -105,7 +137,242 @@ onMounted(() => {
         <span v-else-if="column.key === 'created_at'" class="cell-time">
           {{ formatDateTime(String(record.created_at ?? '')) }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+                <PayStatusTag
+          v-else-if="column.key === 'channel_status'"
+          dict="channelStatus"
+          :code="String(record['channel_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'source_status'"
+          dict="sourceStatus"
+          :code="String(record['source_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'diff_status'"
+          dict="reconDiffStatus"
+          :code="String(record['diff_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'approval_status'"
+          dict="approvalStatus"
+          :code="String(record['approval_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'job_status'"
+          dict="jobRunStatus"
+          :code="String(record['job_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'run_status'"
+          dict="jobRunStatus"
+          :code="String(record['run_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'tenant_status'"
+          dict="tenantStage"
+          :code="String(record['tenant_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'state'"
+          dict="enableStatus"
+          :code="String(record['state'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'pay_status'"
+          kind="payment"
+          :code="String(record['pay_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'payment_status'"
+          kind="payment"
+          :code="String(record['payment_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'refund_status'"
+          kind="refund"
+          :code="String(record['refund_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'settle_status'"
+          kind="settlement"
+          :code="String(record['settle_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'settlement_status'"
+          kind="settlement"
+          :code="String(record['settlement_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'payout_status'"
+          kind="payout"
+          :code="String(record['payout_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'split_status'"
+          kind="split"
+          :code="String(record['split_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'invoice_status'"
+          kind="invoice"
+          :code="String(record['invoice_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'deposit_status'"
+          kind="deposit"
+          :code="String(record['deposit_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'applyment_status'"
+          kind="applyment"
+          :code="String(record['applyment_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'account_status'"
+          kind="account"
+          :code="String(record['account_status'] ?? '')"
+        />
+                <DictText
+          v-else-if="column.key === 'channel_type'"
+          kind="channelType"
+          :code="record['channel_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'access_mode'"
+          kind="accessMode"
+          :code="record['access_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'settle_mode'"
+          kind="settleMode"
+          :code="record['settle_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'scene_code'"
+          kind="sceneCode"
+          :code="record['scene_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'capability_code'"
+          kind="sceneCode"
+          :code="record['capability_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'category_code'"
+          kind="merchantCategory"
+          :code="record['category_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'parent_code'"
+          kind="parentCategory"
+          :code="record['parent_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'platform_status'"
+          kind="statusMapResult"
+          :code="record['platform_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'entry_mode'"
+          kind="entryMode"
+          :code="record['entry_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'risk_level'"
+          kind="riskLevel"
+          :code="record['risk_level'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'merchant_type'"
+          kind="orgType"
+          :code="record['merchant_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'pool_type'"
+          kind="abnormalPoolType"
+          :code="record['pool_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'decision'"
+          kind="routeDecision"
+          :code="record['decision'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'diff_type'"
+          kind="reconDiffType"
+          :code="record['diff_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'account_type'"
+          kind="accountType"
+          :code="record['account_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'tier'"
+          kind="planTier"
+          :code="record['tier'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'tenant_type'"
+          kind="tenantType"
+          :code="record['tenant_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'plan_no'"
+          kind="saasPlan"
+          :code="record['plan_no'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'webhook_status'"
+          kind="appHealth"
+          :code="record['webhook_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'app_status'"
+          kind="enableStatus"
+          :code="record['app_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'role_code'"
+          kind="roleCode"
+          :code="record['role_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'job_code'"
+          kind="jobCode"
+          :code="record['job_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'exclusive_duty'"
+          kind="exclusiveDuty"
+          :code="record['exclusive_duty'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'report_type'"
+          kind="reportType"
+          :code="record['report_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'target_type'"
+          kind="approvalBiz"
+          :code="record['target_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'approval_type'"
+          kind="approvalType"
+          :code="record['approval_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'hold_target'"
+          kind="orgType"
+          :code="record['hold_target'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
 
       <template #actions="{ record }">
@@ -119,11 +386,7 @@ onMounted(() => {
       </template>
     </PayDataTable>
 
-    <p class="panel__legend">
-      状态含义：<strong>已通过·待执行</strong> 表示审批人已同意但对象<strong>尚未变更</strong>；
-      <strong>已执行</strong> 才是真正生效。两者不可合并——合并会让审批人误以为事情已经做完。
-      本页只做审批，不提供执行入口：<strong>执行由下游业务系统完成</strong>，后端亦无执行接口。
-    </p>
+    
   </section>
 </template>
 

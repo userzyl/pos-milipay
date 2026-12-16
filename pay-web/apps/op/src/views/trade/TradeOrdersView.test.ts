@@ -119,7 +119,7 @@ describe('P-OP-06 TradeOrdersView', () => {
     await flushPromises()
     expect(vi.mocked(fetchAdminOrders).mock.calls.at(-1)?.[0]).toMatchObject({
       page: 2,
-      page_size: 20
+      page_size: 5
     })
   })
 

@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
+import { computed, onMounted, reactive, ref 
+} from 'vue'
+import { createIdempotencyKey, formatDateTime, displayValue, statusLabel } from '@pos-web/shared'
 import {
   PayBars,
   PayDataTable,
   PayStatStrip,
   type PayBarItem,
   type PayStatItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayStatusTag,
+  PayQueryForm,
+  PayModal
 } from '@pos-web/ui'
 import { fetchRouteWeights, saveRouteWeight, type RouteWeight } from '@/api/route'
 import { session } from '@/stores/instance'
+import { useListFilter } from '@/composables/useListFilter'
 
 /** 号源权重：同场景内按权重分流，全 0 时保存禁用（等于没有分流依据）。 */
 const auth = session().auth
@@ -19,6 +24,19 @@ const canRead = auth.can('route.weight.read')
 const canWrite = auth.can('route.weight.write') && !readonly
 
 const rows = ref<readonly RouteWeight[]>([])
+
+/**
+ * 列表筛选（关键字）。
+ *
+ * 接口不带筛选参数、全量返回，筛在页面内做 —— 走 `useListFilter`，
+ * 13 个列表页共用同一套行为（trim、大小写、空态区分"本来就没有"与"筛没了"）。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } =
+  useListFilter<RouteWeight>(rows, {
+    searchable: (row) => [row.source_no, row.version],
+    statusOf: (row) => row.status,
+    statusOptions: ['ENABLED', 'DISABLED']
+  })
 const loading = ref(false)
 const errorMessage = ref('')
 const notify = ref('')
@@ -60,7 +78,7 @@ const bars = computed<readonly PayBarItem[]>(() =>
     label: row.source_no,
     value: row.weight,
     tone: row.weight === 0 ? 'warn' : 'up',
-    hint: row.status
+    hint: statusLabel('sourceStatus', row.status)
   }))
 )
 
@@ -161,9 +179,55 @@ onMounted(() => {
         </button>
       </div>
 
-      <PayDataTable
+            <PayQueryForm @search="() => {}" @reset="clearFilters">
+
+
+        <label class="field">
+
+
+          <span>关键字</span>
+
+
+          <input
+
+
+            v-model="filters.keyword"
+
+
+            type="search"
+
+
+            placeholder="号源编号 / 版本 / 状态"
+
+
+            aria-label="按号源编号、版本或状态搜索"
+
+
+          />
+
+
+        </label>
+
+
+      
+        <label class="field">
+          <span>状态</span>
+          <select v-model="filters.status" aria-label="按状态筛选">
+            <option value="">全部</option>
+            <!-- 只列权重页实际会出现的两个态，避免通用字典里的同义项重复 -->
+            <option value="ENABLED">启用</option>
+            <option value="DISABLED">停用</option>
+          </select>
+        </label>
+      </PayQueryForm>
+
+
+
+      <p v-if="filteredOut" class="page__info">当前没有匹配的记录。可以清空关键字重试。</p>
+<PayDataTable
+      :searchable="false"
         :columns="columns"
-        :rows="rows"
+        :rows="visibleRows"
         row-key="source_no"
         :loading="loading"
         :error-text="errorMessage"
@@ -174,7 +238,12 @@ onMounted(() => {
           <span v-if="column.key === 'effective_from'">
             {{ formatDateTime(record.effective_from as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="sourceStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
         <template #actions="{ record }">
           <button v-if="canWrite" type="button" class="link-button" @click="openEdit(record)">
@@ -184,7 +253,13 @@ onMounted(() => {
       </PayDataTable>
     </template>
 
-    <form v-if="showForm && canWrite" class="form-grid" @submit.prevent="save">
+    <PayModal
+      :open="showForm && canWrite"
+      title="路由权重配置"
+      width="lg"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="save">
       <label class="field">
         <span>号源号</span>
         <input v-model="draft.source_no" placeholder="如 SRC_001" />
@@ -213,6 +288,7 @@ onMounted(() => {
         <button type="button" class="button is-ghost" @click="showForm = false">取消</button>
       </div>
     </form>
+    </PayModal>
   </div>
 </template>
 

@@ -11,6 +11,8 @@ export interface SaasPlan {
   readonly quota_mch: number
   readonly quota_source: number | null
   readonly feature_json: string | null
+  /** 套餐可使用的菜单编码集合（逗号分隔）。 */
+  readonly menu_codes?: string | null
   readonly sla_level: string
   readonly support_level: string
   readonly price: number
@@ -26,6 +28,8 @@ export interface SaasPlanRequest {
   readonly quota_mch: number
   readonly quota_source: number | null
   readonly feature_json: string | null
+  /** 套餐可使用的菜单编码集合（逗号分隔）。 */
+  readonly menu_codes?: string | null
   readonly sla_level: string
   readonly support_level: string
   readonly price: number
@@ -36,10 +40,15 @@ export interface SaasPlanRequest {
 export interface TenantLifecycle {
   readonly lifecycle_no: string
   readonly tenant_id: string
+  readonly tenant_name?: string | null
   readonly tenant_type: string
+  readonly contact_name?: string | null
+  readonly contact_mobile?: string | null
+  readonly account_count?: number | null
   readonly status: string
   readonly trial_start_at: string | null
   readonly trial_end_at: string | null
+  readonly expire_at?: string | null
   readonly activated_at: string | null
   readonly arrears_since: string | null
   readonly frozen_at: string | null
@@ -49,6 +58,22 @@ export interface TenantLifecycle {
   readonly onboard_channel: string
   readonly owner_staff: string | null
   readonly plan_no: string | null
+  readonly remark: string | null
+}
+
+/** 租户新增/修改请求（运行时 snake_case）。 */
+export interface TenantSaveRequest {
+  readonly tenant_id: string
+  readonly tenant_name: string
+  readonly tenant_type: string
+  readonly plan_no: string | null
+  readonly contact_name: string | null
+  readonly contact_mobile: string | null
+  readonly account_count: number | null
+  readonly expire_at: string | null
+  readonly trial_end: string | null
+  readonly onboard_channel: string
+  readonly owner_staff: string | null
   readonly remark: string | null
 }
 
@@ -93,6 +118,32 @@ export function closeTenant(
   return http.post<TenantLifecycle>('/v1/admin/govern/tenants/close', payload, {
     idempotencyKey
   })
+}
+
+export function createTenant(
+  payload: TenantSaveRequest,
+  idempotencyKey: string
+): Promise<TenantLifecycle> {
+  return http.post<TenantLifecycle>('/v1/admin/govern/tenants/create', payload, {
+    idempotencyKey
+  })
+}
+
+export function updateTenant(
+  payload: TenantSaveRequest,
+  idempotencyKey: string
+): Promise<TenantLifecycle> {
+  return http.post<TenantLifecycle>('/v1/admin/govern/tenants/update', payload, {
+    idempotencyKey
+  })
+}
+
+export function deleteTenant(tenantId: string, idempotencyKey: string): Promise<boolean> {
+  return http.post<boolean>(
+    '/v1/admin/govern/tenants/delete',
+    { tenant_id: tenantId },
+    { idempotencyKey }
+  )
 }
 
 export function fetchBills(query: QueryParams): Promise<PageResult<SaasBill>> {

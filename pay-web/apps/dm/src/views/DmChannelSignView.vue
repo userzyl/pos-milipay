@@ -85,7 +85,7 @@ onMounted(() => {
       <template #bodyCell="{ column, text }">
         <template v-if="column.key === 'sign_status'">
           <span class="sign" :class="text === 'SIGNED' ? 'is-ok' : 'is-pending'">
-            {{ text === 'SIGNED' ? '已签约' : text === 'NOT_SIGNED' ? '未签约' : text }}
+            {{ text === 'SIGNED' ? '已签约' : text === 'NOT_SIGNED' ? '未签约' : '未知状态' }}
           </span>
         </template>
         <template v-else-if="column.key === 'signed_at' || column.key === 'expire_at'">

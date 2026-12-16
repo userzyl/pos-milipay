@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayPageState } from '@pos-web/ui'
+import { PayPageState, PayModal } from '@pos-web/ui'
 import { adjustPartnerRate } from '@/api/partner-ext'
 import { session } from '@/stores/instance'
 import PartnerRateForm from './rate/PartnerRateForm.vue'
@@ -23,6 +23,7 @@ const canWrite = auth.can('sp.rate.write') && auth.readonly !== true
 const busy = ref(false)
 const submitError = ref('')
 const submitOk = ref('')
+const showForm = ref(false)
 
 function errorOf(caught: unknown): string {
   if (caught instanceof Error) {
@@ -58,6 +59,7 @@ async function onSubmit(payload: {
     )
     // 待生效 ≠ 已生效（需求 §5.7.3 第 3/4 步分离）。
     submitOk.value = `已提交：商户 ${result.mch_no}，版本 ${result.version_no}，状态 ${result.status}，自 ${formatDateTime(result.effective_from)} 生效。生效前新订单仍按旧费率。`
+    showForm.value = false
   } catch (caught) {
     submitError.value = errorOf(caught)
   } finally {
@@ -74,6 +76,7 @@ async function onSubmit(payload: {
       <p class="page__hint">
         你可以在合同给定的区间内自助调价。越界不会被截断，会被服务端直接拒绝；调价生成新版本，历史订单不重算。
       </p>
+      <button v-if="canWrite" type="button" class="primary-button" @click="showForm = true">发起调价</button>
     </header>
 
     <PayPageState
@@ -89,15 +92,19 @@ async function onSubmit(payload: {
         description="当前无法提供商户费率列表。后端没有服务商侧费率查询端点，系统拿不到各商户当前费率与合同区间，因此这里不展示任何「示例费率」；请按你与平台签订的合同在下表直接填写参数提交，越界会被服务端拒绝。"
       />
 
-      <div v-if="canWrite" class="adjust">
-        <h2 class="adjust__title">发起自助调价</h2>
-        <p v-if="submitOk" class="success" role="status">{{ submitOk }}</p>
-        <p v-if="submitError" class="alert" role="alert">{{ submitError }}</p>
+      <p v-if="submitOk" class="success" role="status">{{ submitOk }}</p>
+      <p v-if="submitError" class="alert" role="alert">{{ submitError }}</p>
+      <PayModal
+        :open="showForm && canWrite"
+        title="发起自助调价"
+        width="md"
+        @close="showForm = false"
+      >
         <PartnerRateForm :busy="busy" @submit="onSubmit" />
-      </div>
+      </PayModal>
 
       <PayPageState
-        v-else-if="!canWrite"
+        v-if="!canWrite"
         state="forbidden"
         description="当前账号没有调价权限，或处于只读模式，所以只展示说明、不显示提交表单。这不是功能缺失；需要调价请联系服务商管理员开通「费率调价」权限并退出只读模式。"
       />

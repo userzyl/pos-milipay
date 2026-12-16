@@ -1,9 +1,9 @@
 {
     "schema_version":  "1.0",
-    "generated_at":  "2026-12-04T17:07:58+08:00",
+    "generated_at":  "2026-12-06T17:39:13+08:00",
     "root":  "开发文档-分层版",
     "algorithm":  "SHA-256",
-    "count":  52,
+    "count":  53,
     "changed_count":  0,
     "docs":  [
                  {
@@ -55,7 +55,7 @@
                      "doc_id":  "DOC-04",
                      "path":  "01-产品业务层/04-状态机与单据流转.md",
                      "level":  "business",
-                     "sha256":  "c129a626d5ce9e72a2b822180facf53fbb17203e6a7003b3a92f64c08d3fecdc",
+                     "sha256":  "ce3222c1f19b26e79a7a3b454481d0d9e71e50b3dfb68c132338c4d5f29ae5b6",
                      "lines":  610,
                      "status":  "active",
                      "changed_this_round":  false
@@ -91,8 +91,8 @@
                      "doc_id":  "DOC-07-4-",
                      "path":  "01-产品业务层/07-4-路由管理-FRS.md",
                      "level":  "business",
-                     "sha256":  "73a3c29741aa687e19b43309f4cb87a02abd69e2e93604fa845b874681ad23b3",
-                     "lines":  217,
+                     "sha256":  "d914ca0447b634d50c2dff877fb445a67d8716152acf7af930a9fa06df8082fb",
+                     "lines":  220,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -109,7 +109,7 @@
                      "doc_id":  "DOC-07-6-",
                      "path":  "01-产品业务层/07-6-财务对账-FRS.md",
                      "level":  "business",
-                     "sha256":  "cf6e4f4cee1916a3f6d228f8a6b00f061185693fdf99f0c5852eb9dfae50f9b6",
+                     "sha256":  "6525054cd8dfde03649296da32e59fb86be0b04b638a3b1ab09c45a74f908a96",
                      "lines":  236,
                      "status":  "active",
                      "changed_this_round":  false
@@ -136,8 +136,8 @@
                      "doc_id":  "DOC-08",
                      "path":  "01-产品业务层/08-页面清单与交互规格.md",
                      "level":  "business",
-                     "sha256":  "a6383b073cc1e01baeee25fc3c9e1ee1d91db1ea14b3535217b2989afd0050d1",
-                     "lines":  374,
+                     "sha256":  "fe19e3dacad6914a517f42b692c110ed450a271a0b172f10b835a14ec93c1406",
+                     "lines":  499,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -145,8 +145,8 @@
                      "doc_id":  "DOC-17",
                      "path":  "01-产品业务层/17-资金费率分润结算业务规则.md",
                      "level":  "business",
-                     "sha256":  "e6205b7afafa6688c9a7f79cfdf1e909f828903de7585eeafb9bfaebed0fdb4d",
-                     "lines":  434,
+                     "sha256":  "12bac4b37e7025ea1236188fb8fba5ec91d4c8a22c224a3813ce0b6f02a8da60",
+                     "lines":  436,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -181,8 +181,8 @@
                      "doc_id":  "DOC-06",
                      "path":  "02-技术实现层/06-权限与会话实现规范.md",
                      "level":  "technical",
-                     "sha256":  "02539a2aefac15a2a8074705df3cc139e9888be0156da7a070faa16b29e69509",
-                     "lines":  342,
+                     "sha256":  "6be67914ca9ef89b3cf7df145251f0e754bf6da5a0c7a5f09b769a47a24122f5",
+                     "lines":  356,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -190,8 +190,8 @@
                      "doc_id":  "DOC-09",
                      "path":  "02-技术实现层/09-系统架构与模块依赖.md",
                      "level":  "technical",
-                     "sha256":  "4f666338c3a1579f45148e3e9b6f4029c50cb362a03351d417089d64db695887",
-                     "lines":  458,
+                     "sha256":  "85ed039021d2c7529f447376b4b26ef210a08c0c85871cb1ff0c296a82b93639",
+                     "lines":  468,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -199,8 +199,8 @@
                      "doc_id":  "DOC-10",
                      "path":  "02-技术实现层/10-技术栈与工程结构基线.md",
                      "level":  "technical",
-                     "sha256":  "9f4dc792fe3eacee6bb338fe0787247fe6624ed321c85fb835cac0c227711fcb",
-                     "lines":  1308,
+                     "sha256":  "0890fb3313d5e7fa4ef74afcbe7df26a5e1b4ae3a88264d195e60b0b2a3791c5",
+                     "lines":  1309,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -217,7 +217,7 @@
                      "doc_id":  "DOC-12",
                      "path":  "02-技术实现层/12-API契约与OpenAPI.md",
                      "level":  "technical",
-                     "sha256":  "6228f4c65d1ac1279a5dc79a2ac491da27b03e8414ac6c82d3712578b27c463f",
+                     "sha256":  "aaf3baf2f845cb7473990c0785f48e50d81f45b1ffb345f388396b960e12eb42",
                      "lines":  483,
                      "status":  "active",
                      "changed_this_round":  false
@@ -253,8 +253,8 @@
                      "doc_id":  "DOC-16",
                      "path":  "02-技术实现层/16-路由引擎与限额实现.md",
                      "level":  "technical",
-                     "sha256":  "cec0638e8ef67b6efb2b10ea7772bd93a19d5bb9af6e749990a2ec891494bda9",
-                     "lines":  301,
+                     "sha256":  "6b7bf292bf4ba868e0ca0633152635f3e7254d2a52bced4d6da409d125b815ec",
+                     "lines":  303,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -262,8 +262,8 @@
                      "doc_id":  "DOC-17T",
                      "path":  "02-技术实现层/17T-资金记账与分录实现.md",
                      "level":  "technical",
-                     "sha256":  "188d8e6c24a67802e2c06a52e061c2b52a603a9db2e6b49bc86a7f3e98063879",
-                     "lines":  310,
+                     "sha256":  "c21f0ffbc137ffd9d47250fc8d3efac7c1609f3eec62951028823eb2ae7ff3c3",
+                     "lines":  312,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -307,7 +307,7 @@
                      "doc_id":  "DOC-23",
                      "path":  "02-技术实现层/23-工程规范与协作契约.md",
                      "level":  "technical",
-                     "sha256":  "d5a3ddd34f3eb1238736c684e867e4fe97b614b1d4b32ead3d0335794d4a02c0",
+                     "sha256":  "31800380e9a66115f043d4b953cdae60299712b91213dbe21ed659854f735599",
                      "lines":  443,
                      "status":  "active",
                      "changed_this_round":  false
@@ -316,8 +316,8 @@
                      "doc_id":  "DOC-24",
                      "path":  "02-技术实现层/24-配置治理与变更管理.md",
                      "level":  "technical",
-                     "sha256":  "04b63aa7bc937b34671298e44c967807d439f8644c0f116a538f0ffdb6c37ede",
-                     "lines":  186,
+                     "sha256":  "fbcccb0b42dbc5346575cceeb2e41e9efe6f29a05b047455fffcecc6ccbf89c1",
+                     "lines":  192,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -325,8 +325,8 @@
                      "doc_id":  "DOC-25",
                      "path":  "02-技术实现层/25-定时任务与运维作业.md",
                      "level":  "technical",
-                     "sha256":  "da3f081d04f3a37b0db5a38fef4d8a8faf4b9433b34e063f4fc80eb24d4340ba",
-                     "lines":  293,
+                     "sha256":  "95d9643c2db0299aa603d8dee888e68137b9395a70d57c9c4ce10b565f74a26a",
+                     "lines":  332,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -334,8 +334,8 @@
                      "doc_id":  "DOC-26",
                      "path":  "02-技术实现层/26-全量数据库设计与表结构.md",
                      "level":  "technical",
-                     "sha256":  "bde4e8d8215ad4cb7840efd87a052d44cdb20ddc2d9c57523a97feb8e297b2e3",
-                     "lines":  4699,
+                     "sha256":  "9421fe23e3741ffa2b371cc565ef935c2f51a4fd9e842ae747d4afe238c54667",
+                     "lines":  4722,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -352,8 +352,8 @@
                      "doc_id":  "DOC-F10",
                      "path":  "03-前端技术层/F10-前端技术栈与工程结构基线.md",
                      "level":  "technical",
-                     "sha256":  "38fa2bdac24df49ce23c10c6fd031f5d2fde8a319d949cf3d260a924c998ba8b",
-                     "lines":  608,
+                     "sha256":  "92de7a6670785000611ee6c720083186e5cc6ee8f0b3aeb96a1920c9e0077cd4",
+                     "lines":  609,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -379,8 +379,8 @@
                      "doc_id":  "DOC-F13",
                      "path":  "03-前端技术层/F13-前端部署、性能与运维对接.md",
                      "level":  "technical",
-                     "sha256":  "bc8a49ae9920538efb5ae201992c3a03ad5d46f59171a5f967f8d5e6813eca70",
-                     "lines":  398,
+                     "sha256":  "618ab4994520137bcf6e3d9e9fc4639b32947f8113a9ee6160f78aca6309ad94",
+                     "lines":  409,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -397,8 +397,8 @@
                      "doc_id":  "DOC-F15",
                      "path":  "03-前端技术层/F15-契约缺口清单.md",
                      "level":  "technical",
-                     "sha256":  "a7c512a9729e08c4e22e49923e6e0b1a9b033f29462c86c920bf01348677f2bd",
-                     "lines":  103,
+                     "sha256":  "9e7edac2acaafa572c770adbe1f3eb4bfcc7a72e2c82693dbf6fcc076bd52e1e",
+                     "lines":  122,
                      "status":  "active",
                      "changed_this_round":  false
                  },
@@ -471,6 +471,15 @@
                      "level":  "root",
                      "sha256":  "6bbd81a60eaf3f8dcb67e5cc81db5424e8dc6a795662e46e3c02d3ec94564620",
                      "lines":  323,
+                     "status":  "active",
+                     "changed_this_round":  false
+                 },
+                 {
+                     "doc_id":  "ADR-0005",
+                     "path":  "docs/adr/ADR-0005-cost-amount-and-version-check.md",
+                     "level":  "adr",
+                     "sha256":  "3f38c11433f17259ce8211e5c7a75e51905b6637e9a5fae168a9c434ca62cd6f",
+                     "lines":  37,
                      "status":  "active",
                      "changed_this_round":  false
                  }

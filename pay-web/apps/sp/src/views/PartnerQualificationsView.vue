@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { statusLabel } from '@pos-web/shared'
 import { onMounted, ref } from 'vue'
 import { PayPageState } from '@pos-web/ui'
 import { session } from '@/stores/instance'
@@ -50,6 +51,21 @@ async function load(): Promise<void> {
 onMounted(() => {
   void load()
 })
+
+/** 资质状态码 → 中文（未知码不直接外露）。 */
+const QUAL_STATUS_LABEL: Readonly<Record<string, string>> = {
+  VALID: '有效',
+  EXPIRING: '即将到期',
+  EXPIRED: '已过期',
+  PENDING: '待审核',
+  APPROVED: '已通过',
+  REJECTED: '已驳回',
+  ACTIVE: '有效',
+  DISABLED: '已停用'
+}
+function qualStatusLabel(code: string): string {
+  return QUAL_STATUS_LABEL[code] ?? '未知状态'
+}
 </script>
 
 <template>
@@ -79,11 +95,11 @@ onMounted(() => {
         <tbody>
           <tr v-for="row in rows" :key="row.qual_no">
             <td>{{ row.mch_name || row.mch_no }}</td>
-            <td>{{ row.qual_type }}</td>
+            <td>{{ statusLabel('qualificationType', row.qual_type) }}</td>
             <td>{{ row.qual_name }}</td>
             <td class="mono">{{ row.cert_no }}</td>
             <td>{{ row.valid_to ?? '—' }}<br /><small>{{ hint(row.valid_to) }}</small></td>
-            <td>{{ row.status }}</td>
+            <td>{{ qualStatusLabel(row.status) }}</td>
           </tr>
         </tbody>
       </table>

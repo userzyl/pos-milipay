@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { describeRequestError } from '@pos-web/shared'
-import { PayDataTable } from '@pos-web/ui'
+import { PayDataTable, PayDrawer } from '@pos-web/ui'
 import {
   applyActAs,
   decideActAs,
@@ -134,22 +134,25 @@ onMounted(() => {
       </template>
     </PayDataTable>
 
-    <Teleport to="body">
-      <div v-if="showApply" class="modal" role="dialog" aria-modal="true">
-        <div class="modal__panel">
-          <h3>发起代操作</h3>
-          <label>被代理租户<input v-model="form.target_tenant_id" /></label>
-          <label>原因<input v-model="form.reason" /></label>
-          <label>范围（JSON 快照，服务端脱敏）<input v-model="form.scope_json" /></label>
-          <label>生效时间<input v-model="form.start_at" type="datetime-local" /></label>
-          <label>失效时间（≤24h）<input v-model="form.expire_at" type="datetime-local" /></label>
-          <div class="modal__actions">
-            <button type="button" class="panel__btn" @click="submitApply">提交</button>
-            <button type="button" class="link" @click="showApply = false">取消</button>
-          </div>
+    <PayDrawer
+      :open="showApply"
+      title="发起代操作"
+      subtitle="单次最长 24 小时；资金划付与调账不允许代操作"
+      width="md"
+      @close="showApply = false"
+    >
+      <div class="modal__panel role-form">
+        <label>被代理租户<input v-model="form.target_tenant_id" /></label>
+        <label>原因<input v-model="form.reason" /></label>
+        <label>范围（JSON 快照，服务端脱敏）<input v-model="form.scope_json" /></label>
+        <label>生效时间<input v-model="form.start_at" type="datetime-local" /></label>
+        <label>失效时间（≤24h）<input v-model="form.expire_at" type="datetime-local" /></label>
+        <div class="modal__actions">
+          <button type="button" class="panel__btn" @click="submitApply">提交</button>
+          <button type="button" class="link" @click="showApply = false">取消</button>
         </div>
       </div>
-    </Teleport>
+    </PayDrawer>
   </section>
 </template>
 
@@ -242,5 +245,14 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   align-items: center;
+}
+
+.role-form {
+  width: auto;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
 }
 </style>

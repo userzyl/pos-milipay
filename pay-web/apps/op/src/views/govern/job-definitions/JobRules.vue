@@ -40,7 +40,7 @@
         <dt>资金类 financial 双人</dt>
         <dd>
           新建、启用与改 cron 都要求提交人 ≠ 确认人；资金类改 cron 还需审批单号 op_no。
-          资金类新建默认 DISABLED，启用是带 confirmer 的独立动作，不在创建时一并完成。
+          资金类新建默认「停用」，启用是带 confirmer 的独立动作，不在创建时一并完成。
         </dd>
       </div>
       <div>

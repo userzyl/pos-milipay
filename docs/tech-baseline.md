@@ -35,7 +35,7 @@
 
 | 组件 | 锁定版本 | 状态 |
 |---|---|---|
-| Node.js | 22.13.0 | **已升级**：`D:\Project-environment\node-v22.13.0-win-x64`，用户 PATH 首位（见 D-04） |
+| Node.js | 24.22.2 | **已升级**：当前 `node -v` = 24.22.2（P3R2-P3-1 选 A；见 D-04） |
 | pnpm | 11.16.0 | 本机一致 |
 | Vue / Vite / Pinia / antdv-next | 3.5.47 / 8.4.1 / 3.0.4 / 1.8.3 | 未安装（P3） |
 | TypeScript / vue-tsc | 5.9.3 / 3.3.14 | 未安装（P3） |
@@ -83,7 +83,7 @@ powershell -NoProfile -File scripts/verify-doc-baseline.ps1 -Quiet
 | D-01 | 清单 §1.4 写 `pay-shared/pay-contracts` 单模块；02/10 §2.1 写 11 个 `pay-*-api` 子模块 | **单模块 + 11 个包** | 与清单 §1.4、项目规则 §2 一致；减少 10 个空 POM。P2-14 契约收口时如 CI 需要按域独立版本，再拆 |
 | D-02 | MySQL 基线 8.0，本机 8.4.9 | 本机 8.4.9 | Flyway 10 支持 8.4；生产仍按 8.0/8.4 统一小版本，上线前对齐 |
 | D-03 | Redis 基线 7.x，原 5.0.14.1 | **已切换到 `redis:7` 容器（7.4.12）** | Memurai 已停止；生产仍按授权 Redis 7 |
-| D-04 | Node 基线 22.13.0，原 24.22.2 | **已升级并置 PATH 首位** | 保留 24 供回滚；`node -v` = 22.13.0 |
+| D-04 | Node 基线 24.22.2（原 22.13.0） | **已按 P3R2-P3-1 升级** | 22.13.0 低于 stylelint 18.2.0 engines 下界；`node -v` = 24.22.2 |
 | D-09 | Redis 曾用 Memurai 过渡 | 官方 Redis 不支持 Windows 服务 | 已切 `redis:7` 容器；Memurai 停止 |
 | D-10 | Docker/Compose | 已修复并六服务 healthy | 见 `docker-compose-switch.md` |
 | D-05 | 渠道六态：清单 P1-06 写作 `SUCCESS/PROCESSING/FAIL/CLOSED/UNKNOWN/REFUNDED`；02/13 §4、02/15 §5 写作 成功/失败/处理中/未知/接口错误/系统错误 | **采用 02/13/15**：`SUCCESS/FAILED/PROCESSING/UNKNOWN/INTERFACE_ERROR/SYSTEM_ERROR` | 上游优先；`CLOSED/REFUNDED` 是支付单业务态，不是渠道响应归类。见待确认 Q-03 |

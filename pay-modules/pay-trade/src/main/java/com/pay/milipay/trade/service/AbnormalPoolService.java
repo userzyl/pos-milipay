@@ -1,55 +1,52 @@
 package com.pay.milipay.trade.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.pay.milipay.trade.entity.AbnormalOrderPO;
-import com.pay.milipay.trade.mapper.AbnormalOrderMapper;
+import com.pay.milipay.common.api.PageResult;
+import com.pay.milipay.trade.repository.model.AbnormalOrderPO;
 import java.time.LocalDateTime;
-import java.util.List;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 
-/**
- * 异常单三池与 24h 终态（P2-07）：未知/待收敛进入池；到期只落 IGNORED/REGISTERED，
- * 不自动改交易为成功或失败。
- */
-@Service
-@ConditionalOnProperty(prefix = "pay.trade", name = "enabled", havingValue = "true")
-public class AbnormalPoolService {
+public interface AbnormalPoolService {
 
-    private final AbnormalOrderMapper mapper;
-
-    public AbnormalPoolService(AbnormalOrderMapper mapper) {
-        this.mapper = mapper;
+    /** 异常池处置动作（04 §6.3）：以支付为准结案 / 挂账结案 / 转退款待办。 */
+    enum Disposition {
+        /** 以支付成功为准，关闭异常单（关单回调与支付成功冲突时使用）。 */
+        KEEP_PAID,
+        /** 挂账：账面先记差异，等对账/财务处理，异常单结案。 */
+        WRITE_OFF,
+        /** 转退款待办：不自动退款，异常单置 RESOLVED，由退款流程推进。 */
+        REFUND_PENDING
     }
 
-    public AbnormalOrderPO open(String payNo, String tenantId, String poolType) {
-        AbnormalOrderPO existing = mapper.selectOne(new QueryWrapper<AbnormalOrderPO>()
-                .eq("pay_no", payNo).eq("pool_type", poolType).last("LIMIT 1"));
-        if (existing != null) {
-            return existing;
-        }
-        AbnormalOrderPO po = new AbnormalOrderPO();
-        po.payNo = payNo;
-        po.tenantId = tenantId;
-        po.poolType = poolType;
-        po.firstSeenAt = LocalDateTime.now();
-        po.deadlineAt = LocalDateTime.now().plusHours(24);
-        po.queryCount = 0;
-        po.status = "OPEN";
-        mapper.insert(po);
-        return po;
-    }
+    public PageResult<AbnormalOrderPO> page(String tenantId, String poolType, String status, int page, int pageSize);
+    public AbnormalOrderPO open(String payNo, String tenantId, String poolType);
+    /** F04：带渠道实收金额的入口（失败×成功补入账与退款需要）。 */
+    public AbnormalOrderPO open(String payNo, String tenantId, String poolType,
+                                Long channelAmountFen);
+    public int autoCloseExpired(LocalDateTime now);
+    public AbnormalOrderPO close(String tenantId, String payNo, String poolType, String resolution, String reasonCode, String handler);
 
-    /** 24h 到期只关闭为 IGNORED/REGISTERED，不修改支付单状态。 */
-    public int autoCloseExpired(LocalDateTime now) {
-        List<AbnormalOrderPO> expired = mapper.selectList(new QueryWrapper<AbnormalOrderPO>()
-                .eq("status", "OPEN").lt("deadline_at", now));
-        for (AbnormalOrderPO po : expired) {
-            po.status = "CLOSED";
-            po.resolution = "IGNORED";
-            po.closedAt = now;
-            mapper.updateById(po);
-        }
-        return expired.size();
-    }
+    /**
+     * S06：关单/撤销失败计数（§9.5"关单失败重试超 3 次仍继续"禁止）。
+     * 首次失败开 {@code PAY_CLOSE_FAIL} 池单，之后每次失败 {@code query_count} +1；
+     * 返回累计失败次数。计数以异常池单为准，跨任务轮次持久。
+     *
+     * @param failReason 最近一次失败原因（写入 reason_code，超长截断）
+     */
+    int bumpCloseFailure(String tenantId, String payNo, String failReason);
+
+    /**
+     * S06：该单关单自动重试是否已耗尽（{@code PAY_CLOSE_FAIL} 池单 {@code query_count} ≥ 上限）。
+     * 耗尽后自动任务跳过该单，等人工处置或人工关单；由 {@link #bumpCloseFailure} 的池单承载。
+     */
+    boolean closeRetryExhausted(String tenantId, String payNo);
+
+    /** S06：关单自动重试上限（§9.5：重试超 3 次仍继续是绝对禁止项）。 */
+    int CLOSE_RETRY_LIMIT = 3;
+
+    /**
+     * 人工处置：一次给出结论并留痕（handler/reasonCode），避免 OPEN 单只能等 24h 自动 IGNORED。
+     *
+     * @param disposition 处置动作，见 {@link Disposition}
+     */
+    public AbnormalOrderPO dispose(String tenantId, String payNo, String poolType,
+                                   Disposition disposition, String reasonCode, String handler);
 }

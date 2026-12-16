@@ -19,11 +19,14 @@ CREATE TABLE `outbox_message` (
   `next_retry_at` DATETIME(3) NULL DEFAULT NULL COMMENT '退避下次时间',
   `published_at` DATETIME(3) NULL DEFAULT NULL COMMENT '成功时刻',
   `last_error` VARCHAR(512) NULL DEFAULT NULL COMMENT '最后一次失败摘要（不含敏感值）',
+  `consumed_at` DATETIME(3) NULL DEFAULT NULL COMMENT '下游消费完成时刻 UTC；为空表示未消费',
+  `consumer` VARCHAR(64) NULL DEFAULT NULL COMMENT '消费者标识（如 settle-pay-in）',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_1` (`tenant_id`,`message_no`),
   UNIQUE KEY `uk_2` (`aggregate_type`,`aggregate_id`,`event_type`),
   KEY `idx_1` (`status`,`next_retry_at`),
-  KEY `idx_2` (`aggregate_type`,`aggregate_id`)
+  KEY `idx_2` (`aggregate_type`,`aggregate_id`),
+  KEY `idx_3` (`event_type`,`consumed_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='写库与发消息的最终一致载体。业务事务内写一条待发消息，投递成功才置 PUBLISHED。';
 
 CREATE TABLE `idempotency_record` (
@@ -37,15 +40,17 @@ CREATE TABLE `idempotency_record` (
   `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
   `idempotency_key` VARCHAR(64) NOT NULL COMMENT '客户端幂等键',
   `biz_type` VARCHAR(16) NOT NULL COMMENT 'PAY / REFUND / SPLIT / CLOSE',
+  `mch_no` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '商户号；无商户维度为空串',
   `request_hash` CHAR(64) NOT NULL COMMENT '请求体哈希，用于判"同键异参"',
+  `request_snapshot_json` JSON NULL DEFAULT NULL COMMENT '首次请求快照（永不覆盖，重放返回它）',
   `response_status` VARCHAR(16) NULL DEFAULT NULL COMMENT '首次业务结果',
-  `response_json` JSON NULL DEFAULT NULL COMMENT '首次响应快照（状态变了也不变）',
+  `response_json` JSON NULL DEFAULT NULL COMMENT '最新响应快照（仅供查询，不用于重放）',
   `expire_at` DATETIME(3) NOT NULL COMMENT '保留期（≥ 24 小时，见 12 §4）',
   `hit_count` INT NOT NULL DEFAULT 0 COMMENT '重复命中次数',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_1` (`tenant_id`,`idempotency_key`),
+  UNIQUE KEY `uk_1` (`tenant_id`,`mch_no`,`idempotency_key`),
   KEY `idx_1` (`expire_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='同一幂等键重复请求返回首次结果，避免重复下单/退款/分账。';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='同一幂等键重复请求返回首次结果；键含商户维度（§9.2）。';
 
 CREATE TABLE `dict_type` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -248,8 +253,19 @@ CREATE TABLE `sys_user` (
   `login_name` VARCHAR(64) NOT NULL COMMENT '登录名',
   `mobile_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '手机号密文',
   `mobile_mask` VARCHAR(16) NULL DEFAULT NULL COMMENT '掩码展示',
+  `mobile_hash` CHAR(64) NULL DEFAULT NULL COMMENT '手机号哈希（短信登录查找，不落明文）',
+  `mobile_verified_at` DATETIME(3) NULL DEFAULT NULL COMMENT '手机号最近验证时刻（变更/启用需重新验证）',
   `password_hash` VARCHAR(128) NOT NULL COMMENT '密码哈希',
-  `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / DISABLED',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / DISABLED / LOCKED',
+  `lock_reason` VARCHAR(16) NULL DEFAULT NULL COMMENT '锁定原因：FAIL_COUNT 失败次数 / RISK 风控 / MANUAL 人工',
+  `locked_until` DATETIME(3) NULL DEFAULT NULL COMMENT '自动解锁时刻；NULL 且 lock_reason 非空 = 锁至人工解锁',
+  `fail_count` INT NOT NULL DEFAULT 0 COMMENT '连续失败次数（账号维度）',
+  `mfa_secret` VARCHAR(128) NULL DEFAULT NULL COMMENT 'TOTP 密钥密文',
+  `mfa_enabled` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否已开启 MFA',
+  `handover_to` VARCHAR(32) NULL DEFAULT NULL COMMENT '离职交接接手人 user_no',
+  `handover_at` DATETIME(3) NULL DEFAULT NULL COMMENT '交接完成时刻',
+  `disabled_reason` VARCHAR(256) NULL DEFAULT NULL COMMENT '停用原因（§3.11.2 必填）',
+  `disabled_at` DATETIME(3) NULL DEFAULT NULL COMMENT '停用时刻（用于"连续停用 > 90 天需复核"）',
   `pwd_must_change` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '首登强制改密',
   `password_changed_at` DATETIME(3) NULL DEFAULT NULL COMMENT '改密时刻',
   `token_version` INT NOT NULL DEFAULT 1 COMMENT '与 user_session 对应',
@@ -258,7 +274,8 @@ CREATE TABLE `sys_user` (
   UNIQUE KEY `uk_1` (`tenant_id`,`login_name`),
   UNIQUE KEY `uk_2` (`tenant_id`,`user_no`),
   KEY `idx_1` (`owner_type`,`owner_no`),
-  KEY `idx_2` (`status`)
+  KEY `idx_2` (`status`),
+  KEY `idx_mobile_hash` (`tenant_id`,`mobile_hash`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='账号。不可删除只能停用；tenant_id 创建后不可变更（06 §2）。';
 
 CREATE TABLE `role` (
@@ -349,6 +366,7 @@ CREATE TABLE `tenant_lease` (
   `updated_by` VARCHAR(64) NULL COMMENT '最后修改人',
   `trace_id` VARCHAR(64) NULL COMMENT '链路追踪',
   `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
+  `tenant_code` VARCHAR(32) NOT NULL COMMENT '租户登录编码（全局唯一）',
   `tenant_type` VARCHAR(16) NOT NULL COMMENT 'SP / MCH / DIRECT',
   `isolation_level` VARCHAR(8) NOT NULL DEFAULT 'T0' COMMENT 'T0–T3（05 §8）',
   `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / SUSPENDED / CLOSED',
@@ -359,6 +377,7 @@ CREATE TABLE `tenant_lease` (
   `last_change_reason` VARCHAR(256) NULL DEFAULT NULL COMMENT '最近状态变更原因',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_1` (`tenant_id`),
+  UNIQUE KEY `uk_tenant_code` (`tenant_code`),
   KEY `idx_1` (`status`,`suspend_level`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='租户租约与状态，令牌校验第五步查此表（06 §3.3）。也是停机级别（L0–L4）的落点。';
 
@@ -402,10 +421,13 @@ CREATE TABLE `login_log` (
   `ip` VARCHAR(45) NULL DEFAULT NULL COMMENT '来源 IP',
   `user_agent` VARCHAR(256) NULL DEFAULT NULL COMMENT 'UA 摘要',
   `device_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '设备',
+  `prev_hash` CHAR(64) NULL DEFAULT NULL COMMENT '前一条哈希（链起点为空）',
+  `curr_hash` CHAR(64) NULL DEFAULT NULL COMMENT '本条哈希（SHA-256）',
   PRIMARY KEY (`id`),
   KEY `idx_1` (`user_id`,`created_at`),
-  KEY `idx_2` (`ip`,`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='登录审计。含失败原因，支撑撞库与异常登录分析。';
+  KEY `idx_2` (`ip`,`created_at`),
+  KEY `idx_3` (`tenant_id`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='登录审计。含失败原因；prev_hash/curr_hash 构成防篡改哈希链。';
 
 CREATE TABLE `view_as_log` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -536,6 +558,26 @@ CREATE TABLE `channel_status_map` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_1` (`channel_code`,`raw_code`,`mapped_version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='渠道原始状态码 → 平台状态。判定顺序见 13 §4（成功 → 明确失败 → 处理中 → 接口错 → 兜底未知）。';
+
+CREATE TABLE `channel_api_config` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `channel_code` VARCHAR(16) NOT NULL COMMENT '渠道编码',
+  `scene_code` VARCHAR(32) NOT NULL COMMENT '场景：NATIVE/MICROPAY/JSAPI/H5/APP',
+  `mode` VARCHAR(16) NOT NULL DEFAULT 'DIRECT' COMMENT 'DIRECT / PARTNER（服务商模式）',
+  `api_path` VARCHAR(256) NOT NULL COMMENT '接口路径或渠道 API 方法名',
+  `http_method` VARCHAR(8) NOT NULL DEFAULT 'POST' COMMENT 'HTTP 方法',
+  `content_type` VARCHAR(64) NULL DEFAULT NULL COMMENT '请求内容类型',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'ENABLED' COMMENT 'ENABLED / DISABLED',
+  `remark` VARCHAR(256) NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`channel_code`,`scene_code`,`mode`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='渠道接口地址配置（场景路由，TRD-08；mode 区分直连与服务商）。';
 
 CREATE TABLE `category` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -670,6 +712,114 @@ CREATE TABLE `source_param` (
   UNIQUE KEY `uk_1` (`source_no`),
   KEY `idx_1` (`owner_tenant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='接入参数页签。密钥与证书密文落库，只写不读（20 §4.2）。';
+
+CREATE TABLE `source_credential` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '归属租户（服务商）',
+  `source_no` VARCHAR(32) NOT NULL COMMENT '号源标识',
+  `channel_code` VARCHAR(16) NOT NULL COMMENT '渠道编码',
+  `credential_version` VARCHAR(16) NOT NULL COMMENT '凭证版本号（轮换自增）',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / ACTIVE / RETIRED',
+  `sp_mch_id_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '微信服务商商户号密文 / 支付宝授权方',
+  `sub_mch_id_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '子商户号密文',
+  `sp_app_id_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '服务商 AppID 密文',
+  `sub_app_id_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '子 AppID 密文',
+  `app_id_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '支付宝 app_id 密文',
+  `app_auth_token_cipher` VARCHAR(1024) NULL DEFAULT NULL COMMENT '支付宝 ISV 授权令牌密文',
+  `api_v3_key_cipher` VARCHAR(1024) NULL DEFAULT NULL COMMENT '微信 APIv3 密钥密文',
+  `private_key_cipher` TEXT NULL DEFAULT NULL COMMENT '商户私钥密文',
+  `serial_no_tail` CHAR(4) NULL DEFAULT NULL COMMENT '证书序列号末 4 位（展示用）',
+  `public_key_cipher` TEXT NULL DEFAULT NULL COMMENT '平台公钥/证书密文',
+  `app_cert_sn_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '支付宝应用证书 SN 密文',
+  `root_cert_sn_cipher` VARCHAR(512) NULL DEFAULT NULL COMMENT '支付宝根证书 SN 密文',
+  `partner_mode` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=服务商模式（微信 /v3/pay/partner/*）',
+  `expire_at` DATETIME(3) NULL DEFAULT NULL COMMENT '凭证/证书到期日',
+  `effective_from` DATETIME(3) NOT NULL COMMENT '生效时刻',
+  `retired_at` DATETIME(3) NULL DEFAULT NULL COMMENT '退役时刻（保留 180 天备查）',
+  `approved_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批人（轮换必填）',
+  `op_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批单号',
+  `remark` VARCHAR(256) NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`tenant_id`,`source_no`,`credential_version`),
+  KEY `idx_1` (`tenant_id`,`source_no`,`status`),
+  KEY `idx_2` (`expire_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='号源级渠道凭证。一号源一套凭证，禁止跨号源复用（§4.12.2）。';
+
+CREATE TABLE `deactivate_order` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `op_no` VARCHAR(64) NOT NULL COMMENT '作业单号',
+  `subject_type` VARCHAR(24) NOT NULL COMMENT 'SP / MCH / DM / TENANT',
+  `deactivate_type` VARCHAR(16) NOT NULL COMMENT 'SUSPEND 停用 / CLEAR 清退 / CANCEL 注销',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '主体租户',
+  `subject_no` VARCHAR(32) NOT NULL COMMENT '主体编号（sp_no / mch_no / tenant_id）',
+  `stage` TINYINT NOT NULL DEFAULT 1 COMMENT '当前阶段 1–6（§5.5.1 固定顺序）',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT / IN_PROGRESS / PENDING_APPROVAL / APPROVED / REJECTED / COMPLETED / CANCELLED',
+  `reason_code` VARCHAR(32) NOT NULL COMMENT '停用原因码',
+  `reason` VARCHAR(256) NULL DEFAULT NULL COMMENT '原因说明',
+  `submitter` VARCHAR(64) NOT NULL COMMENT '发起人',
+  `approver` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批人',
+  `reviewer` VARCHAR(64) NULL DEFAULT NULL COMMENT '复核人（终态申报双人）',
+  `applicant_role` VARCHAR(24) NOT NULL DEFAULT 'PLATFORM' COMMENT 'PLATFORM / RISK / COMPLIANCE / SELF 主体主动',
+  `frozen_at` DATETIME(3) NULL DEFAULT NULL COMMENT '① 入口冻结时刻',
+  `inflight_json` JSON NULL DEFAULT NULL COMMENT '② 在途清单快照（笔数/金额/账龄/归属人）',
+  `inflight_owner_ok` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '② 是否每笔都有归属人',
+  `declaration_json` JSON NULL DEFAULT NULL COMMENT '③ 强制终态申报（凭证号+审批单号）',
+  `holder_json` JSON NULL DEFAULT NULL COMMENT '④ 义务承接岗位（退款/对账/结算/分润）',
+  `report_json` JSON NULL DEFAULT NULL COMMENT '⑤ 报备去留（保留/撤销+期限）',
+  `readonly_at` DATETIME(3) NULL DEFAULT NULL COMMENT '⑥ 只读生效时刻',
+  `close_combine_required` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '直连停用必须先关合单（§7.1.4）',
+  `combine_closed` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '合单是否已关闭',
+  `settlement_cleared` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '退出清算是否完成（§5.5.8）',
+  `approval_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '关联审批单号',
+  `remark` VARCHAR(256) NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`op_no`),
+  KEY `idx_1` (`tenant_id`,`subject_type`,`subject_no`),
+  KEY `idx_2` (`status`,`stage`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='四类主体停用作业单。六步固定顺序，禁止裸改 status（§5.5）。';
+
+CREATE TABLE `deactivate_order_item` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `op_no` VARCHAR(64) NOT NULL COMMENT '作业单号',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
+  `source_no` VARCHAR(32) NOT NULL COMMENT '号源',
+  `channel_code` VARCHAR(16) NOT NULL COMMENT '渠道',
+  `channel_mch_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '渠道侧子商户号',
+  `sp_mch_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '渠道侧服务商号',
+  `app_id` VARCHAR(64) NULL DEFAULT NULL COMMENT 'AppID',
+  `inflight_count` INT NOT NULL DEFAULT 0 COMMENT '在途笔数',
+  `inflight_amount` BIGINT NOT NULL DEFAULT 0 COMMENT '在途金额（分）',
+  `unsettled_refund` BIGINT NOT NULL DEFAULT 0 COMMENT '未结退款（分）',
+  `unsettled_split` BIGINT NOT NULL DEFAULT 0 COMMENT '未结分账（分）',
+  `open_dispute` INT NOT NULL DEFAULT 0 COMMENT '未决拒付/投诉数',
+  `report_decision` VARCHAR(16) NULL DEFAULT NULL COMMENT 'KEEP 保留 / REVOKE 撤销',
+  `report_deadline` DATETIME(3) NULL DEFAULT NULL COMMENT '保留到期日',
+  `report_revoke_at` DATETIME(3) NULL DEFAULT NULL COMMENT '撤销生效日',
+  `holder` VARCHAR(64) NULL DEFAULT NULL COMMENT '承接人',
+  `approver` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批人',
+  `approval_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批单号',
+  `channel_receipt_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '渠道侧回执号（撤销必填）',
+  `remark` VARCHAR(256) NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`tenant_id`,`op_no`,`source_no`),
+  KEY `idx_1` (`op_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='停用作业逐号源清单：服务商停用不能只写"保留/撤销"一行（§5.5.4）。';
 
 CREATE TABLE `source_health` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -922,7 +1072,7 @@ CREATE TABLE `callback_record` (
   `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
   `updated_by` VARCHAR(64) NULL COMMENT '最后修改人',
   `trace_id` VARCHAR(64) NULL COMMENT '链路追踪',
-  `callback_no` VARCHAR(32) NOT NULL COMMENT '回调号',
+  `callback_no` VARCHAR(32) NOT NULL COMMENT '回调号（sha256(channel|eventId) 前 32 位）',
   `tenant_id` VARCHAR(32) NULL DEFAULT NULL COMMENT '归属租户；**未解析出 pay_no 时为空**（解析失败也必须留痕），解析成功即回填（05 R1 例外，见下）',
   `channel_code` VARCHAR(16) NOT NULL COMMENT '渠道',
   `pay_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '解析出的支付单号（解析失败为空）',
@@ -935,6 +1085,7 @@ CREATE TABLE `callback_record` (
   `received_at` DATETIME(3) NOT NULL COMMENT '接收时刻',
   `processed_at` DATETIME(3) NULL DEFAULT NULL COMMENT '处理完成时刻',
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_callback_no` (`callback_no`),
   KEY `idx_1` (`channel_code`,`received_at`),
   KEY `idx_2` (`pay_no`),
   KEY `idx_3` (`tenant_id`,`received_at`)
@@ -960,6 +1111,9 @@ CREATE TABLE `refund_order` (
   `status` VARCHAR(32) NOT NULL DEFAULT 'INIT' COMMENT '退款状态（见 13 §5）',
   `channel_refund_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '渠道退款单号',
   `freeze_ref` VARCHAR(32) NULL DEFAULT NULL COMMENT '预冻结引用（account_flow 流水号）',
+  `query_count` SMALLINT NOT NULL DEFAULT 0 COMMENT '退款查单次数',
+  `last_query_at` DATETIME(3) NULL DEFAULT NULL COMMENT '最近退款查单时刻',
+  `manual_required` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '未知超限转人工标记（保持冻结）',
   `applied_by` VARCHAR(64) NOT NULL COMMENT '申请人',
   `approved_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批人（超额退款必填）',
   `finished_at` DATETIME(3) NULL DEFAULT NULL COMMENT '完成时刻',
@@ -1008,6 +1162,7 @@ CREATE TABLE `abnormal_order` (
   `status` VARCHAR(16) NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN / HANDLING / RESOLVED / CLOSED',
   `handler` VARCHAR(64) NULL DEFAULT NULL COMMENT '处置人',
   `resolution` VARCHAR(32) NULL DEFAULT NULL COMMENT '处置结论：SUPPLEMENTED / CONFIRMED / SUSPENDED / WRITTEN_OFF / IGNORED / REGISTERED / TRANSFERRED；RESOLVED 时必填',
+  `reason_code` VARCHAR(16) NULL DEFAULT NULL COMMENT '处置/自动终态理由码（AUTO_TIMEOUT 等）',
   `closed_at` DATETIME(3) NULL DEFAULT NULL COMMENT '关闭时刻',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_1` (`tenant_id`,`pay_no`,`pool_type`),
@@ -1194,13 +1349,15 @@ CREATE TABLE `entry` (
   `voucher_no` VARCHAR(32) NOT NULL COMMENT '凭证',
   `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
   `account_code` VARCHAR(32) NOT NULL COMMENT '会计科目',
+  `biz_type` VARCHAR(16) NULL DEFAULT NULL COMMENT '业务类型（PAY_IN/REFUND_OUT/SPLIT/ADJUST 等）',
   `debit` BIGINT NOT NULL DEFAULT 0 COMMENT '借方（分）',
   `credit` BIGINT NOT NULL DEFAULT 0 COMMENT '贷方（分）',
   `summary` VARCHAR(256) NULL DEFAULT NULL COMMENT '摘要',
   `ref_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '关联单据',
   `occurred_at` DATETIME(3) NOT NULL COMMENT '发生时刻',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_1` (`entry_no`)
+  UNIQUE KEY `uk_1` (`entry_no`),
+  KEY `idx_2` (`tenant_id`,`biz_type`,`occurred_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='借贷分录。科目口径见 17T §4.2 的凭证模板。';
 
 CREATE TABLE `split_order` (
@@ -1252,7 +1409,6 @@ CREATE TABLE `split_receiver` (
   `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / DISABLED',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_1` (`receiver_no`),
-  UNIQUE KEY `uk_2` (`tenant_id`),
   KEY `idx_1` (`tenant_id`,`auth_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='分账接收方。三来源上限同时落库，取最小值作为 effective_cap。';
 
@@ -1296,7 +1452,7 @@ CREATE TABLE `profit_bill` (
   `profit_no` VARCHAR(32) NOT NULL COMMENT '分润单',
   `tenant_id` VARCHAR(32) NOT NULL COMMENT '受益租户',
   `amount` BIGINT NOT NULL COMMENT '发放金额（分）',
-  `pay_channel` VARCHAR(16) NOT NULL COMMENT 'BALANCE / BANK',
+  `pay_channel` VARCHAR(16) NOT NULL COMMENT 'BANK / OFFSET（打款 / 抵扣）；存量 BALANCE 为冻结待处理',
   `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / PAID / FAILED',
   `paid_at` DATETIME(3) NULL DEFAULT NULL COMMENT '发放时刻',
   `fail_reason` VARCHAR(128) NULL DEFAULT NULL COMMENT '失败原因',
@@ -1322,6 +1478,8 @@ CREATE TABLE `settle_order` (
   `gross` BIGINT NOT NULL COMMENT '交易总额（分）',
   `fee` BIGINT NOT NULL COMMENT '手续费（分）',
   `refund_amt` BIGINT NOT NULL DEFAULT 0 COMMENT '退款金额（分）',
+  `split_amount` BIGINT NOT NULL DEFAULT 0 COMMENT '已分账出账额（分）',
+  `penalty_and_arrears` BIGINT NOT NULL DEFAULT 0 COMMENT '罚没与抵扣（含欠费，分）',
   `adjust_amt` BIGINT NOT NULL DEFAULT 0 COMMENT '调账金额（分，带符号）',
   `net` BIGINT NOT NULL COMMENT '应结金额（分）',
   `dispute_frozen` BIGINT NOT NULL DEFAULT 0 COMMENT '争议冻结金额（分，V20261210018000）',
@@ -1348,6 +1506,8 @@ CREATE TABLE `payout_order` (
   `payout_no` VARCHAR(32) NOT NULL COMMENT '划付单号',
   `settle_no` VARCHAR(32) NOT NULL COMMENT '结算单',
   `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
+  `mch_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '划付商户（in_transit/保全作用域）',
+  `account_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '账户号（与 payee_account_no 脱敏展示分离）',
   `amount` BIGINT NOT NULL COMMENT '划付金额（分）',
   `payee_account_no` VARCHAR(64) NOT NULL COMMENT '收款账户（脱敏展示）',
   `status` VARCHAR(16) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT / REVIEWED / SUBMITTED / PAID / REJECTED',
@@ -1399,6 +1559,8 @@ CREATE TABLE `invoice` (
   `invoice_type` VARCHAR(8) NOT NULL COMMENT 'BLUE 蓝票 / RED 红票',
   `origin_invoice_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '原票（红票必填）',
   `scope` VARCHAR(24) NULL DEFAULT NULL COMMENT 'SERVICE_FEE 服务费 / TECHNICAL_SERVICE 技术服务费（V20261212000900）',
+  `period` VARCHAR(8) NULL DEFAULT NULL COMMENT '账期（YYYYMM，绑定 settle_order.period；V27）',
+  `request_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '申请幂等键（同租户唯一；V28）',
   `amount` BIGINT NOT NULL COMMENT '价税合计（分）',
   `tax_rate_bp` INT NOT NULL COMMENT '税率（基点）',
   `tax_amount` BIGINT NOT NULL COMMENT '税额（分）',
@@ -1410,8 +1572,10 @@ CREATE TABLE `invoice` (
   `file_ref` VARCHAR(128) NULL DEFAULT NULL COMMENT '版式文件引用（PDF + 签章）',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_1` (`invoice_no`),
+  UNIQUE KEY `uk_2` (`tenant_id`,`request_no`),
   KEY `idx_1` (`tenant_id`,`status`,`created_at`),
-  KEY `idx_2` (`origin_invoice_no`)
+  KEY `idx_2` (`origin_invoice_no`),
+  KEY `idx_3` (`tenant_id`,`period`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='发票。红冲必须有原票引用，红冲后不可再交付。';
 
 CREATE TABLE `adjust_order` (
@@ -1485,6 +1649,7 @@ CREATE TABLE `recon_detail` (
   `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
   `pay_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '平台支付单（渠道单边时为空）',
   `channel_trade_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '渠道流水（平台单边时为空）',
+  `dedup_key` VARCHAR(64) NOT NULL COMMENT '业务幂等键：pay_no 或 channel_trade_no',
   `platform_amount` BIGINT NULL DEFAULT NULL COMMENT '平台金额（分）',
   `channel_amount` BIGINT NULL DEFAULT NULL COMMENT '渠道金额（分）',
   `platform_fee` BIGINT NULL DEFAULT NULL COMMENT '平台手续费（分）',
@@ -1496,6 +1661,7 @@ CREATE TABLE `recon_detail` (
   `settle_date` DATE NOT NULL COMMENT '分区键',
   PRIMARY KEY (`id`,`settle_date`),
   UNIQUE KEY `uk_1` (`tenant_id`,`settle_date`,`detail_no`),
+  UNIQUE KEY `uk_2` (`settle_date`,`batch_no`,`dedup_key`),
   KEY `idx_1` (`tenant_id`,`created_at`),
   KEY `idx_2` (`batch_no`,`match_result`),
   KEY `idx_3` (`pay_no`),
@@ -1525,9 +1691,7 @@ CREATE TABLE `recon_summary` (
   `delta` BIGINT NOT NULL DEFAULT 0 COMMENT '差额（分）',
   `balanced` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否平',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_1` (`batch_no`,`tenant_id`,`mch_no`),
-  UNIQUE KEY `uk_2` (`tenant_id`),
-  UNIQUE KEY `uk_3` (`mch_no`)
+  UNIQUE KEY `uk_1` (`batch_no`,`tenant_id`,`mch_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='汇总级比对（商户 × 账期）。识别"明细齐全但合计不平"与"合计平但明细缺失"。';
 
 CREATE TABLE `recon_diff` (
@@ -1968,6 +2132,9 @@ CREATE TABLE `approval_node` (
   `seq` TINYINT NOT NULL COMMENT '序号',
   `role_code` VARCHAR(32) NOT NULL COMMENT '审批角色',
   `approver` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批人',
+  `entered_at` DATETIME(3) NULL DEFAULT NULL COMMENT '节点进入时刻（升级计时起点）；NULL 时回退用 created_at',
+  `escalated_at` DATETIME(3) NULL DEFAULT NULL COMMENT '升级时刻；非空表示已升级，防重复升级',
+  `escalate_to` VARCHAR(64) NULL DEFAULT NULL COMMENT '升级后的处理角色',
   `decision` VARCHAR(16) NULL DEFAULT NULL COMMENT 'APPROVE / REJECT / RETURN',
   `comment` VARCHAR(256) NULL DEFAULT NULL COMMENT '意见（驳回必填）',
   `decided_at` DATETIME(3) NULL DEFAULT NULL COMMENT '决定时刻',
@@ -1999,6 +2166,26 @@ CREATE TABLE `ticket` (
   KEY `idx_2` (`first_resp_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='工单。五类分档时限，首响与解决分开记，SLA 达成率据此统计。';
 
+CREATE TABLE `ticket_message` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL COMMENT '链路追踪',
+  `message_no` VARCHAR(32) NOT NULL COMMENT '消息号',
+  `ticket_no` VARCHAR(32) NOT NULL COMMENT '工单号',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
+  `sender_type` VARCHAR(16) NOT NULL COMMENT 'PARTNER / PLATFORM',
+  `sender_id` VARCHAR(64) NOT NULL COMMENT '发送人工号',
+  `content` VARCHAR(2000) NOT NULL COMMENT '回复内容',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`message_no`),
+  KEY `idx_1` (`tenant_id`,`ticket_no`,`id`),
+  KEY `idx_2` (`ticket_no`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='工单回复消息。只增不改，按 tenant+ticket_no 隔离。';
+
 CREATE TABLE `job_record` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
@@ -2021,7 +2208,36 @@ CREATE TABLE `job_record` (
   PRIMARY KEY (`id`),
   KEY `idx_1` (`job_code`,`planned_at`),
   KEY `idx_2` (`status`,`planned_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='定时任务执行记录。38 项任务的起止、条数、失败数、耗时。';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='定时任务执行记录。40 项任务的起止、条数、失败数、耗时。';
+
+CREATE TABLE `job_definition` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `job_code` VARCHAR(32) NOT NULL COMMENT '任务编码（全局唯一，创建后不可改）',
+  `job_name` VARCHAR(64) NOT NULL COMMENT '任务名称',
+  `category` VARCHAR(16) NOT NULL COMMENT 'FUND / RECON / TRADE / NOTIFY / ALERT / MAINT',
+  `financial` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '资金属性；1 需双人复核',
+  `dimension` VARCHAR(16) NOT NULL COMMENT '分片维度：CHANNEL / MOD / TENANT / SINGLE',
+  `cron_expr` VARCHAR(64) NOT NULL COMMENT 'cron（6 位，秒级）',
+  `timeout_seconds` INT NOT NULL DEFAULT 600 COMMENT '超时（秒）',
+  `retry_times` TINYINT NOT NULL DEFAULT 0 COMMENT '失败重试次数',
+  `retry_backoff_seconds` INT NOT NULL DEFAULT 60 COMMENT '退避（秒）',
+  `alarm_group` VARCHAR(64) NULL DEFAULT NULL COMMENT '告警接收组',
+  `handbook_url` VARCHAR(512) NULL DEFAULT NULL COMMENT '处置手册链接（新建必填）',
+  `owner` VARCHAR(64) NULL DEFAULT NULL COMMENT '负责人',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'ENABLED' COMMENT 'ENABLED / DISABLED',
+  `exclusive_duty` VARCHAR(64) NULL DEFAULT NULL COMMENT '唯一承担的单据类型；停用前校验',
+  `remark` VARCHAR(256) NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`job_code`),
+  KEY `idx_1` (`category`,`status`),
+  KEY `idx_2` (`financial`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='任务定义。编码不可改、分片不可改、禁物理删除（§15.4.2）。';
 
 CREATE TABLE `job_shard` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -2114,15 +2330,22 @@ CREATE TABLE `export_task` (
   `tenant_id` VARCHAR(32) NULL DEFAULT NULL COMMENT '租户',
   `export_type` VARCHAR(24) NOT NULL COMMENT 'TRADE / SETTLE / RECON / CUSTOM',
   `filter_json` JSON NULL DEFAULT NULL COMMENT '过滤条件',
+  `idempotency_key` CHAR(64) NULL DEFAULT NULL COMMENT '幂等键（筛选条件+操作人+5 分钟窗）',
+  `purpose` VARCHAR(128) NULL DEFAULT NULL COMMENT '导出用途',
   `row_cnt` INT NULL DEFAULT NULL COMMENT '行数',
   `file_ref` VARCHAR(128) NULL DEFAULT NULL COMMENT '文件引用（短时签名）',
+  `file_hash` CHAR(64) NULL DEFAULT NULL COMMENT '文件 SHA-256',
+  `expire_at` DATETIME(3) NULL DEFAULT NULL COMMENT '下载链接有效期（默认 7 天）',
+  `download_count` INT NOT NULL DEFAULT 0 COMMENT '下载次数',
   `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / RUNNING / DONE / FAILED / EXPIRED',
   `created_by` VARCHAR(64) NOT NULL COMMENT '发起人',
   `finished_at` DATETIME(3) NULL DEFAULT NULL COMMENT '完成时刻',
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`tenant_id`,`idempotency_key`),
   KEY `idx_1` (`tenant_id`,`created_at`),
-  KEY `idx_2` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='导出任务。按角色裁剪，不绕过隔离。';
+  KEY `idx_2` (`status`),
+  KEY `idx_3` (`expire_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='导出任务。含幂等键、文件哈希、7 天有效期与下载计数（§3.12.3）。';
 
 CREATE TABLE `export_audit` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -2136,11 +2359,16 @@ CREATE TABLE `export_audit` (
   `operator` VARCHAR(64) NOT NULL COMMENT '操作人',
   `client_ip` VARCHAR(64) NULL DEFAULT NULL COMMENT '来源 IP',
   `scope` VARCHAR(128) NOT NULL COMMENT '数据范围（角色裁剪后）',
+  `purpose` VARCHAR(128) NULL DEFAULT NULL COMMENT '导出用途（§15.6.1 强制项）',
+  `filter_snapshot` JSON NULL DEFAULT NULL COMMENT '筛选条件快照（便于复现）',
+  `file_hash` CHAR(64) NULL DEFAULT NULL COMMENT '文件 SHA-256',
+  `download_count` INT NOT NULL DEFAULT 0 COMMENT '下载次数（二次下载被计数）',
   `row_cnt` INT NULL DEFAULT NULL COMMENT '行数',
+  `fail_reason` VARCHAR(128) NULL DEFAULT NULL COMMENT '失败原因（成功为空）',
   `created_at` DATETIME(3) NOT NULL COMMENT '发生时刻',
   PRIMARY KEY (`id`),
   KEY `idx_1` (`operator`,`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='导出行为审计。导出本身也留痕，包含范围与行数。';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='导出行为审计。含范围、行数、用途、文件哈希与下载次数（§3.12.3）。';
 
 CREATE TABLE `op_log` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -2159,11 +2387,14 @@ CREATE TABLE `op_log` (
   `act_as` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否代操作',
   `act_as_tenant` VARCHAR(32) NULL DEFAULT NULL COMMENT '被代理租户（act_as = 1 必填）',
   `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路',
+  `prev_hash` CHAR(64) NULL DEFAULT NULL COMMENT '前一条哈希（链起点为空）',
+  `curr_hash` CHAR(64) NULL DEFAULT NULL COMMENT '本条哈希（SHA-256）',
   `created_at` DATETIME(3) NOT NULL COMMENT '发生时刻',
   PRIMARY KEY (`id`),
   KEY `idx_1` (`operator`,`created_at`),
-  KEY `idx_2` (`module`,`action`,`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='操作日志。含代操作双字段：实际操作人 + 被代理租户。';
+  KEY `idx_2` (`module`,`action`,`created_at`),
+  KEY `idx_3` (`tenant_id`,`log_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='操作日志。含代操作双字段；prev_hash/curr_hash 构成防篡改哈希链（§15.6.4）。';
 
 CREATE TABLE `access_log` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -2275,3 +2506,220 @@ CREATE TABLE `saas_entitlement` (
   KEY `idx_2` (`capability_code`,`enabled`),
   KEY `idx_3` (`plan_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='**能力位与配额的执行载体**。套餐卖的是能力位，停机按"能力位集合"判定（10 §10.5），pay-access 与业务模块两层校验都读本表（10 §10.1.1、§10.6）。缺本表则"套餐 → 能力位 → 停机 → 两层校验"整条链路无数据源，功能不可实现。';
+
+CREATE TABLE `limit_policy` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL COMMENT '修改人',
+  `trace_id` VARCHAR(64) NULL COMMENT '追踪',
+  `scope_type` VARCHAR(16) NOT NULL COMMENT 'REGULATOR / CHANNEL',
+  `scope_ref` VARCHAR(64) NOT NULL COMMENT 'GLOBAL 或渠道编码',
+  `single_limit` BIGINT NULL DEFAULT NULL COMMENT '单笔上限（分）',
+  `daily_limit` BIGINT NULL DEFAULT NULL COMMENT '日累计上限（分）',
+  `monthly_limit` BIGINT NULL DEFAULT NULL COMMENT '月累计上限（分）',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / DISABLED',
+  `effective_from` DATETIME(3) NOT NULL COMMENT '生效时刻',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`scope_type`,`scope_ref`,`effective_from`),
+  KEY `idx_1` (`scope_type`,`scope_ref`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='监管/渠道限额。交易层与号源、商户限额取 min。';
+
+CREATE TABLE `password_history` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '所属主体；平台账号为 0',
+  `user_no` VARCHAR(32) NOT NULL COMMENT '账号标识',
+  `password_hash` VARCHAR(128) NOT NULL COMMENT '当次设置的密码哈希（不落明文）',
+  `set_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '操作人；本人改密时等于 user_no',
+  `reason` VARCHAR(16) NOT NULL DEFAULT 'CHANGE' COMMENT 'CHANGE 本人改密 / RESET 管理员重置 / INIT 初始密码',
+  PRIMARY KEY (`id`),
+  KEY `idx_1` (`user_no`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='密码历史（§3.11.5 不得与最近 3 次相同）。只增不改。';
+
+CREATE TABLE `login_fail_counter` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `tenant_id` VARCHAR(32) NOT NULL DEFAULT '0' COMMENT '所属主体',
+  `user_no` VARCHAR(32) NOT NULL COMMENT '账号标识',
+  `ip` VARCHAR(45) NOT NULL COMMENT '来源 IP；账号维度计数写 * 占位行',
+  `fail_count` INT NOT NULL DEFAULT 0 COMMENT '该维度连续失败次数',
+  `last_fail_at` DATETIME(3) NULL DEFAULT NULL COMMENT '最近失败时刻',
+  `locked_until` DATETIME(3) NULL DEFAULT NULL COMMENT '该维度触发的锁定到期',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`user_no`,`ip`),
+  KEY `idx_1` (`ip`,`last_fail_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='登录失败计数（账号+IP 双维度）。account 维度用 ip=* 一行，IP 维度用 user_no=* 一行。';
+
+CREATE TABLE `provision_retry` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `business_key` VARCHAR(96) NOT NULL COMMENT '幂等键：场景:主体类型:主体编号（如 OPEN:SP:SP001）',
+  `scene` VARCHAR(24) NOT NULL COMMENT 'TENANT_OPEN / SP_OPEN / MCH_APPLY / DIRECT_OPEN',
+  `owner_type` VARCHAR(16) NOT NULL COMMENT 'SP / MCH / DIRECT',
+  `owner_no` VARCHAR(32) NOT NULL COMMENT '主体编号',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '主体所属租户',
+  `admin_user_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '已建管理员账号（未建为空）',
+  `admin_login` VARCHAR(64) NULL DEFAULT NULL COMMENT '管理员登录名（重试补齐时复用，幂等）',
+  `step_reached` VARCHAR(32) NOT NULL DEFAULT 'OWNER' COMMENT 'OWNER/ACCOUNT/ROLE/SCOPE/TOKEN 已完成的最后一步',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / RETRYING / DONE / FAILED',
+  `retry_count` INT NOT NULL DEFAULT 0 COMMENT '已重试次数',
+  `last_error` VARCHAR(512) NULL DEFAULT NULL COMMENT '最近一次失败原因',
+  `next_retry_at` DATETIME(3) NULL DEFAULT NULL COMMENT '下次重试时刻（指数退避）',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`business_key`),
+  KEY `idx_1` (`status`,`next_retry_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='开通补偿重试（§3.11.6 验收要点 7：重试不产生半个租户）。';
+
+CREATE TABLE `tenant_degrade_level` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
+  `level` VARCHAR(8) NOT NULL DEFAULT 'L0' COMMENT 'L0/L1/L2/L3/L4（§14.2 四档 + 正常）',
+  `overdue_days` INT NOT NULL DEFAULT 0 COMMENT '逾期天数（唯一输入，第 3102 行）',
+  `trigger_source` VARCHAR(16) NOT NULL DEFAULT 'AUTO' COMMENT 'AUTO 账期 / MANUAL 人工 / QUALIFICATION 资质到期 / PAYMENT 缴费',
+  `basis` VARCHAR(256) NULL DEFAULT NULL COMMENT '定档依据（逾期天数/资质到期/人工理由）',
+  `confirmed_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '升 L4 的人工确认人（L4 必填）',
+  `confirmed_at` DATETIME(3) NULL DEFAULT NULL COMMENT '升 L4 的人工确认时刻',
+  `effective_at` DATETIME(3) NOT NULL COMMENT '生效时刻',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`tenant_id`),
+  KEY `idx_1` (`level`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='租户停机档位当前值。L1 不停任何能力，L2 只停新增，L3 停后台非资金写但交易不停，L4 只停新下单。';
+
+CREATE TABLE `tenant_degrade_log` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
+  `from_level` VARCHAR(8) NOT NULL COMMENT '变更前档位',
+  `to_level` VARCHAR(8) NOT NULL COMMENT '变更后档位',
+  `overdue_days` INT NOT NULL DEFAULT 0 COMMENT '定档时的逾期天数',
+  `trigger` VARCHAR(16) NOT NULL COMMENT 'AUTO / MANUAL / PAYMENT',
+  `basis` VARCHAR(256) NULL DEFAULT NULL COMMENT '依据',
+  `operator` VARCHAR(64) NULL DEFAULT NULL COMMENT '操作人（AUTO 时写 SYSTEM）',
+  `effective_at` DATETIME(3) NOT NULL COMMENT '生效时刻',
+  PRIMARY KEY (`id`),
+  KEY `idx_1` (`tenant_id`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='升降档流水，只增不改（第 3114 行"每次升降档写一条不可修改记录"）。';
+
+CREATE TABLE `tenant_signover` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `signover_no` VARCHAR(64) NOT NULL COMMENT '转签单号',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '原租户',
+  `mch_no` VARCHAR(32) NOT NULL COMMENT '商户号',
+  `origin_sp_no` VARCHAR(32) NOT NULL COMMENT '原服务商号',
+  `new_sp_no` VARCHAR(32) NOT NULL COMMENT '新服务商号（必须不同，第 5 条禁止原地改归属）',
+  `new_source_no` VARCHAR(32) NOT NULL COMMENT '新号源号（不得复用原号源，第 2 条）',
+  `new_sub_mch_no` VARCHAR(64) NOT NULL COMMENT '新子商户号（不得复用原子商户号，第 2 条）',
+  `origin_confirmed` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '原服务商书面确认',
+  `origin_reject_note` VARCHAR(256) NULL DEFAULT NULL COMMENT '原服务商拒绝理由（拒绝必填，进争议流程）',
+  `merchant_confirmed` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '商户书面确认',
+  `new_sp_confirmed` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '新服务商书面确认',
+  `forced` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=强制转签（原主体注销/失联，第 6 条）',
+  `in_flight_owner` VARCHAR(64) NULL DEFAULT NULL COMMENT '在途归属约定（第 4 条待业务确认，允许空）',
+  `in_flight_note` VARCHAR(256) NULL DEFAULT NULL COMMENT '在途归属备注（写明来源条款与待确认状态）',
+  `gate_snapshot_json` JSON NULL DEFAULT NULL COMMENT '六闸判定快照（§5.5.6，可复核）',
+  `history_frozen_at` DATETIME(3) NULL DEFAULT NULL COMMENT '历史归属快照冻结时刻（第 3 条历史不变）',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT / CONFIRMING / APPROVED / COMPLETED / REJECTED / CANCELLED',
+  `effective_at` DATETIME(3) NULL DEFAULT NULL COMMENT '转签生效时刻',
+  `approval_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '审批单号',
+  `remark` VARCHAR(256) NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`signover_no`),
+  UNIQUE KEY `uk_2` (`tenant_id`,`mch_no`,`status`,`origin_sp_no`),
+  KEY `idx_1` (`origin_sp_no`,`status`),
+  KEY `idx_2` (`new_sp_no`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商户转签单。六条规则见 §5.5.9；第 4 条在途归属文档标注待业务确认。';
+
+CREATE TABLE `source_allocation` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '商户所属租户',
+  `source_no` VARCHAR(32) NOT NULL COMMENT '号源号',
+  `mch_no` VARCHAR(32) NOT NULL COMMENT '商户号',
+  `scene` VARCHAR(24) NULL DEFAULT NULL COMMENT '场景；NULL = 该号源全部场景',
+  `allocated_fen` BIGINT NOT NULL DEFAULT 0 COMMENT '已分配额度（分）',
+  `used_fen` BIGINT NOT NULL DEFAULT 0 COMMENT '已使用额度（分）',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / REVOKED',
+  `granted_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '分配人',
+  `granted_at` DATETIME(3) NULL DEFAULT NULL COMMENT '分配时刻',
+  `revoked_at` DATETIME(3) NULL DEFAULT NULL COMMENT '回收时刻',
+  `revoke_reason` VARCHAR(256) NULL DEFAULT NULL COMMENT '回收原因',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`tenant_id`,`source_no`,`mch_no`,`scene`),
+  KEY `idx_1` (`source_no`,`status`),
+  KEY `idx_2` (`tenant_id`,`mch_no`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='号源分配关系（§4.10.4）。授权关系而非字段拷贝，独立审计、可回收。';
+
+CREATE TABLE `source_reserve_pool` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `source_no` VARCHAR(32) NOT NULL COMMENT '号源号',
+  `total_quota_fen` BIGINT NOT NULL COMMENT '号源总额度（分），渠道给的硬顶',
+  `reserve_ratio_bp` INT NOT NULL DEFAULT 1000 COMMENT '机动比例基点；出厂 1000 = 10%（第 1090 行）',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`source_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='号源机动池（§4.10.4 第 1090 行）。留机动是可用性要求：全分完则新商户进件、临时提额、故障迁移都没余量。';
+
+CREATE TABLE `source_allocation_snapshot` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `tenant_id` VARCHAR(32) NOT NULL COMMENT '租户',
+  `source_no` VARCHAR(32) NOT NULL COMMENT '号源号',
+  `mch_no` VARCHAR(32) NOT NULL COMMENT '商户号',
+  `allocated_fen` BIGINT NOT NULL DEFAULT 0 COMMENT '快照时的分配额度（分）',
+  `snapshot_at` DATETIME(3) NOT NULL COMMENT '快照时刻',
+  PRIMARY KEY (`id`),
+  KEY `idx_1` (`source_no`,`snapshot_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='分配快照（供租户侧上报聚合数，与路由决策日志比对用）。平台侧无法遍历租户库，故实时比对 NOT_RUN。';
+
+CREATE TABLE `route_gray_release` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `version` INT NOT NULL DEFAULT 0 COMMENT '乐观锁',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间 UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间 UTC',
+  `created_by` VARCHAR(64) NOT NULL DEFAULT 'system' COMMENT '创建人',
+  `updated_by` VARCHAR(64) NULL DEFAULT NULL COMMENT '最后修改人',
+  `trace_id` VARCHAR(64) NULL DEFAULT NULL COMMENT '链路追踪',
+  `release_no` VARCHAR(32) NOT NULL COMMENT '灰度发布号',
+  `rule_code` VARCHAR(32) NOT NULL COMMENT '规则编码',
+  `sp_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '服务商号；NULL 表示全平台',
+  `stage_bp` INT NOT NULL DEFAULT 100 COMMENT '灰度档位基点：100=1% / 1000=10% / 5000=50% / 10000=全量（§8.4 第 2344 行）',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT / RUNNING / ROLLED_BACK / COMPLETED',
+  `previous_release_no` VARCHAR(32) NULL DEFAULT NULL COMMENT '回退目标（一键回退到上一版本）',
+  `started_at` DATETIME(3) NULL DEFAULT NULL COMMENT '开始时刻',
+  `rolled_back_at` DATETIME(3) NULL DEFAULT NULL COMMENT '回退时刻',
+  `rollback_reason` VARCHAR(256) NULL DEFAULT NULL COMMENT '回退原因',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_1` (`release_no`),
+  KEY `idx_1` (`rule_code`,`sp_no`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='路由灰度发布（§8.4）。只有灰度没有回退等于只减速不刹车，故必须有 previous_release_no 与 rollback。';

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.reverse.mapper.RefundOrderMapper">
+
+    <sql id="columns">
+        id, version, created_at, updated_at, created_by, updated_by, trace_id,
+        refund_no, out_refund_no, pay_no, tenant_id, amount, refundable_before,
+        refundable_after, fee_refund, reason_code, status, channel_refund_no,
+        freeze_ref, query_count, last_query_at, manual_required, applied_by,
+        approved_by, finished_at
+    </sql>
+
+    <select id="selectForUpdateByPayNo" resultType="com.pay.milipay.reverse.repository.model.RefundOrderPO">
+        SELECT <include refid="columns"/>
+        FROM refund_order
+        WHERE tenant_id = #{tenantId}
+          AND pay_no = #{payNo}
+        FOR UPDATE
+    </select>
+
+    <select id="selectByRefundNo" resultType="com.pay.milipay.reverse.repository.model.RefundOrderPO">
+        SELECT <include refid="columns"/>
+        FROM refund_order
+        WHERE tenant_id = #{tenantId}
+          AND refund_no = #{refundNo}
+        LIMIT 1
+    </select>
+
+    <select id="sumOccupiedByPayNo" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(amount), 0)
+        FROM refund_order
+        WHERE tenant_id = #{tenantId}
+          AND pay_no = #{payNo}
+          AND status IN ('APPLIED', 'APPROVING', 'PROCESSING', 'SUCCESS')
+    </select>
+</mapper>

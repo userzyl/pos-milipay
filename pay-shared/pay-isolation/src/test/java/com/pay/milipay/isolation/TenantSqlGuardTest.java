@@ -146,6 +146,64 @@ class TenantSqlGuardTest {
 
     @Test
     void registry_is_not_empty() {
-        assertThat(TableRegistry.size()).isEqualTo(132);
+        // 159 基线 + V72 dual_confirmation（P0-A）+ V97 query_schedule（P0-A）
+        // + V103 channel_api_log / security_event_log（S09 日志中心，均 PLATFORM_OPS）
+        // + V105 withdraw_order（S07 提现单，RESOURCE_OWNED）
+        // + V17/V18 merchant_qualification / direct_agreement_history（S04，TENANT_PRIVATE）
+        // + V19 source_status_log / source_migration（§4.10.2/§4.8，PLATFORM_OPS）
+        // + V27/V28 sys_menu / role_menu / sys_dept / sys_post / sys_user_post（组织与菜单）
+        assertThat(TableRegistry.size()).isEqualTo(174);
+    }
+
+    /**
+     * P0-A：dual_confirmation（V72，M07）按 PLATFORM_OPS 登记。
+     * 表无 tenant_id 列，五条调用链全部是平台管理端入口；租户主体访问必须拒绝。
+     */
+    @Test
+    void dual_confirmation_platform_select_insert_update_pass_and_tenant_blocked() {
+        TenantPrincipal ops = TenantPrincipal.platform("ops");
+        assertThat(guard.check("select id from dual_confirmation where id = ?", ops).tables())
+                .containsExactly("dual_confirmation");
+        assertThat(guard.check("insert into dual_confirmation (scene, biz_key, initiator) "
+                + "values (?, ?, ?)", ops).tables()).containsExactly("dual_confirmation");
+        assertThat(guard.check("update dual_confirmation set status = 'APPROVED' where id = ?",
+                ops).tables()).containsExactly("dual_confirmation");
+        assertThatThrownBy(() -> guard.check(
+                "select id from dual_confirmation where id = ?", merchant()))
+                .isInstanceOf(IsolationViolationException.class)
+                .hasMessageContaining("platform-only table");
+    }
+
+    /**
+     * P0-A：query_schedule（V97，S06）按 TENANT_PRIVATE 登记。
+     * 表有 tenant_id（uk_1=tenant_id+pay_no），代表 SQL 与 QueryScheduleMapper.xml 一致。
+     */
+    @Test
+    void query_schedule_tenant_sql_requires_tenant_predicate_and_platform_job_passes() {
+        // 带租户谓词的 SELECT/INSERT/UPDATE（与 QueryScheduleMapper.xml 同形）在商户主体下放行
+        assertThat(guard.check("SELECT * FROM query_schedule WHERE tenant_id = ? AND pay_no = ? "
+                + "LIMIT 1", merchant()).tables()).containsExactly("query_schedule");
+        assertThat(guard.check("INSERT INTO query_schedule (tenant_id, pay_no, scene_kind, "
+                + "attempt_no, stage, next_query_at, exhausted) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                merchant()).tables()).containsExactly("query_schedule");
+        assertThat(guard.check("UPDATE query_schedule SET stage = ? WHERE tenant_id = ? "
+                + "AND pay_no = ?", merchant()).tables()).containsExactly("query_schedule");
+        // 缺 tenant_id 谓词 → 拒绝
+        assertThatThrownBy(() -> guard.check(
+                "SELECT * FROM query_schedule WHERE pay_no = ? LIMIT 1", merchant()))
+                .isInstanceOf(IsolationViolationException.class)
+                .hasMessageContaining("tenant_id");
+        assertThatThrownBy(() -> guard.check("INSERT INTO query_schedule (pay_no, stage) "
+                + "VALUES (?, ?)", merchant()))
+                .isInstanceOf(IsolationViolationException.class)
+                .hasMessageContaining("insert without tenant_id");
+        assertThatThrownBy(() -> guard.check(
+                "UPDATE query_schedule SET stage = ? WHERE pay_no = ?", merchant()))
+                .isInstanceOf(IsolationViolationException.class)
+                .hasMessageContaining("tenant_id");
+        // T-22 执行器以平台任务主体运行（JobExecutionServiceImpl TenantContext.set(platform)）
+        assertThat(guard.check("SELECT * FROM query_schedule WHERE next_query_at <= ? "
+                + "AND exhausted = 0", TenantPrincipal.platform("SYSTEM")).platformScoped())
+                .isTrue();
     }
 }

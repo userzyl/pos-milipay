@@ -31,6 +31,14 @@ export interface ConsoleRouterOptions {
    * 因此走这条显式通道，由端自己声明公共页。
    */
   readonly extraRoutes?: readonly ConsoleRouteConfig[]
+  /**
+   * 覆盖 `config.routes`（V7 手写路由树用）。
+   *
+   * 为什么不直接把手写路由塞进 `config.routes`：`app-config.ts` 的 `routes`
+   * 仍由 `createPageRoutes()` 提供（未拆分模块继续用），两者是"替换"而非"追加"关系。
+   * 传 `routes` 即表示端已经接管路由装配；不传则沿用 config（向后兼容）。
+   */
+  readonly routes?: readonly ConsoleRouteConfig[]
   /** 仅单测注入 memory history；生产固定 createWebHistory（F10 §2.4.1）。 */
   readonly history?: RouterHistory
   readonly loginPath?: string
@@ -45,6 +53,26 @@ function toRouteRecord(route: ConsoleRouteConfig): RouteRecordRaw {
     meta: route.meta,
     props: route.props
   }
+}
+
+/**
+ * 合并「端手写路由」与「注册表生成路由」，**手写优先**。
+ *
+ * 为什么必须去重：V7 重构把部分模块拆成独立页面后，手写路由与注册表生成的路由
+ * 会指向同一个 path（如 `P-OP-11` 在注册表里有一条，拆出的 `govern/act-as` 也有一条）。
+ * 两条同 path 的路由同时注册时，vue-router 只保留**先注册**的那条匹配，
+ * 而注册表的组件是旧的聚合页 —— 结果就是手写路由被静默覆盖、页面渲染成旧版甚至 404。
+ *
+ * 策略：以 path 为键，手写路由先入表并标记占位，注册表只补未出现的 path。
+ * 这样"端接管了哪些页面"完全由端自己决定，注册表退化为兜底。
+ */
+function mergeRoutes(
+  handwritten: readonly ConsoleRouteConfig[] | undefined,
+  generated: readonly ConsoleRouteConfig[]
+): readonly ConsoleRouteConfig[] {
+  if (!handwritten || handwritten.length === 0) return generated
+  const taken = new Set(handwritten.map((route) => route.path))
+  return [...handwritten, ...generated.filter((route) => !taken.has(route.path))]
 }
 
 function errorProps(route: RouteLocationNormalized): { requestId: string } {
@@ -77,7 +105,7 @@ export function createConsoleRouter(options: ConsoleRouterOptions): Router {
       props: { title: options.config.title },
       meta: {}
     },
-    ...options.config.routes.map(toRouteRecord),
+    ...mergeRoutes(options.routes, options.config.routes).map(toRouteRecord),
     ...(options.extraRoutes ?? []).map(toRouteRecord),
     {
       path: forbiddenPath,

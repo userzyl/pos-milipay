@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayStatusTag } from '@pos-web/ui'
+import { PayStatusTag, PayModal } from '@pos-web/ui'
 import {
   submitPartnerProfile,
   updatePartnerProfile,
@@ -24,6 +24,7 @@ const form = reactive({
   contact_mobile_mask: props.profile.contact_mobile_mask ?? ''
 })
 const saving = ref(false)
+const editOpen = ref(false)
 const actionError = ref('')
 const submitResult = ref<PartnerProfileSubmit | null>(null)
 
@@ -53,6 +54,7 @@ async function save(): Promise<void> {
       createIdempotencyKey()
     )
     emit('saved', value)
+    editOpen.value = false
   } catch (caught) {
     actionError.value = errorOf(caught)
   } finally {
@@ -96,12 +98,21 @@ async function submit(): Promise<void> {
     </section>
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
+    <div v-if="canUpdate || canSubmit" class="profile-actions">
+      <button type="button" class="button" @click="editOpen = true">编辑资料</button>
+    </div>
     <p v-if="submitResult" class="page__info">
       已提交审核：{{ submitResult.submit_status }}（{{
         formatDateTime(submitResult.submitted_at)
       }}）
     </p>
 
+    <PayModal
+      :open="editOpen"
+      title="编辑服务商资料"
+      width="md"
+      @close="editOpen = false"
+    >
     <form class="profile-form" @submit.prevent="save">
       <label class="field">
         <span>服务商名称</span>
@@ -120,6 +131,7 @@ async function submit(): Promise<void> {
         </button>
       </div>
     </form>
+    </PayModal>
   </div>
 </template>
 

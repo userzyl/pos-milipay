@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.identity.mapper.OrgMapper">
+
+    <!-- ================= 部门 ================= -->
+
+    <select id="findDepts" resultType="java.util.Map">
+        SELECT d.id AS id, d.parent_id AS parent_id, d.name AS name, d.leader AS leader,
+               d.sort_no AS sort_no, d.status AS status,
+               (SELECT COUNT(*) FROM sys_user u
+                 WHERE u.tenant_id = d.tenant_id AND u.dept_id = d.id) AS user_count
+        FROM sys_dept d
+        WHERE d.tenant_id = #{tenantId} AND d.deleted = 0
+        ORDER BY d.sort_no ASC, d.id ASC
+    </select>
+
+    <select id="findDept" resultType="java.util.Map">
+        SELECT d.id AS id, d.parent_id AS parent_id, d.name AS name, d.leader AS leader,
+               d.sort_no AS sort_no, d.status AS status, d.tenant_id AS tenant_id
+        FROM sys_dept d
+        WHERE d.tenant_id = #{tenantId} AND d.id = #{id} AND d.deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="findDeptIdByName" resultType="java.lang.Long">
+        SELECT id FROM sys_dept
+        WHERE tenant_id = #{tenantId} AND deleted = 0 AND name = #{name}
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="countDeptName" resultType="long">
+        SELECT COUNT(*) FROM sys_dept
+        WHERE tenant_id = #{tenantId} AND deleted = 0 AND name = #{name}
+        <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+    </select>
+
+    <select id="countChildDepts" resultType="long">
+        SELECT COUNT(*) FROM sys_dept
+        WHERE tenant_id = #{tenantId} AND deleted = 0 AND parent_id = #{parentId}
+    </select>
+
+    <select id="countUsersByDept" resultType="long">
+        SELECT COUNT(*) FROM sys_user
+        WHERE tenant_id = #{tenantId} AND dept_id = #{deptId}
+    </select>
+
+    <insert id="insertDept">
+        INSERT INTO sys_dept
+          (tenant_id, parent_id, name, leader, sort_no, status, created_by, updated_by)
+        VALUES
+          (#{dept.tenantId}, #{dept.parentId}, #{dept.name}, #{dept.leader}, #{dept.sortNo},
+           #{dept.status}, #{dept.operator}, #{dept.operator})
+    </insert>
+
+    <update id="updateDept">
+        UPDATE sys_dept
+        SET parent_id = #{dept.parentId},
+            name = #{dept.name},
+            leader = #{dept.leader},
+            sort_no = #{dept.sortNo},
+            updated_by = #{dept.operator}
+        WHERE tenant_id = #{dept.tenantId} AND id = #{dept.id} AND deleted = 0
+    </update>
+
+    <update id="updateDeptStatus">
+        UPDATE sys_dept SET status = #{status}, updated_by = #{operator}
+        WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除：有子部门/人员的拒绝在 Service 层完成；这里只改标记。 -->
+    <update id="softDeleteDept">
+        UPDATE sys_dept SET deleted = id, updated_by = #{operator}
+        WHERE tenant_id = #{tenantId} AND id = #{id} AND deleted = 0
+    </update>
+
+    <!-- ================= 岗位 ================= -->
+
+    <select id="findPosts" resultType="java.util.Map">
+        SELECT p.id AS id, p.post_code AS post_code, p.post_name AS post_name,
+               p.sort_no AS sort_no, p.status AS status,
+               (SELECT COUNT(*) FROM sys_user_post up
+                 WHERE up.tenant_id = p.tenant_id AND up.post_id = p.id) AS user_count
+        FROM sys_post p
+        WHERE p.tenant_id = #{tenantId}
+        <if test="keyword != null and keyword != ''">
+            AND (p.post_code LIKE CONCAT('%', #{keyword}, '%')
+                 OR p.post_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null and status != ''">AND p.status = #{status}</if>
+        ORDER BY p.sort_no ASC, p.id ASC
+    </select>
+
+    <select id="findPost" resultType="java.util.Map">
+        SELECT p.id AS id, p.post_code AS post_code, p.post_name AS post_name,
+               p.sort_no AS sort_no, p.status AS status, p.tenant_id AS tenant_id
+        FROM sys_post p
+        WHERE p.tenant_id = #{tenantId} AND p.id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findPostIdByCode" resultType="java.lang.Long">
+        SELECT id FROM sys_post
+        WHERE tenant_id = #{tenantId} AND post_code = #{postCode}
+        LIMIT 1
+    </select>
+
+    <select id="countPostCode" resultType="long">
+        SELECT COUNT(*) FROM sys_post
+        WHERE tenant_id = #{tenantId} AND post_code = #{postCode}
+        <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+    </select>
+
+    <select id="countUsersByPost" resultType="long">
+        SELECT COUNT(*) FROM sys_user_post WHERE tenant_id = #{tenantId} AND post_id = #{postId}
+    </select>
+
+    <insert id="insertPost">
+        INSERT INTO sys_post
+          (tenant_id, post_code, post_name, sort_no, status, created_by, updated_by)
+        VALUES
+          (#{post.tenantId}, #{post.postCode}, #{post.postName}, #{post.sortNo}, #{post.status},
+           #{post.operator}, #{post.operator})
+    </insert>
+
+    <!-- post_code 创建后不可改：更新只覆盖名称/排序。 -->
+    <update id="updatePost">
+        UPDATE sys_post
+        SET post_name = #{post.postName}, sort_no = #{post.sortNo}, updated_by = #{post.operator}
+        WHERE tenant_id = #{post.tenantId} AND id = #{post.id}
+    </update>
+
+    <update id="updatePostStatus">
+        UPDATE sys_post SET status = #{status}, updated_by = #{operator}
+        WHERE tenant_id = #{tenantId} AND id = #{id}
+    </update>
+
+    <!-- ================= 人员 ================= -->
+
+    <sql id="userWhere">
+        <where>
+            AND u.tenant_id = #{q.tenantId}
+            <if test="q.deptIds != null and q.deptIds.size() > 0">
+                AND u.dept_id IN
+                <foreach collection="q.deptIds" item="deptId" open="(" separator="," close=")">
+                    #{deptId}
+                </foreach>
+            </if>
+            <if test="q.postId != null">
+                AND EXISTS (SELECT 1 FROM sys_user_post up
+                             WHERE up.tenant_id = u.tenant_id AND up.user_no = u.user_no
+                               AND up.post_id = #{q.postId})
+            </if>
+            <if test="q.status != null and q.status != ''">AND u.status = #{q.status}</if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (u.login_name LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR u.real_name LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR u.mobile_mask LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="findUsers" resultType="java.util.Map">
+        SELECT u.user_no AS user_no, u.login_name AS login_name, u.real_name AS real_name,
+               u.mobile_mask AS mobile_mask, u.dept_id AS dept_id, d.name AS dept_name,
+               u.data_scope AS data_scope, u.status AS status, u.owner_type AS owner_type,
+               u.created_at AS created_at,
+               (SELECT MAX(ll.created_at) FROM login_log ll WHERE ll.user_id = u.user_no)
+                   AS last_login_at,
+               (SELECT GROUP_CONCAT(DISTINCT r.role_code ORDER BY r.role_code)
+                  FROM user_role ur JOIN role r ON r.id = ur.role_id
+                 WHERE ur.tenant_id = u.tenant_id AND ur.user_id = u.user_no) AS role_codes,
+               (SELECT GROUP_CONCAT(DISTINCT p.post_code ORDER BY p.sort_no)
+                  FROM sys_user_post up JOIN sys_post p ON p.id = up.post_id
+                 WHERE up.tenant_id = u.tenant_id AND up.user_no = u.user_no) AS post_codes
+        FROM sys_user u
+        LEFT JOIN sys_dept d ON d.tenant_id = u.tenant_id AND d.id = u.dept_id AND d.deleted = 0
+        <include refid="userWhere"/>
+        ORDER BY u.created_at DESC, u.id DESC
+        LIMIT #{q.limit} OFFSET #{q.offset}
+    </select>
+
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*) FROM sys_user u
+        <include refid="userWhere"/>
+    </select>
+
+    <select id="findUser" resultType="java.util.Map">
+        SELECT u.user_no AS user_no, u.login_name AS login_name, u.real_name AS real_name,
+               u.mobile_mask AS mobile_mask, u.dept_id AS dept_id, d.name AS dept_name,
+               u.data_scope AS data_scope, u.status AS status, u.owner_type AS owner_type,
+               u.tenant_id AS tenant_id,
+               (SELECT MAX(ll.created_at) FROM login_log ll WHERE ll.user_id = u.user_no)
+                   AS last_login_at,
+               (SELECT GROUP_CONCAT(DISTINCT r.role_code ORDER BY r.role_code)
+                  FROM user_role ur JOIN role r ON r.id = ur.role_id
+                 WHERE ur.tenant_id = u.tenant_id AND ur.user_id = u.user_no) AS role_codes,
+               (SELECT GROUP_CONCAT(DISTINCT p.post_code ORDER BY p.sort_no)
+                  FROM sys_user_post up JOIN sys_post p ON p.id = up.post_id
+                 WHERE up.tenant_id = u.tenant_id AND up.user_no = u.user_no) AS post_codes
+        FROM sys_user u
+        LEFT JOIN sys_dept d ON d.tenant_id = u.tenant_id AND d.id = u.dept_id AND d.deleted = 0
+        WHERE u.tenant_id = #{tenantId} AND u.user_no = #{userNo}
+        LIMIT 1
+    </select>
+
+    <select id="findUserPostIds" resultType="java.lang.Long">
+        SELECT post_id FROM sys_user_post
+        WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+        ORDER BY post_id
+    </select>
+
+    <delete id="deleteUserPosts">
+        DELETE FROM sys_user_post WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    </delete>
+
+    <insert id="insertUserPost">
+        INSERT IGNORE INTO sys_user_post (tenant_id, user_no, post_id, created_by, updated_by)
+        VALUES (#{tenantId}, #{userNo}, #{postId}, #{operator}, #{operator})
+    </insert>
+
+    <select id="findUserRoleCodes" resultType="java.lang.String">
+        SELECT r.role_code
+        FROM user_role ur JOIN role r ON r.id = ur.role_id AND r.tenant_id = ur.tenant_id
+        WHERE ur.tenant_id = #{tenantId} AND ur.user_id = #{userNo}
+        ORDER BY r.role_code
+    </select>
+
+    <delete id="deleteUserRoles">
+        DELETE FROM user_role WHERE tenant_id = #{tenantId} AND user_id = #{userNo}
+    </delete>
+
+    <insert id="insertUserRole">
+        INSERT IGNORE INTO user_role
+          (tenant_id, user_id, role_id, is_primary, granted_by, created_by)
+        VALUES (#{tenantId}, #{userNo}, #{roleId}, #{primary}, #{operator}, #{operator})
+    </insert>
+
+    <select id="findRolesByCodes" resultType="java.util.Map">
+        SELECT r.id AS role_id, r.role_code AS role_code, r.role_name AS role_name,
+               r.owner_type AS owner_type, r.status AS status
+        FROM role r
+        WHERE r.tenant_id = #{tenantId}
+          AND r.role_code IN
+          <foreach collection="roleCodes" item="roleCode" open="(" separator="," close=")">
+              #{roleCode}
+          </foreach>
+        ORDER BY r.id
+    </select>
+
+    <select id="findRolePermissionsByCodes" resultType="java.lang.String">
+        SELECT DISTINCT rp.perm_code
+        FROM role r JOIN role_permission rp ON rp.role_id = r.id AND rp.tenant_id = r.tenant_id
+        WHERE r.tenant_id = #{tenantId}
+          AND r.role_code IN
+          <foreach collection="roleCodes" item="roleCode" open="(" separator="," close=")">
+              #{roleCode}
+          </foreach>
+    </select>
+
+    <update id="updateUserOrg">
+        UPDATE sys_user
+        SET dept_id = #{deptId},
+            data_scope = #{dataScope},
+            real_name = COALESCE(#{realName}, real_name),
+            updated_by = #{operator}
+        WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    </update>
+
+    <update id="updateUserDataScope">
+        UPDATE sys_user SET data_scope = #{dataScope}, updated_by = #{operator}
+        WHERE tenant_id = #{tenantId} AND user_no = #{userNo}
+    </update>
+
+    <!-- ================= 角色数据范围 ================= -->
+
+    <select id="findRoleByCode" resultType="java.util.Map">
+        SELECT id AS role_id, role_code AS role_code, role_name AS role_name,
+               owner_type AS owner_type, builtin AS builtin, status AS status
+        FROM role WHERE tenant_id = #{tenantId} AND role_code = #{roleCode}
+        LIMIT 1
+    </select>
+
+    <select id="findRoleScope" resultType="java.util.Map">
+        SELECT scope_type AS scope_type, scope_value AS scope_value,
+               effective_from AS effective_from
+        FROM data_scope_rule
+        WHERE tenant_id = #{tenantId} AND role_id = #{roleId}
+        LIMIT 1
+    </select>
+
+    <insert id="upsertRoleScope">
+        INSERT INTO data_scope_rule
+          (tenant_id, role_id, scope_type, scope_value, effective_from, created_by, updated_by)
+        VALUES
+          (#{tenantId}, #{roleId}, #{scopeType}, NULL, #{now}, #{operator}, #{operator})
+        ON DUPLICATE KEY UPDATE
+          scope_type = VALUES(scope_type),
+          scope_value = VALUES(scope_value),
+          effective_from = VALUES(effective_from),
+          updated_by = VALUES(updated_by)
+    </insert>
+
+</mapper>

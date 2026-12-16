@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { describeRequestError, formatDate } from '@pos-web/shared'
-import { PayDataTable, PayQueryForm, PayStatusTag } from '@pos-web/ui'
+import { describeRequestError, formatDate, displayValue } from '@pos-web/shared'
+import { DictText, PayDataTable, PayQueryForm, PayStatusTag, PayModal } from '@pos-web/ui'
 import { fetchAccountRows, fetchRoleRows, type AccountRow, type RoleRow } from '@/api/approval-execute'
 import { session } from '@/stores/instance'
 import AccountCreateForm from './accounts/AccountCreateForm.vue'
@@ -118,8 +118,12 @@ onMounted(() => {
       :note="actions.oneTime.value.note"
       @close="actions.oneTime.value = null"
     />
-    <section v-if="creating && canCreate" class="create-block">
-      <h3 class="create-block__title">新建账号</h3>
+    <PayModal
+      :open="creating && canCreate"
+      title="新建账号"
+      width="lg"
+      @close="creating = false"
+    >
       <AccountCreateForm
         :operator-scope="operatorScope"
         :roles="roles"
@@ -128,7 +132,7 @@ onMounted(() => {
         @submit="onCreate"
         @cancel="creating = false"
       />
-    </section>
+    </PayModal>
 
     <PayQueryForm :loading="loading" @search="load" @reset="actions.clearFilters">
       <label class="field">
@@ -151,6 +155,7 @@ onMounted(() => {
     <p v-if="actions.notice.value" class="info" role="status">{{ actions.notice.value }}</p>
 
     <PayDataTable
+      :searchable="false"
       :columns="ACCOUNT_COLUMNS"
       :rows="view"
       row-key="account_no"
@@ -174,7 +179,242 @@ onMounted(() => {
         <span v-else-if="column.key === 'created_at'" class="cell-time">
           {{ formatDate(String(record.created_at ?? '')) }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+                <PayStatusTag
+          v-else-if="column.key === 'channel_status'"
+          dict="channelStatus"
+          :code="String(record['channel_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'source_status'"
+          dict="sourceStatus"
+          :code="String(record['source_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'diff_status'"
+          dict="reconDiffStatus"
+          :code="String(record['diff_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'approval_status'"
+          dict="approvalStatus"
+          :code="String(record['approval_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'job_status'"
+          dict="jobRunStatus"
+          :code="String(record['job_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'run_status'"
+          dict="jobRunStatus"
+          :code="String(record['run_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'tenant_status'"
+          dict="tenantStage"
+          :code="String(record['tenant_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'state'"
+          dict="enableStatus"
+          :code="String(record['state'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'pay_status'"
+          kind="payment"
+          :code="String(record['pay_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'payment_status'"
+          kind="payment"
+          :code="String(record['payment_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'refund_status'"
+          kind="refund"
+          :code="String(record['refund_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'settle_status'"
+          kind="settlement"
+          :code="String(record['settle_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'settlement_status'"
+          kind="settlement"
+          :code="String(record['settlement_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'payout_status'"
+          kind="payout"
+          :code="String(record['payout_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'split_status'"
+          kind="split"
+          :code="String(record['split_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'invoice_status'"
+          kind="invoice"
+          :code="String(record['invoice_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'deposit_status'"
+          kind="deposit"
+          :code="String(record['deposit_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'applyment_status'"
+          kind="applyment"
+          :code="String(record['applyment_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'account_status'"
+          kind="account"
+          :code="String(record['account_status'] ?? '')"
+        />
+                <DictText
+          v-else-if="column.key === 'channel_type'"
+          kind="channelType"
+          :code="record['channel_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'access_mode'"
+          kind="accessMode"
+          :code="record['access_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'settle_mode'"
+          kind="settleMode"
+          :code="record['settle_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'scene_code'"
+          kind="sceneCode"
+          :code="record['scene_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'capability_code'"
+          kind="sceneCode"
+          :code="record['capability_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'category_code'"
+          kind="merchantCategory"
+          :code="record['category_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'parent_code'"
+          kind="parentCategory"
+          :code="record['parent_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'platform_status'"
+          kind="statusMapResult"
+          :code="record['platform_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'entry_mode'"
+          kind="entryMode"
+          :code="record['entry_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'risk_level'"
+          kind="riskLevel"
+          :code="record['risk_level'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'merchant_type'"
+          kind="orgType"
+          :code="record['merchant_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'pool_type'"
+          kind="abnormalPoolType"
+          :code="record['pool_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'decision'"
+          kind="routeDecision"
+          :code="record['decision'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'diff_type'"
+          kind="reconDiffType"
+          :code="record['diff_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'account_type'"
+          kind="accountType"
+          :code="record['account_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'tier'"
+          kind="planTier"
+          :code="record['tier'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'tenant_type'"
+          kind="tenantType"
+          :code="record['tenant_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'plan_no'"
+          kind="saasPlan"
+          :code="record['plan_no'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'webhook_status'"
+          kind="appHealth"
+          :code="record['webhook_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'app_status'"
+          kind="enableStatus"
+          :code="record['app_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'role_code'"
+          kind="roleCode"
+          :code="record['role_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'job_code'"
+          kind="jobCode"
+          :code="record['job_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'exclusive_duty'"
+          kind="exclusiveDuty"
+          :code="record['exclusive_duty'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'report_type'"
+          kind="reportType"
+          :code="record['report_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'biz_type'"
+          kind="approvalBiz"
+          :code="record['biz_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'approval_type'"
+          kind="approvalType"
+          :code="record['approval_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'hold_target'"
+          kind="orgType"
+          :code="record['hold_target'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
 
       <template #actions="{ record }">

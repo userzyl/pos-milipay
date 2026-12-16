@@ -66,10 +66,15 @@ const rows = computed(() =>
 </template>
 
 <style scoped>
+/* ── 横向条形：6px 细条 + 圆角端点 + 数值右对齐 ─────────────────
+ * 条从 8px 收到 6px：细条更像"刻度"而不是"进度条"，在一列里对比时
+ * 视线只落在长度上，不被色块体积干扰。
+ * 轨道用 surface-2（凹陷），不用 accent-soft —— 否则空白段也被染成主色，
+ * 读起来像"全部都有一点值"。 */
 .pay-bars__list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
   padding: 0;
   margin: 0;
   list-style: none;
@@ -77,57 +82,82 @@ const rows = computed(() =>
 
 .pay-bars__row {
   display: grid;
-  grid-template-columns: 96px minmax(80px, 1fr) auto;
-  gap: 10px;
+  grid-template-columns: minmax(88px, 108px) minmax(64px, 1fr) auto;
+  gap: var(--space-3);
   align-items: center;
 }
 
 .pay-bars__label {
   overflow: hidden;
   color: var(--ink-2);
-  font-size: var(--text-label);
+  font-size: var(--text-label-sm);
+  line-height: 1.4;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .pay-bars__track {
   display: block;
-  height: 8px;
+  height: 6px;
   overflow: hidden;
-  background: var(--panel-2);
+  background: var(--surface-2);
   border-radius: var(--radius-pill);
 }
 
+/* 填充分两种情况：tone 决定颜色（由行内 style 注入 width 与 background），
+ * 这里只负责形状与生长动画。宽度不用 transition 动画（会触发 layout），
+ * 改成一次性 scaleX 生长：视觉上等价，但全程只在合成层。 */
 .pay-bars__fill {
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  transition: width var(--dur-3) var(--ease-out);
+  transform-origin: left center;
+  animation: pay-bars-grow var(--dur-slow) var(--ease-out) both;
 }
 
 .pay-bars__value {
-  min-width: 3em;
+  min-width: 3.5em;
   color: var(--ink-1);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
   text-align: right;
 }
 
 .pay-bars__hint {
   grid-column: 2 / -1;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--text-micro);
+  line-height: 1.5;
 }
 
 .pay-bars__empty {
   margin: 0;
-  color: var(--ink-3);
-  font-size: var(--text-label);
+  color: var(--ink-4);
+  font-size: var(--text-label-sm);
+}
+
+@keyframes pay-bars-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
 }
 
 @media (width <= 720px) {
   .pay-bars__row {
-    grid-template-columns: 76px minmax(60px, 1fr) auto;
+    grid-template-columns: 76px minmax(52px, 1fr) auto;
+    gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay-bars__fill {
+    animation: none;
   }
 }
 </style>

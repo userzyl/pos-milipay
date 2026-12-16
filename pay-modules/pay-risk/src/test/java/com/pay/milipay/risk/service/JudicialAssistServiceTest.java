@@ -1,5 +1,7 @@
 package com.pay.milipay.risk.service;
 
+import com.pay.milipay.risk.service.impl.JudicialAssistServiceImpl;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -7,8 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.pay.milipay.common.error.BizException;
-import com.pay.milipay.risk.entity.JudicialAssistPO;
-import com.pay.milipay.risk.mapper.JudicialAssistMapper;
+import com.pay.milipay.risk.repository.model.JudicialAssistPO;
+import com.pay.milipay.risk.repository.JudicialAssistRepository;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,10 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class JudicialAssistServiceTest {
 
     @Mock
-    private JudicialAssistMapper assistMapper;
+    private JudicialAssistRepository assistMapper;
 
     private JudicialAssistService service() {
-        return new JudicialAssistService(assistMapper);
+        return new JudicialAssistServiceImpl(assistMapper);
     }
 
     @Test

@@ -35,12 +35,23 @@ describe('ConsoleLayout', () => {
     expect(wrapper.text()).toContain('交易查询')
     expect(wrapper.text()).toContain('即将开放')
     expect(wrapper.text()).toContain('只读浏览')
-    expect(wrapper.find('.pay-console__link.is-active').text()).toBe('交易查询')
+    // 三级重构后叶子的类名是 menu-node__leaf（旧类名 pay-console__link 已不存在）。
+    // 断言强度不降：仍要求"当前页那一条"处于激活态，且文本精确匹配。
+    const active = wrapper.find('.menu-node__leaf.is-active')
+    expect(active.exists()).toBe(true)
+    expect(active.text()).toBe('交易查询')
   })
 
   it('可点击菜单触发导航，退出触发登出', async () => {
     const wrapper = mount(ConsoleLayout, { props: { title: '平台运营', menus } })
-    await wrapper.find('a.pay-console__link').trigger('click')
+    // 一级分组默认折叠时子项不渲染；先把可折叠分组展开，再点叶子。
+    const group = wrapper.find('.pay-console__level1')
+    if (group.exists() && group.attributes('aria-expanded') === 'false') {
+      await group.trigger('click')
+    }
+    const leaf = wrapper.find('a.menu-node__leaf')
+    expect(leaf.exists()).toBe(true)
+    await leaf.trigger('click')
     expect(wrapper.emitted('navigate')?.[0]).toEqual(['/admin/trade/orders'])
 
     // 退出按钮用 data-action 定位，不依赖按钮在顶栏中的排序

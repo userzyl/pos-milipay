@@ -1,5 +1,7 @@
 package com.pay.milipay.notify.service;
 
+import com.pay.milipay.isolation.context.TenantContext;
+import com.pay.milipay.isolation.context.TenantPrincipal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -21,6 +23,9 @@ public class NotifyScheduler {
 
     @Scheduled(fixedDelayString = "${pay.notify.poll-ms:60000}")
     public void poll() {
+        // 平台级扫描：闸四（pay.isolation.enforce=true）下没有上下文会 fail-closed，
+        // 这里显式以平台域运行，避免通知投递被租户校验拦死。
+        TenantContext.set(TenantPrincipal.platform("NOTIFY-SCHEDULER"));
         try {
             int processed = notifyService.dispatchDue(50);
             if (processed > 0) {
@@ -28,6 +33,8 @@ public class NotifyScheduler {
             }
         } catch (RuntimeException e) {
             log.warn("notify dispatch failed", e);
+        } finally {
+            TenantContext.clear();
         }
     }
 }

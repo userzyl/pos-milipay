@@ -1,0 +1,163 @@
+{
+  "title": "重构验证 · op",
+  "at": "2026-12-14T03:21:28.763Z",
+  "pass": 18,
+  "fail": 0,
+  "detail": {
+    "nav": {
+      "l1Count": 12,
+      "expandableL1": 11,
+      "l2Count": 2,
+      "l3Count": 6,
+      "linkCount": 7,
+      "expandedGroups": 1,
+      "hasCaret": true,
+      "hasDot": true
+    },
+    "crumb": {
+      "count": 3,
+      "segs": [
+        {
+          "text": "渠道与号源",
+          "tag": "a",
+          "href": "/admin/channel/channels",
+          "current": null
+        },
+        {
+          "text": "渠道",
+          "tag": "a",
+          "href": "/admin/channel/channels",
+          "current": null
+        },
+        {
+          "text": "渠道列表",
+          "tag": "strong",
+          "href": null,
+          "current": "page"
+        }
+      ],
+      "clickable": 2
+    },
+    "rawCodes": [],
+    "fill": {
+      "gap": -20,
+      "mainH": 908
+    },
+    "responsive": {
+      "desktop": {
+        "overflowX": false,
+        "scrollW": 1600,
+        "innerW": 1600
+      },
+      "laptop": {
+        "overflowX": false,
+        "scrollW": 1100,
+        "innerW": 1100
+      },
+      "tablet": {
+        "overflowX": false,
+        "scrollW": 820,
+        "innerW": 820
+      },
+      "mobile": {
+        "overflowX": false,
+        "scrollW": 480,
+        "innerW": 480
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "items": [
+    {
+      "pass": true,
+      "name": "登录成功",
+      "detail": ""
+    },
+    {
+      "pass": true,
+      "name": "一级菜单全部渲染（≥8）",
+      "detail": "实测 12 个"
+    },
+    {
+      "pass": true,
+      "name": "存在可折叠分组",
+      "detail": "11 个可折叠"
+    },
+    {
+      "pass": true,
+      "name": "三级结构存在（二级分组 + 三级叶子）",
+      "detail": "L2=2 L3=6"
+    },
+    {
+      "pass": true,
+      "name": "当前分组默认展开",
+      "detail": "1 个已展开"
+    },
+    {
+      "pass": true,
+      "name": "层级视觉语法存在（箭头 + 圆点）",
+      "detail": "caret=true dot=true"
+    },
+    {
+      "pass": true,
+      "name": "可点击叶子（当前展开的分组内）",
+      "detail": "实测 7"
+    },
+    {
+      "pass": true,
+      "name": "面包屑段数 ≥ 2（深层页应有完整路径）",
+      "detail": "[\"渠道与号源\",\"渠道\",\"渠道列表\"]"
+    },
+    {
+      "pass": true,
+      "name": "面包屑至少一段可点击",
+      "detail": "可点 2/3"
+    },
+    {
+      "pass": true,
+      "name": "状态列无裸英文码",
+      "detail": ""
+    },
+    {
+      "pass": true,
+      "name": "底部留白 < 180px",
+      "detail": "实测留白 -20px / 内容区高 908px"
+    },
+    {
+      "pass": true,
+      "name": "desktop(1600px) 无横向溢出",
+      "detail": "scrollW=1600 innerW=1600"
+    },
+    {
+      "pass": true,
+      "name": "laptop(1100px) 无横向溢出",
+      "detail": "scrollW=1100 innerW=1100"
+    },
+    {
+      "pass": true,
+      "name": "tablet(820px) 无横向溢出",
+      "detail": "scrollW=820 innerW=820"
+    },
+    {
+      "pass": true,
+      "name": "mobile(480px) 无横向溢出",
+      "detail": "scrollW=480 innerW=480"
+    },
+    {
+      "pass": true,
+      "name": "dark 主题生效",
+      "detail": "#0f1626 / #080b12"
+    },
+    {
+      "pass": true,
+      "name": "light 主题生效",
+      "detail": "#fff / #eef1f6"
+    },
+    {
+      "pass": true,
+      "name": "无 JS 运行时异常",
+      "detail": ""
+    }
+  ]
+}

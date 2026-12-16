@@ -1,0 +1,27 @@
+-- V100（P1-12 / S05）：并发重付防双扣——设计说明迁移（无 DDL 变更）。
+--
+-- 结论：pay_order 不新增唯一键。原因：pay_order 按 created_at 做 RANGE 分区（V4），
+--   MySQL 要求"每个唯一键都必须包含分区列"，而 uk_1(tenant_id, out_trade_no, created_at)
+--   已因 created_at 参与唯一键而无法拦截"同 (tenant, mch, out_trade_no, attempt) 双落单"——
+--   created_at 精度毫秒级，并发两单的 created_at 必然不同，唯一键形同虚设；
+--   任何不含 created_at 的唯一键在该分区表上会直接报错（ERROR 1503），物理上不可建。
+--
+-- 实际防线（应用层 + 平台库原子操作，均在本次修复落地）：
+--   1) idempotency_record 条件推进（tryAdvanceAttempt，IdempotencyRecordMapper）：
+--        UPDATE idempotency_record SET attempt_no = attempt_no + 1
+--        WHERE tenant_id = ? AND mch_no = ? AND idempotency_key = ? AND attempt_no = ?;
+--      uk_1(tenant_id, mch_no, idempotency_key) 保证同键单行，行级原子 UPDATE 保证
+--      并发重付只有一个请求能拿到新 attempt，其余请求重读最新幂等记录按重放/拒绝处理。
+--   2) 落单事务内幂等记录更新携带 attempt_no 条件（recordIdempotent 重付分支），
+--      抢占的 attempt 已被并发推进时拒绝落新单（双保险）。
+--   3) 落单事务仍由 uk_1 + pay_order 落单同事务保证：同 attempt 的重复落单
+--      只能来自两次成功抢占，条件推进已排除。
+--
+-- 回滚：无 schema 变更，无需回滚；如需移除本说明，直接 DELETE flyway_schema_history 中
+--   version='20261212100000' 的记录（幂等键/attempt_no 列均由 V52/V92 维护）。
+--
+-- 幂等快照语义说明（P1-13 同批）：request_snapshot_json 维持"首次请求快照，永不覆盖"；
+--   response_json 在成功收敛点（同步受理 / 查单收敛 / 回调收敛）写入 SUCCESS 视图后定格，
+--   命中已成功单的重放返回该成功视图。无新列，历史行按各自既有语义兼容：
+--   同步路径历史成功行 response_status='SUCCESS' 且 response_json 即成功视图，重放口径正确；
+--   仅回调路径历史成功行（response_status 停留在 INIT）重放返回最新快照，商户可按单查单，不构成资损。

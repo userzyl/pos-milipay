@@ -116,10 +116,10 @@ const KIND_LABEL: Readonly<Record<WorkbenchException['kind'], string>> = {
 <style scoped>
 .exc {
   padding: var(--space-4) var(--space-5) var(--space-5);
-  background: var(--glass-bg, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.18));
+  background: var(--glass-bg, rgb(255 255 255 / 6%));
+  border: 1px solid var(--glass-border, rgb(255 255 255 / 18%));
   border-radius: var(--radius-lg, 18px);
-  box-shadow: var(--glass-shadow, 0 18px 46px rgba(15, 23, 42, 0.14));
+  box-shadow: var(--glass-shadow, 0 18px 46px rgb(15 23 42 / 14%));
   backdrop-filter: blur(18px) saturate(1.25);
   transition:
     transform var(--dur-base, 240ms) var(--ease-out, ease),
@@ -127,7 +127,7 @@ const KIND_LABEL: Readonly<Record<WorkbenchException['kind'], string>> = {
 }
 
 .exc:hover {
-  box-shadow: var(--glass-shadow, 0 24px 56px rgba(15, 23, 42, 0.18));
+  box-shadow: var(--glass-shadow, 0 24px 56px rgb(15 23 42 / 18%));
   transform: translateY(-2px);
 }
 

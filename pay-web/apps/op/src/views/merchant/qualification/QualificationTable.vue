@@ -78,7 +78,7 @@ function warnOf(row: QualificationRow): { text: string; tone: string } {
   >
     <template #bodyCell="{ column, record, text }">
       <template v-if="column.key === 'qual_type'">
-        {{ TYPE_LABEL[String(record.qual_type ?? '')] ?? text }}
+        {{ TYPE_LABEL[String(record.qual_type ?? '')] ?? '未知类型' }}
       </template>
       <template v-else-if="column.key === 'cert_no'">
         <span class="mono">{{ text }}</span>
@@ -92,11 +92,11 @@ function warnOf(row: QualificationRow): { text: string; tone: string } {
         </span>
       </template>
       <template v-else-if="column.key === 'annual_check'">
-        {{ ANNUAL_CHECK_LABEL[String(record.annual_check ?? '')] ?? '—' }}
+        {{ ANNUAL_CHECK_LABEL[String(record.annual_check ?? '')] ?? '未核验' }}
       </template>
       <template v-else-if="column.key === 'status'">
         <span :class="`status is-${String(record.status ?? '').toLowerCase().replace(/_/g, '-')}`">
-          {{ STATUS_LABEL[String(record.status ?? '')] ?? text }}
+          {{ STATUS_LABEL[String(record.status ?? '')] ?? '未知状态' }}
         </span>
       </template>
       <template v-else>{{ text }}</template>

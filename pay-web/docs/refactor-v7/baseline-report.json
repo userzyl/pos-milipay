@@ -1,0 +1,105 @@
+{
+  "title": "重构前基线采集",
+  "at": "2026-12-14T02:21:23.196Z",
+  "pass": 18,
+  "fail": 1,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "items": [
+    {
+      "pass": true,
+      "name": "登录成功进入控制台",
+      "detail": "/admin/"
+    },
+    {
+      "pass": true,
+      "name": "侧栏渲染出菜单分组",
+      "detail": "7 组"
+    },
+    {
+      "pass": false,
+      "name": "侧栏有可点击叶子入口",
+      "detail": "1 个"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：工作台",
+      "detail": "正文 1551 字 / 表头 0"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：渠道列表",
+      "detail": "正文 699 字 / 表头 11"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：号源列表",
+      "detail": "正文 929 字 / 表头 8"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：服务商管理",
+      "detail": "正文 533 字 / 表头 6"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：商户管理",
+      "detail": "正文 695 字 / 表头 8"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：直连商户",
+      "detail": "正文 700 字 / 表头 8"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：交易流水",
+      "detail": "正文 1061 字 / 表头 7"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：结算单",
+      "detail": "正文 867 字 / 表头 14"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：对账与差异",
+      "detail": "正文 1075 字 / 表头 18"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：路由规则",
+      "detail": "正文 521 字 / 表头 8"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：风控规则",
+      "detail": "正文 469 字 / 表头 8"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：开放应用",
+      "detail": "正文 501 字 / 表头 8"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：套餐档位",
+      "detail": "正文 492 字 / 表头 9"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：租户生命周期",
+      "detail": "正文 649 字 / 表头 7"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：平台治理",
+      "detail": "正文 688 字 / 表头 9"
+    },
+    {
+      "pass": true,
+      "name": "页面可打开：日志中心",
+      "detail": "正文 1297 字 / 表头 8"
+    }
+  ]
+}

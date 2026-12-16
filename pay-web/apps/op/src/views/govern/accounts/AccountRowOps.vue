@@ -130,60 +130,71 @@ function roleName(code: string): string {
       </button>
     </div>
 
-    <form v-if="mode.kind === 'edit'" class="row-ops__form" @submit.prevent="submitEdit">
-      <label class="field">
-        <span>姓名</span>
-        <input v-model="editForm.real_name" />
-      </label>
-      <label class="field">
-        <span>角色</span>
-        <select v-model="editForm.role_code">
-          <option v-for="role in roles" :key="role.role_code" :value="role.role_code">
-            {{ role.role_name }}
-          </option>
-        </select>
-      </label>
-      <button type="submit" class="mini is-primary" :disabled="!editForm.real_name.trim()">
-        保存
-      </button>
-      <p class="row-ops__hint">手机号不在此修改：换号需走本人验证，避免管理员改号后接管账号。</p>
-    </form>
-
-    <form v-else-if="mode.kind === 'disable'" class="row-ops__form" @submit.prevent="submitDisable">
-      <label class="field is-wide">
-        <span>停用原因 *（至少 2 个字）</span>
-        <input v-model="reason.disable" placeholder="如：离职 / 岗位调整 / 安全事件" />
-      </label>
-      <button type="submit" class="mini is-danger" :disabled="!canDisableSubmit">确认停用</button>
-      <p class="row-ops__hint">
-        停用后名下资源<strong>不会自动转移</strong>，需另做「交接」；否则资源会挂在一个登不进去的账号上。
-      </p>
-    </form>
-
-    <form v-else-if="mode.kind === 'handover'" class="row-ops__form" @submit.prevent="submitHandover">
-      <label class="field">
-        <span>交接给 *</span>
-        <select v-model="targetNo.value">
-          <option value="">请选择</option>
-          <option v-for="row in handoverTargets" :key="row.account_no" :value="row.account_no">
-            {{ row.real_name }}（{{ row.login_name }}）
-          </option>
-        </select>
-      </label>
-      <label class="field">
-        <span>原因 *（至少 2 个字）</span>
-        <input v-model="reason.handover" placeholder="如：离职交接" />
-      </label>
-      <button type="submit" class="mini is-primary" :disabled="!canHandoverSubmit">确认交接</button>
-      <p class="row-ops__hint">
-        交接后原账号<strong>随即停用</strong>，名下资源转给目标账号；交接记录入审计。
-        目标只能是正常状态的账号，且不能是自己。
-      </p>
-    </form>
-
-    <span v-if="anyAction && !readonly" class="row-ops__role">
-      当前角色：{{ roleName(record.role_code) }} · 数据域 {{ SCOPE_LABEL[record.data_scope] ?? record.data_scope }}
-    </span>
+    <PayModal
+      :open="mode.kind !== ''"
+      :title="mode.kind === 'edit' ? '编辑账号' : mode.kind === 'disable' ? '停用账号' : '账号交接'"
+      width="sm"
+      @close="mode.kind = ''"
+    >
+      <form v-if="mode.kind === 'edit'" class="row-ops__form" @submit.prevent="submitEdit">
+        <label class="field">
+          <span>姓名</span>
+          <input v-model="editForm.real_name" />
+        </label>
+        <label class="field">
+          <span>角色</span>
+          <select v-model="editForm.role_code">
+            <option v-for="role in roles" :key="role.role_code" :value="role.role_code">
+              {{ role.role_name }}
+            </option>
+          </select>
+        </label>
+        <button type="submit" class="mini is-primary" :disabled="!editForm.real_name.trim()">
+          保存
+        </button>
+        <p class="row-ops__hint">手机号不在此修改：换号需走本人验证，避免管理员改号后接管账号。</p>
+      </form>
+  
+      <form v-else-if="mode.kind === 'disable'" class="row-ops__form" @submit.prevent="submitDisable">
+        <label class="field is-wide">
+          <span>停用原因 *（至少 2 个字）</span>
+          <input v-model="reason.disable" placeholder="如：离职 / 岗位调整 / 安全事件" />
+        </label>
+        <button type="submit" class="mini is-danger" :disabled="!canDisableSubmit">确认停用</button>
+        <p class="row-ops__hint">
+          停用后名下资源<strong>不会自动转移</strong>，需另做「交接」；否则资源会挂在一个登不进去的账号上。
+        </p>
+      </form>
+  
+      <form v-else-if="mode.kind === 'handover'" class="row-ops__form" @submit.prevent="submitHandover">
+        <label class="field">
+          <span>交接给 *</span>
+          <select v-model="targetNo.value">
+            <option value="">请选择</option>
+            <option v-for="row in handoverTargets" :key="row.account_no" :value="row.account_no">
+              {{ row.real_name }}（{{ row.login_name }}）
+            </option>
+          </select>
+        </label>
+        <label class="field">
+          <span>原因 *（至少 2 个字）</span>
+          <input v-model="reason.handover" placeholder="如：离职交接" />
+        </label>
+        <button type="submit" class="mini is-primary" :disabled="!canHandoverSubmit">确认交接</button>
+        <p class="row-ops__hint">
+          交接后原账号<strong>随即停用</strong>，名下资源转给目标账号；交接记录入审计。
+          目标只能是正常状态的账号，且不能是自己。
+        </p>
+      </form>
+  
+      <span v-if="anyAction && !readonly" class="row-ops__role">
+        当前角色：{{ roleName(record.role_code) }} · 数据域 {{ SCOPE_LABEL[record.data_scope] ?? '未知数据域' }}
+      </span>
+  
+      <template #footer>
+        <button type="button" class="mini" @click="mode.kind = ''">取消</button>
+      </template>
+    </PayModal>
   </div>
 </template>
 

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import { computed } from 'vue'
+import { PayDataTable, PayQueryForm, type PayTableColumn } from '@pos-web/ui'
+import { useListFilter } from '@/composables/useListFilter'
 import {
   CREDENTIAL_STATUS_LABEL,
   CREDENTIAL_TYPE_LABEL,
@@ -30,6 +32,20 @@ const emit = defineEmits<{
   activate: [row: CredentialRow]
 }>()
 
+/**
+ * 列表筛选（关键字 + 状态）。
+ *
+ * 凭证台账是"该换证书了没"的依据，运营会按到期预警来筛。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter(
+  computed(() => props.rows),
+  {
+    searchable: (row) => [row.credential_no, row.channel_name, row.source_no, row.serial_mask],
+    statusOf: (row) => row.status,
+    statusOptions: ['ACTIVE', 'EXPIRING', 'EXPIRED', 'REVOKED']
+  }
+)
+
 const columns: readonly PayTableColumn[] = [
   { key: 'credential_no', title: '凭证编号', dataIndex: 'credential_no', width: 140 },
   { key: 'credential_type', title: '类型', dataIndex: 'credential_type', width: 120 },
@@ -48,11 +64,36 @@ function warnOf(row: CredentialRow): { label: string; tone: string } {
 </script>
 
 <template>
-  <PayDataTable
+  <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="凭证编号 / 渠道 / 号源 / 序列号末 4 位"
+          aria-label="按凭证编号、渠道、号源或序列号搜索"
+        />
+      </label>
+      <label class="field">
+        <span>状态</span>
+        <select v-model="filters.status" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="ACTIVE">启用</option>
+          <option value="EXPIRING">即将到期</option>
+          <option value="EXPIRED">已过期</option>
+          <option value="REVOKED">已吊销</option>
+        </select>
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="cred-table__empty">当前没有匹配的凭证。可以清空关键字或放宽状态条件。</p>
+
+    <PayDataTable
+      :searchable="false"
     :columns="columns"
-    :rows="props.rows"
+    :rows="visibleRows"
     row-key="credential_no"
-    :total="props.rows.length"
+    :total="visibleRows.length"
     :loading="props.loading"
     :error-text="props.errorText"
     empty-scene="filtered"
@@ -61,7 +102,7 @@ function warnOf(row: CredentialRow): { label: string; tone: string } {
   >
     <template #bodyCell="{ column, record, text }">
       <template v-if="column.key === 'credential_type'">
-        {{ CREDENTIAL_TYPE_LABEL[String(record.credential_type ?? '')] ?? text }}
+        {{ CREDENTIAL_TYPE_LABEL[String(record.credential_type ?? '')] ?? '未知类型' }}
       </template>
       <template v-else-if="column.key === 'serial_mask'">
         <span class="mono">{{ text }}</span>
@@ -73,7 +114,7 @@ function warnOf(row: CredentialRow): { label: string; tone: string } {
       </template>
       <template v-else-if="column.key === 'status'">
         <span :class="`status is-${String(record.status ?? '').toLowerCase().replace(/_/g, '-')}`">
-          {{ CREDENTIAL_STATUS_LABEL[String(record.status ?? '')] ?? text }}
+          {{ CREDENTIAL_STATUS_LABEL[String(record.status ?? '')] ?? '未知状态' }}
         </span>
       </template>
       <template v-else>{{ text }}</template>

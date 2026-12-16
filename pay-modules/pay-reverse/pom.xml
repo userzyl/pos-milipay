@@ -30,6 +30,16 @@
             <artifactId>pay-adapters</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.pay.milipay</groupId>
+            <artifactId>pay-isolation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+
+        <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
         </dependency>

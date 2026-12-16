@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList, usePagedList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
+import {PayDataTable, PayStatusTag, type PayTableColumn   , PayModal, } from '@pos-web/ui'
 import {
   fetchAnnouncements,
   fetchConfigs,
@@ -164,7 +164,12 @@ onMounted(() => {
             kind="notify"
             :code="String(record.status ?? '')"
           />
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
       <p class="block__note">
@@ -192,7 +197,13 @@ onMounted(() => {
         </div>
       </header>
 
-      <div v-if="showForm && canAnnWrite" class="form-grid">
+      <PayModal
+        :open="showForm && canAnnWrite"
+        title="新建公告"
+        width="md"
+        @close="showForm = false"
+      >
+        <div class="form-grid">
         <label class="field"
           ><span>公告号</span><input v-model="draft.ann_no" placeholder="ANN_ 开头"
         /></label>
@@ -222,6 +233,8 @@ onMounted(() => {
         </button>
       </div>
 
+      </PayModal>
+
       <PayDataTable
         :columns="annColumns"
         :rows="announcements.rows.value"
@@ -242,7 +255,7 @@ onMounted(() => {
             kind="notify"
             :code="String(record.status ?? '')"
           />
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
 
         <template #actions="{ record }">

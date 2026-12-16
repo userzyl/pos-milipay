@@ -161,6 +161,59 @@ export function advanceAdminApplyment(
   return http.post<ApplyView>('/v1/admin/mch/apply/advance', payload, { idempotencyKey })
 }
 
+/**
+ * 直连商户的渠道接入配置（AppID / 密钥掩码 / 证书 / 回调）。
+ *
+ * 单独一个接口、单独的权限（`channel.secret.read`）：
+ * 凭据含密钥，不该跟着「能看详情」的权限一起下发。
+ */
+export interface DmChannelConfigItem {
+  readonly channel_code: string
+  readonly config_version: string
+  /** 渠道专属配置：密钥字段为掩码（`sk_****末4位`），明文永不回显。 */
+  readonly config: Readonly<Record<string, string>>
+  /** 至少有一个非密钥字段与一个密钥字段已填，视为已生效。 */
+  readonly ready: boolean
+  readonly updated_at: string
+}
+
+export interface DmChannelConfigView {
+  readonly mch_no: string
+  /** 一个直连商户可配置多个渠道（微信 / 支付宝 / 银联 / 数币…）。 */
+  readonly configs: readonly DmChannelConfigItem[]
+}
+
+export interface DmChannelConfigPayload {
+  mch_no: string
+  channel_code: string
+  config_version: string
+  /** 密钥字段留空表示不修改（后端保持原值），传了才覆盖。 */
+  config: Record<string, string>
+}
+
+export function fetchDmChannelConfig(mchNo: string): Promise<DmChannelConfigView> {
+  return http.get<DmChannelConfigView>('/v1/admin/dm/channel-config', { mch_no: mchNo })
+}
+
+export function saveDmChannelConfig(
+  payload: DmChannelConfigPayload,
+  idempotencyKey: string
+): Promise<DmChannelConfigView> {
+  return http.post<DmChannelConfigView>('/v1/admin/dm/channel-config', payload, {
+    idempotencyKey
+  })
+}
+
+/** 删除某渠道的配置（密钥与证书一并删除，不可恢复）。 */
+export function deleteDmChannelConfig(
+  mchNo: string,
+  channelCode: string
+): Promise<boolean> {
+  return http.delete<boolean>(
+    `/v1/admin/dm/channel-config?mch_no=${encodeURIComponent(mchNo)}&channel_code=${encodeURIComponent(channelCode)}`
+  )
+}
+
 export function fetchAdminDirects(query: QueryParams): Promise<PageResult<DirectMchView>> {
   return http.getPage<DirectMchView>('/v1/admin/dm', query)
 }

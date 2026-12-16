@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
+import {PayDataTable, type PayTableColumn } from '@pos-web/ui'
 import {
   changeRiskLevel,
   createRiskInspection,
@@ -169,7 +169,7 @@ onMounted(() => {
           <span v-if="column.key === 'inspected_at' || column.key === 'next_at'">
             {{ formatDateTime(record[column.key] as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
 
@@ -229,7 +229,7 @@ onMounted(() => {
           <span v-if="column.key === 'changed_at'">
             {{ formatDateTime(record.changed_at as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
 

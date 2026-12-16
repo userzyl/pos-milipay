@@ -45,6 +45,10 @@ withDefaults(
 </template>
 
 <style scoped>
+/* ── 事件流：1px 轨道 + 8px 实心点 ────────────────────────────
+ * 轨道用 border-strong（比行分隔线深一档），否则在浅底上会断成虚线感。
+ * 点的圆环用 surface-1（卡片底）而不是 bg，才能"咬断"轨道 —— 这是
+ * 时间轴上唯一需要精确的地方：点必须看起来压在线上，而不是贴在线旁。 */
 .pay-timeline__list {
   padding: 0;
   margin: 0;
@@ -54,7 +58,7 @@ withDefaults(
 .pay-timeline__item {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .pay-timeline__rail {
@@ -73,7 +77,7 @@ withDefaults(
 }
 
 .pay-timeline__item:last-child .pay-timeline__rail::before {
-  bottom: 50%;
+  bottom: calc(100% - 14px);
 }
 
 .pay-timeline__dot {
@@ -82,51 +86,61 @@ withDefaults(
   width: 9px;
   height: 9px;
   margin-top: 6px;
-  background: var(--chart-2);
-  border: 2px solid var(--bg);
+  background: var(--ink-4);
+  border: 2px solid var(--surface-1);
   border-radius: var(--radius-pill);
   box-shadow: 0 0 0 1px var(--border-strong);
 }
 
 .pay-timeline__item.is-up .pay-timeline__dot {
   background: var(--up);
+  box-shadow: 0 0 0 1px var(--up-border);
 }
 
 .pay-timeline__item.is-down .pay-timeline__dot {
   background: var(--down);
+  box-shadow: 0 0 0 1px var(--down-border);
 }
 
 .pay-timeline__item.is-warn .pay-timeline__dot {
   background: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn-border);
 }
 
 .pay-timeline__body {
-  padding-bottom: 14px;
+  padding-bottom: var(--space-4);
+}
+
+.pay-timeline__item:last-child .pay-timeline__body {
+  padding-bottom: 0;
 }
 
 .pay-timeline__head {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: baseline;
   justify-content: space-between;
 }
 
 .pay-timeline__title {
   color: var(--ink-1);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-size: var(--text-body);
+  line-height: 1.5;
 }
 
+/* 时间降一级 + ink-3：它是索引，不是内容 */
 .pay-timeline__time {
   flex: 0 0 auto;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--text-micro);
+  font-variant-numeric: tabular-nums;
 }
 
 .pay-timeline__detail {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--ink-3);
-  font-size: var(--text-label);
+  font-size: var(--text-label-sm);
   line-height: 1.7;
 }
 

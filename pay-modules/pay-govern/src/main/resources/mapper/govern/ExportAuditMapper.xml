@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.ExportAuditMapper">
+
+    <sql id="where">
+        WHERE created_at &gt;= #{from} AND created_at &lt;= #{to}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        <if test="operator != null and operator != ''">AND operator = #{operator}</if>
+        <if test="result != null and result != ''">
+            <choose>
+                <when test="result == 'SUCCESS' or result == 'OK'">AND fail_reason IS NULL</when>
+                <when test="result == 'FAIL'">AND fail_reason IS NOT NULL</when>
+            </choose>
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (export_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR audit_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="searchScoped" resultType="com.pay.milipay.govern.repository.model.ExportAuditPO">
+        SELECT id, audit_no, export_no, operator, client_ip, scope, purpose, filter_snapshot,
+               file_hash, download_count, row_cnt, fail_reason, trace_id, tenant_id, created_at
+        FROM export_audit
+        <include refid="where"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countScoped" resultType="long">
+        SELECT COUNT(*) FROM export_audit
+        <include refid="where"/>
+    </select>
+
+</mapper>

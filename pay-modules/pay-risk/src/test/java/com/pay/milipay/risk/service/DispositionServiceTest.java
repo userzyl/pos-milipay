@@ -1,13 +1,15 @@
 package com.pay.milipay.risk.service;
 
+import com.pay.milipay.risk.service.impl.DispositionServiceImpl;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 
 import com.pay.milipay.common.error.BizException;
-import com.pay.milipay.risk.entity.DispositionRecordPO;
-import com.pay.milipay.risk.tenantmapper.DispositionRecordMapper;
+import com.pay.milipay.risk.repository.model.DispositionRecordPO;
+import com.pay.milipay.risk.repository.DispositionRecordRepository;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,10 +20,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class DispositionServiceTest {
 
     @Mock
-    private DispositionRecordMapper dispositionMapper;
+    private DispositionRecordRepository dispositionMapper;
 
     private DispositionService service() {
-        return new DispositionService(dispositionMapper);
+        return new DispositionServiceImpl(dispositionMapper);
     }
 
     @Test

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.channel.mapper.SourceReadinessMapper">
+
+    <select id="selectEffectiveSources" resultType="com.pay.milipay.channel.repository.model.SourcePO">
+        SELECT source_no, channel_code, owner_tenant_id, status, health_score
+        FROM source
+        WHERE status = 'EFFECTIVE'
+        ORDER BY source_no
+    </select>
+
+    <select id="countEffectiveWeight" resultType="int">
+        SELECT COUNT(*)
+        FROM route_weight
+        WHERE source_no = #{sourceNo}
+          AND status = 'EFFECTIVE'
+          AND effective_from &lt;= NOW(3)
+    </select>
+
+    <select id="countEffectiveCost" resultType="int">
+        SELECT COUNT(*)
+        FROM cost_version
+        WHERE status = 'EFFECTIVE'
+          AND effective_from &lt;= NOW(3)
+          AND (source_no = #{sourceNo}
+               OR (source_no IS NULL AND channel_code = #{channelCode}))
+    </select>
+
+    <select id="countActiveCredential" resultType="int">
+        SELECT COUNT(*)
+        FROM source_credential
+        WHERE source_no = #{sourceNo}
+          AND status = 'ACTIVE'
+    </select>
+
+    <select id="countSupportedCapability" resultType="int">
+        SELECT COUNT(*)
+        FROM channel_capability
+        WHERE channel_code = #{channelCode}
+          AND supported = 1
+    </select>
+
+    <!-- S01 停用闸门：版本化后口径，EFFECTIVE 即为活版本（含未到 effective_from 的预生效行） -->
+    <select id="countActiveWeightVersion" resultType="int">
+        SELECT COUNT(*)
+        FROM route_weight
+        WHERE source_no = #{sourceNo}
+          AND status = 'EFFECTIVE'
+    </select>
+
+    <!-- S01：单号源自检（创建号源返回就绪清单复用） -->
+    <select id="selectSourceByNo" resultType="com.pay.milipay.channel.repository.model.SourcePO">
+        SELECT source_no, channel_code, owner_tenant_id, status, health_score
+        FROM source
+        WHERE source_no = #{sourceNo}
+        LIMIT 1
+    </select>
+</mapper>

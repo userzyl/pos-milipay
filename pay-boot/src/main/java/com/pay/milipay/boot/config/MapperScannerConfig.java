@@ -37,6 +37,16 @@ public class MapperScannerConfig {
     }
 
     /**
+     * 商户域的平台库表（guarantee_flow）单独扫到平台会话；
+     * 放进 merchant.mapper 会被租户会话扫描，写入租户库必失败。
+     */
+    @Bean(name = "merchantPlatformMapperScanner")
+    @ConditionalOnProperty(prefix = "pay.merchant", name = "enabled", havingValue = "true")
+    public static MapperScannerConfigurer merchantPlatformMapperScanner() {
+        return scanner("com.pay.milipay.merchant.platform.mapper", "platformSqlSessionTemplate");
+    }
+
+    /**
      * 风控 P 类表（规则/名单/命中/等级/巡检/AML/保全/取证/协查）在平台库。
      */
     @Bean(name = "riskMapperScanner")

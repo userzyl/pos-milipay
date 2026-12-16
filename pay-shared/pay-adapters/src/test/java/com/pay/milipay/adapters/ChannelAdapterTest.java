@@ -45,6 +45,21 @@ class ChannelAdapterTest {
     }
 
     @Test
+    void refund_query_is_channel_specific_and_never_uses_payment_query() {
+        WxPayAdapter wx = new WxPayAdapter(new WxPayAdapter.Config(
+                WxPayAdapter.Mode.SIMULATION, null, null, null, null, null,
+                "https://api.mch.weixin.qq.com"));
+        AlipayAdapter ali = new AlipayAdapter(new AlipayAdapter.Config(
+                AlipayAdapter.Mode.SIMULATION, null, null, null,
+                "https://openapi.alipay.com/gateway.do"));
+
+        assertThat(wx.refundQuery(new com.pay.milipay.adapters.spi.ChannelAdapter.RefundQueryCommand(
+                "T0001", "RF1", "P1", 100L))).isEqualTo(ChannelState.PROCESSING);
+        assertThat(ali.refundQuery(new com.pay.milipay.adapters.spi.ChannelAdapter.RefundQueryCommand(
+                "T0001", "RF1", "P1", 100L))).isEqualTo(ChannelState.PROCESSING);
+    }
+
+    @Test
     void wxpay_sandbox_without_credentials_is_not_ready() {
         WxPayAdapter adapter = new WxPayAdapter(new WxPayAdapter.Config(
                 WxPayAdapter.Mode.SANDBOX, "app", null, null, null, null, "https://api.mch.weixin.qq.com"));

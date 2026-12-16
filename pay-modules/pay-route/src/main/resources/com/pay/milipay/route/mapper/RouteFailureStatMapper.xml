@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  S02（自动降级）失败率统计只读 SQL（T-39 巡检）：与 RouteFailureStatMapper 接口同包路径，
+  由 MyBatis 同包约定自动加载（参照 pay-trade IdempotencyRecordMapper.xml 模式）。
+  全部只 SELECT；失败口径 = 业务状态 FAILED（CLOSED 是商户侧关单，不计失败）。
+  created_at 谓词保证 pay_order 分区裁剪与 idx_3(source_id, created_at) 命中；
+  平台 SYSTEM 主体（任务执行统一以平台域运行，SEC-01）下允许无租户谓词的聚合查询。
+-->
+<mapper namespace="com.pay.milipay.route.mapper.RouteFailureStatMapper">
+
+    <select id="selectActiveSources" resultType="com.pay.milipay.route.repository.model.RouteSourceActivityPO">
+        SELECT DISTINCT source_id, channel_code FROM pay_order
+        WHERE created_at &gt;= #{since} AND source_id IS NOT NULL LIMIT 200
+    </select>
+
+    <select id="selectLastStatusesBySource" resultType="java.lang.String">
+        SELECT status FROM pay_order WHERE source_id = #{sourceId}
+        AND created_at &gt;= #{since}
+        ORDER BY created_at DESC, id DESC LIMIT #{limit}
+    </select>
+
+    <select id="selectLastStatusesByChannel" resultType="java.lang.String">
+        SELECT status FROM pay_order WHERE channel_code = #{channelCode}
+        AND created_at &gt;= #{since}
+        ORDER BY created_at DESC, id DESC LIMIT #{limit}
+    </select>
+
+</mapper>

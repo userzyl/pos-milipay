@@ -60,7 +60,6 @@ function submit(): void {
 
 <template>
   <form class="card" @submit.prevent="submit">
-    <h2 class="card__title">修改 {{ props.jobCode }} 的调度配置</h2>
     <p class="card__note">
       只改后端 EditCommand 允许的白名单字段。分片维度（dimension）不在此处修改——后端不接收该字段，变更需发版。
       资金类任务改 cron 须审批单号 op_no + 双人确认，提交人由服务端按当前登录人填入。

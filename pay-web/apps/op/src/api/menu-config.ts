@@ -25,6 +25,7 @@ export interface MenuNode {
   readonly external_link: string | null
   readonly status: string
   readonly builtin: boolean
+  readonly created_at?: string | null
   readonly children: readonly MenuNode[]
 }
 
@@ -98,6 +99,7 @@ export function toMenuNode(value: unknown): MenuNode {
     external_link: text(row['external_link']) || null,
     status: text(row['status']) || 'ACTIVE',
     builtin: bool(row['builtin']),
+    created_at: text(row['created_at']) || null,
     children: Array.isArray(row['children']) ? row['children'].map(toMenuNode) : []
   }
 }
@@ -156,6 +158,12 @@ export function setMenuStatus(menuCode: string, status: string): Promise<MenuNod
   return http
     .post<unknown>('/v1/admin/govern/menus/status', { menu_code: menuCode, status })
     .then(toMenuNode)
+}
+
+export function deleteMenu(menuCode: string, idempotencyKey: string): Promise<void> {
+  return http
+    .post<unknown>('/v1/admin/govern/menus/delete', { menu_code: menuCode }, { idempotencyKey })
+    .then(() => undefined)
 }
 
 export function sortMenus(items: readonly { menu_code: string; sort_no: number }[]): Promise<void> {

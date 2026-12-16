@@ -52,24 +52,28 @@ const boxHeight = computed(() => Math.round(props.size * 0.72))
 </template>
 
 <style scoped>
+/* ── 空态线稿：1.2px 描边、无填充的重心，颜色只从 ink-4 / 语义色取 ─────
+ * 与旧版的差别：整体降对比（ink-3 → ink-4），因为空态是"待办提示"
+ * 而不是"报错"，不该在滚动中抢走注意力。错误态才用 down 色。
+ * 尺寸一律 96×69，靠 opacity 而非改色来控制轻重。 */
 .pay-empty-art {
   display: block;
-  margin: 0 auto 10px;
-  color: var(--ink-3);
-  opacity: 0.85;
+  margin: 0 auto var(--space-3);
+  color: var(--ink-4);
 }
 
 .pay-empty-art.is-error {
   color: var(--down);
 }
 
+/* 纸面：极淡主色填充（6%），让线稿不空但对不抢正文 */
 .pay-empty-art__sheet {
   fill: var(--accent-soft);
-  opacity: 0.5;
+  opacity: 0.55;
 }
 
 .pay-empty-art__fold {
-  fill: var(--bg);
+  fill: var(--surface-1);
 }
 
 .pay-empty-art__line {
@@ -78,5 +82,15 @@ const boxHeight = computed(() => Math.round(props.size * 0.72))
 
 .pay-empty-art__frame {
   stroke: var(--border-strong);
+}
+
+.pay-empty-art__lens,
+.pay-empty-art__mark {
+  stroke: currentcolor;
+}
+
+.pay-empty-art__spark {
+  stroke: var(--accent);
+  opacity: 0.7;
 }
 </style>

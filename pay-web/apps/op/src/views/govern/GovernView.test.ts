@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import GovernView from './GovernView.vue'
+import ApprovalsView from './approvals/pages/ApprovalsView.vue'
+import RolesView from './roles/pages/RolesView.vue'
+import AccountsView from './accounts/pages/AccountsView.vue'
 
 const authMock = vi.hoisted(() => ({
   can: vi.fn<(code: string) => boolean>(() => true),
@@ -142,7 +145,7 @@ function page<T>(list: T[], total = list.length) {
   return { list, total, has_more: false }
 }
 
-describe('P-OP-11 GovernView', () => {
+describe('P-OP-11 平台治理：总览入口页', () => {
   beforeEach(() => {
     authMock.can.mockReset()
     authMock.can.mockReturnValue(true)
@@ -153,66 +156,137 @@ describe('P-OP-11 GovernView', () => {
     vi.mocked(decideApproval).mockReset()
   })
 
-  it('渲染账号与审批列表', async () => {
+  /**
+   * 重构后 GovernView 只做「总览 + 分发」：11 个页签拆成了独立页面
+   * （用户裁决：页内页签全部删除，功能只从侧栏进）。
+   * 它必须给每个治理功能一个可点入口，且无权限的入口不出现。
+   */
+  it('渲染治理入口卡片，每项指向独立页面', async () => {
     vi.mocked(fetchAccounts).mockResolvedValue(page([account]))
     vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
     vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
     vi.mocked(fetchApprovalRecords).mockResolvedValue([approvalRecord])
     const wrapper = mount(GovernView)
     await flushPromises()
-    expect(wrapper.text()).toContain('admin')
 
-    // 治理收成页签组后，审批在独立页签内，切过去才挂载。
-    await wrapper
-      .findAll('[role="tab"]')
-      .find((tab) => tab.text() === '审批')
-      ?.trigger('click')
-    await flushPromises()
-    expect(wrapper.text()).toContain('AP20261209001')
-    // APPROVED 必须显示「已通过·待执行」，不能是「已通过」
-    expect(wrapper.text()).toContain('已通过·待执行')
+    const labels = wrapper.findAll('.govern__card-title').map((node) => node.text())
+    for (const label of ['账号', '人员', '部门', '岗位', '角色与权限', '审批中心', '代操作']) {
+      expect(labels, `总览页应给出「${label}」入口`).toContain(label)
+    }
+    // 不再有页签条：页内视图切换已被删除
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0)
   })
 
-  it('无权限时不渲染账号/角色/审批面板', async () => {
+  it('无权限时不渲染任何入口，也不渲染表格', async () => {
     authMock.can.mockReturnValue(false)
     vi.mocked(fetchAccounts).mockResolvedValue(page([account]))
-    vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
-    vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
-    vi.mocked(fetchApprovalRecords).mockResolvedValue([approvalRecord])
     const wrapper = mount(GovernView)
     await flushPromises()
+
     expect(wrapper.findAll('table')).toHaveLength(0)
+    expect(wrapper.findAll('.govern__card')).toHaveLength(0)
+    expect(wrapper.text()).toContain('没有任何治理模块的访问权限')
+  })
+})
+
+describe('P-OP-11 账号（独立页面）', () => {
+  beforeEach(() => {
+    authMock.can.mockReset()
+    authMock.can.mockReturnValue(true)
+    vi.mocked(fetchAccountRows).mockReset()
+    vi.mocked(fetchRoleRows).mockReset()
+    vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
+    // 账号面板要同时拿角色列表（新建账号时要选角色），两个 API 都必须给值
+    vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
   })
 
-  it('账号面板保留五个写按钮，角色面板不渲染写按钮并说明原因', async () => {
-    vi.mocked(fetchAccounts).mockResolvedValue(page([account]))
-    vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
-    vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
-    vi.mocked(fetchApprovalRecords).mockResolvedValue([approvalRecord])
-    const wrapper = mount(GovernView)
+  it('渲染账号列表并保留五个写按钮', async () => {
+    const wrapper = mount(AccountsView)
     await flushPromises()
 
-    const accountButtons = wrapper.findAll('button').map((button) => button.text())
+    expect(wrapper.text()).toContain('admin')
+    const buttons = wrapper.findAll('button').map((button) => button.text())
     for (const label of ['新建账号', '编辑', '停用', '重置密码', '交接']) {
-      expect(accountButtons, `账号面板应保留「${label}」入口`).toContain(label)
+      expect(buttons, `账号页应保留「${label}」入口`).toContain(label)
     }
+    // 独立页不再有页签
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0)
+  })
+})
 
-    await wrapper
-      .findAll('[role="tab"]')
-      .find((tab) => tab.text() === '角色')
-      ?.trigger('click')
-    await flushPromises()
-    const roleButtons = wrapper.findAll('button').map((button) => button.text())
-    expect(roleButtons).not.toContain('新建角色')
-    expect(roleButtons).not.toContain('编辑')
-    expect(roleButtons).not.toContain('删除')
-    expect(wrapper.text()).toContain('没有创建、编辑与删除接口')
+describe('P-OP-11 角色与权限（独立页面）', () => {
+  beforeEach(() => {
+    authMock.can.mockReset()
+    authMock.can.mockReturnValue(true)
+    vi.mocked(fetchRoleRows).mockReset()
+    vi.mocked(fetchAccountRows).mockReset()
+    vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
+    vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
   })
 
-  it('审批通过调用 decideApproval 并带幂等键（第一段：只改单据，不动对象）', async () => {
-    vi.mocked(fetchAccounts).mockResolvedValue(page([account]))
-    vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
+  /**
+   * 角色页的两条真实约束（不是"隐藏按钮"）：
+   *   1. 「新建角色」是否存在由 `gov.role.create` 决定 —— 权限是唯一开关；
+   *   2. **删除**入口无论有无权限都不渲染：后端没有 delete 接口，
+   *      业务规则是「不可删除，只能停用」，页面必须给出说明而不是静默隐藏。
+   */
+  it('无 gov.role.create 时不渲染新建角色，且始终不渲染删除', async () => {
+    authMock.can.mockImplementation((code: string) => code !== 'gov.role.create')
     vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
+    const wrapper = mount(RolesView)
+    await flushPromises()
+
+    const buttons = wrapper.findAll('button').map((button) => button.text())
+    expect(buttons).not.toContain('新建角色')
+    // 删除永不出现：后端无该接口，业务上是"只能停用"
+    expect(buttons).not.toContain('删除')
+    expect(wrapper.text()).toContain('不可删除，只能停用')
+  })
+
+  it('有 gov.role.create 时渲染新建角色（权限是唯一开关）', async () => {
+    vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
+    const wrapper = mount(RolesView)
+    await flushPromises()
+
+    expect(wrapper.findAll('button').map((button) => button.text())).toContain('新建角色')
+    // 即使有 create 权限，删除仍不出现
+    expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('删除')
+  })
+})
+
+describe('P-OP-11 审批中心（独立页面）', () => {
+  beforeEach(() => {
+    authMock.can.mockReset()
+    authMock.can.mockReturnValue(true)
+    vi.mocked(fetchApprovalRecords).mockReset()
+    vi.mocked(decideApproval).mockReset()
+  })
+
+  it('APPROVED 显示「已通过·待执行」并明确不提供执行入口', async () => {
+    vi.mocked(fetchApprovalRecords).mockResolvedValue([approvalRecord])
+    const wrapper = mount(ApprovalsView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('AP20261209001')
+    expect(wrapper.text()).toContain('已通过·待执行')
+    expect(wrapper.text()).toContain('本页不提供执行入口')
+    const labels = wrapper.findAll('button').map((button) => button.text())
+    expect(labels).not.toContain('执行')
+    expect(labels).not.toContain('重试执行')
+  })
+
+  it('PENDING 不渲染执行按钮，但有通过/驳回', async () => {
+    vi.mocked(fetchApprovalRecords).mockResolvedValue([pendingRecord])
+    const wrapper = mount(ApprovalsView)
+    await flushPromises()
+
+    const labels = wrapper.findAll('button').map((button) => button.text())
+    expect(labels).not.toContain('执行')
+    expect(labels).toContain('通过')
+    expect(labels).toContain('驳回')
+  })
+
+  it('审批通过调用 decideApproval 并带幂等键（只改单据，不动对象）', async () => {
     vi.mocked(fetchApprovalRecords).mockResolvedValue([pendingRecord])
     vi.mocked(decideApproval).mockResolvedValue({
       approval_no: 'AP20261209002',
@@ -226,65 +300,22 @@ describe('P-OP-11 GovernView', () => {
       submitted_at: '2026-12-09T08:30:00+08:00',
       finished_at: null
     })
-    // 审批意见改为 window.prompt 收集（驳回与通过都要留档依据）。
     vi.spyOn(window, 'prompt').mockReturnValue('额度合理，同意')
-    const wrapper = mount(GovernView)
+    const wrapper = mount(ApprovalsView)
     await flushPromises()
-    await wrapper
-      .findAll('[role="tab"]')
-      .find((tab) => tab.text() === '审批')
-      ?.trigger('click')
-    await flushPromises()
+
     const approve = wrapper.findAll('button').find((button) => button.text() === '通过')
     await approve?.trigger('click')
     await flushPromises()
+
     expect(vi.mocked(decideApproval)).toHaveBeenCalledTimes(1)
     expect(vi.mocked(decideApproval).mock.calls[0]?.[0]).toMatchObject({
       approval_no: 'AP20261209002',
       decision: 'APPROVE',
       comment: '额度合理，同意'
     })
-    // 通过后必须提示"尚未生效"，且不能出现执行按钮（后端无该接口）。
     expect(wrapper.text()).toContain('已通过·待执行')
     expect(wrapper.text()).toContain('目标对象尚未变更')
     expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('执行')
-  })
-
-  it('已通过的单不渲染执行按钮，而是明确提示待执行与下游执行', async () => {
-    vi.mocked(fetchAccounts).mockResolvedValue(page([account]))
-    vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
-    vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
-    vi.mocked(fetchApprovalRecords).mockResolvedValue([approvalRecord])
-    const wrapper = mount(GovernView)
-    await flushPromises()
-    await wrapper
-      .findAll('[role="tab"]')
-      .find((tab) => tab.text() === '审批')
-      ?.trigger('click')
-    await flushPromises()
-
-    const labels = wrapper.findAll('button').map((button) => button.text())
-    expect(labels).not.toContain('执行')
-    expect(labels).not.toContain('重试执行')
-    expect(wrapper.text()).toContain('已通过·待执行')
-    expect(wrapper.text()).toContain('本页不提供执行入口')
-  })
-
-  it('PENDING 状态不渲染执行按钮（未批不能执行）', async () => {
-    vi.mocked(fetchAccounts).mockResolvedValue(page([account]))
-    vi.mocked(fetchAccountRows).mockResolvedValue([accountRow])
-    vi.mocked(fetchRoleRows).mockResolvedValue([roleRow])
-    vi.mocked(fetchApprovalRecords).mockResolvedValue([pendingRecord])
-    const wrapper = mount(GovernView)
-    await flushPromises()
-    await wrapper
-      .findAll('[role="tab"]')
-      .find((tab) => tab.text() === '审批')
-      ?.trigger('click')
-    await flushPromises()
-    const labels = wrapper.findAll('button').map((button) => button.text())
-    expect(labels).not.toContain('执行')
-    expect(labels).toContain('通过')
-    expect(labels).toContain('驳回')
   })
 })

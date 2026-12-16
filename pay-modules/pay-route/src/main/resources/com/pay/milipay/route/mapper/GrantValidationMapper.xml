@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  S02（grant 三项校验收口）只读 SQL：与 GrantValidationMapper 接口同包路径，
+  由 MyBatis 同包约定自动加载（参照 pay-trade IdempotencyRecordMapper.xml 模式）。
+  平台库既有表的窄投影（category / source_scene / source），只 SELECT 不写；
+  source（E 类资源表）在平台 SYSTEM 主体下查询，与渠道域只读契约同口径。
+-->
+<mapper namespace="com.pay.milipay.route.mapper.GrantValidationMapper">
+
+    <select id="selectCategory" resultType="com.pay.milipay.route.repository.model.CategoryPO">
+        SELECT id, category_code, forbidden, status FROM category
+        WHERE category_code = #{code} LIMIT 1
+    </select>
+
+    <select id="selectOpenedScenes" resultType="java.lang.String">
+        SELECT scene_code FROM source_scene WHERE source_no = #{sourceNo} AND opened = 1
+    </select>
+
+    <select id="selectSourceOwner" resultType="java.lang.String">
+        SELECT owner_tenant_id FROM source WHERE source_no = #{sourceNo} LIMIT 1
+    </select>
+
+    <select id="selectSourceChannel" resultType="java.lang.String">
+        SELECT channel_code FROM source WHERE source_no = #{sourceNo} LIMIT 1
+    </select>
+
+    <select id="selectSourceNosByOwnerAndChannel" resultType="java.lang.String">
+        SELECT source_no FROM source
+        WHERE owner_tenant_id = #{ownerTenantId}
+          AND channel_code = #{channelCode}
+        ORDER BY id
+    </select>
+
+    <select id="selectPartnerSources"
+            resultType="com.pay.milipay.route.repository.model.PartnerSourceRow">
+        SELECT source_no, source_name, channel_code, status, owner_tenant_id
+        FROM source
+        WHERE owner_tenant_id = #{ownerTenantId}
+        ORDER BY id
+    </select>
+
+</mapper>

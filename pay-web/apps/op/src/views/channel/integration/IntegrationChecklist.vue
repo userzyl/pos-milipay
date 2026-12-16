@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import { DictText, PayDataTable, PayQueryForm, type PayTableColumn } from '@pos-web/ui'
+import { useListFilter } from '@/composables/useListFilter'
 import {
   GO_LIVE_FACTORS,
   INTEGRATION_STATUS_LABEL,
@@ -38,6 +39,21 @@ const columns: readonly PayTableColumn[] = [
   { key: 'status', title: '结论', dataIndex: 'status', width: 110 },
   { key: 'owner', title: '责任方', dataIndex: 'owner', width: 120 }
 ]
+
+/**
+ * 列表筛选（关键字）。
+ *
+ * 筛选在**子组件内**做：`items` 是父页传进来的，父页自己还管着别的取数，
+ * 在子组件放大 filter 比把状态提到父页更内聚（这个组件的职责就是"展示清单"）。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter(
+  computed(() => props.items),
+  {
+    searchable: (row) => [row.item_no, row.item, row.channel_code, row.owner],
+    statusOf: (row) => row.status,
+    statusOptions: ['PASSED', 'TESTING', 'PENDING']
+  }
+)
 
 const readiness = computed(() => evaluateReadiness(props.items))
 
@@ -88,9 +104,33 @@ function statusTone(code: string): string {
       </div>
     </dl>
 
+    <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="编号 / 联调项 / 渠道 / 责任方"
+          aria-label="按编号、联调项、渠道或责任方搜索"
+        />
+      </label>
+      <label class="field">
+        <span>结论</span>
+        <select v-model="filters.status" aria-label="按结论筛选">
+          <option value="">全部结论</option>
+          <option v-for="item in ['PASSED', 'TESTING', 'PENDING']" :key="item" :value="item">
+            {{ statusLabel(item) }}
+          </option>
+        </select>
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="gate__empty">当前没有匹配的联调项。可以清空关键字或放宽结论条件。</p>
+
     <PayDataTable
+      :searchable="false"
       :columns="columns"
-      :rows="items"
+      :rows="visibleRows"
       row-key="item_no"
       :total="items.length"
       :loading="loading"
@@ -102,6 +142,12 @@ function statusTone(code: string): string {
           <span class="gate__status" :class="statusTone(String(record.status ?? ''))">
             {{ statusLabel(String(record.status ?? '')) }}
           </span>
+        </template>
+        <template v-else-if="column.key === 'env'">
+          <DictText kind="envCode" :code="record.env as string | null | undefined" />
+        </template>
+        <template v-else-if="column.key === 'item_no' || column.key === 'channel_code'">
+          <span class="cell-raw">{{ text }}</span>
         </template>
         <template v-else>{{ text }}</template>
       </template>

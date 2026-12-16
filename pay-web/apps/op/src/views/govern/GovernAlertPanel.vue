@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { formatDateTime } from '@pos-web/shared'
-import {
-  PayDataTable,
+import { formatDateTime, displayValue } from '@pos-web/shared'
+import {PayDataTable,
   PayStatStrip,
   PayStatusTag,
   type PayStatItem,
   type PayTableColumn
-} from '@pos-web/ui'
+  } from '@pos-web/ui'
 import { ackAlert, fetchAlerts, fetchTickets, type AlertRecord, type TicketRow } from '@/api/govern'
 import { session } from '@/stores/instance'
 
@@ -148,7 +147,12 @@ onMounted(() => {
             kind="notify"
             :code="String(record.level ?? '')"
           />
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
 
         <template #actions="{ record }">
@@ -188,7 +192,7 @@ onMounted(() => {
           <span v-else-if="column.key === 'sla_ok'">
             {{ record.sla_ok === 0 ? '超时' : record.sla_ok === 1 ? '达标' : '—' }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
     </section>

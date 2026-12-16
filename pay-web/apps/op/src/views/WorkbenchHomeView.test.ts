@@ -107,6 +107,8 @@ describe('工作台（九节点主链路看板）', () => {
     expect(wrapper.text()).toContain('渠道回调')
     expect(wrapper.text()).toContain('商户进件待审核')
     expect(wrapper.text()).toContain('微信支付')
+    expect(wrapper.text()).toContain('渠道成功率')
+    expect(wrapper.text()).toContain('待办分布')
     expect(wrapper.find('.exc').exists()).toBe(true)
   })
 

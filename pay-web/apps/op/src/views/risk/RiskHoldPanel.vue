@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayStatStrip, type PayStatItem, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
+import {DictText, PayDataTable, PayStatStrip, type PayStatItem, type PayTableColumn, PayStatusTag   } from '@pos-web/ui'
 import {
   fetchRiskEvidences,
   fetchRiskHolds,
@@ -209,12 +209,17 @@ onMounted(() => {
           {{ formatDateTime(record.registered_at as string | null) }}
         </span>
         <span v-else-if="column.key === 'scope_type'">
-          {{ record.scope_type === 'MCH' ? '商户级' : (record.scope_type ?? '—') }}
+          <DictText kind="orgType" :code="record.scope_type as string | null | undefined" />
         </span>
         <span v-else-if="column.key === 'status'">
-          {{ record.status === 'ACTIVE' ? '在保' : (record.status ?? '—') }}
+          {{ record.status === 'ACTIVE' ? '在保' : record.status === 'RELEASED' ? '已解除' : '—' }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
       <template #actions="{ record }">
         <button
@@ -291,7 +296,7 @@ onMounted(() => {
             {{ formatDateTime(record.generated_at as string | null) }}
           </span>
           <span v-else-if="column.key === 'file_hash'">{{ record.file_hash ?? '—' }}</span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+          <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
       </PayDataTable>
 

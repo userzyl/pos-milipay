@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.CallbackRecordQueryMapper">
+
+    <sql id="columns">
+        id, created_at, trace_id, tenant_id, channel_code, pay_no, notify_id, out_trade_no,
+        channel_trade_no, amount, source_no, client_ip, cost_ms, verify_result, process_result,
+        fail_reason, retry_count, received_at, processed_at
+    </sql>
+
+    <sql id="where">
+        WHERE received_at &gt;= #{from} AND received_at &lt;= #{to}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        <if test="verifyResult != null and verifyResult != ''">AND verify_result = #{verifyResult}</if>
+        <if test="clientIp != null and clientIp != ''">AND client_ip = #{clientIp}</if>
+        <if test="result != null and result != ''">
+            <choose>
+                <when test="result == 'SUCCESS' or result == 'OK'">
+                    AND process_result IN ('SUCCESS', 'IGNORED')
+                </when>
+                <when test="result == 'FAIL'">
+                    AND process_result IN ('FAIL', 'RETRY')
+                </when>
+            </choose>
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (notify_id LIKE CONCAT('%', #{keyword}, '%')
+                 OR out_trade_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR channel_trade_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR pay_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR source_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR channel_code LIKE CONCAT('%', #{keyword}, '%')
+                 OR trace_id = #{keyword})
+        </if>
+    </sql>
+
+    <select id="searchCount" resultType="long">
+        SELECT COUNT(*) FROM callback_record <include refid="where"/>
+    </select>
+
+    <select id="search" resultType="java.util.Map">
+        SELECT id AS id, created_at AS createdAt, trace_id AS traceId, tenant_id AS tenantId,
+               channel_code AS channelCode, pay_no AS payNo, notify_id AS notifyId,
+               out_trade_no AS outTradeNo, channel_trade_no AS channelTradeNo, amount AS amount,
+               source_no AS sourceNo, client_ip AS clientIp, cost_ms AS costMs,
+               verify_result AS verifyResult, process_result AS processResult,
+               fail_reason AS failReason, retry_count AS retryCount,
+               received_at AS receivedAt, processed_at AS processedAt
+        FROM callback_record <include refid="where"/>
+        ORDER BY received_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findById" resultType="java.util.Map">
+        SELECT id AS id, created_at AS createdAt, trace_id AS traceId, tenant_id AS tenantId,
+               channel_code AS channelCode, pay_no AS payNo, notify_id AS notifyId,
+               out_trade_no AS outTradeNo, channel_trade_no AS channelTradeNo, amount AS amount,
+               source_no AS sourceNo, client_ip AS clientIp, cost_ms AS costMs,
+               verify_result AS verifyResult, process_result AS processResult,
+               fail_reason AS failReason, retry_count AS retryCount,
+               received_at AS receivedAt, processed_at AS processedAt
+        FROM callback_record
+        WHERE id = #{id}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        LIMIT 1
+    </select>
+
+    <select id="byTraceId" resultType="java.util.Map">
+        SELECT id AS id, created_at AS createdAt, trace_id AS traceId, tenant_id AS tenantId,
+               channel_code AS channelCode, pay_no AS payNo, notify_id AS notifyId,
+               out_trade_no AS outTradeNo, channel_trade_no AS channelTradeNo, amount AS amount,
+               source_no AS sourceNo, client_ip AS clientIp, cost_ms AS costMs,
+               verify_result AS verifyResult, process_result AS processResult,
+               fail_reason AS failReason, retry_count AS retryCount,
+               received_at AS receivedAt, processed_at AS processedAt
+        FROM callback_record
+        WHERE trace_id = #{traceId}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        ORDER BY received_at ASC, id ASC
+    </select>
+
+</mapper>

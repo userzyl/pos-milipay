@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { createIdempotencyKey, describeRequestError } from '@pos-web/shared'
-import { PayDataTable, PayDrawer } from '@pos-web/ui'
+import { createIdempotencyKey, describeRequestError, displayValue, statusLabel } from '@pos-web/shared'
+import {DictText, PayDataTable, PayDrawer, PayQueryForm, PayStatusTag   } from '@pos-web/ui'
 import {
   createRole,
   disableRole,
@@ -22,6 +22,7 @@ import {
 } from '@/api/menu-config'
 import { fetchRoleDataScope, saveRoleDataScope } from '@/api/org'
 import { session } from '@/stores/instance'
+import { useListFilter } from '@/composables/useListFilter'
 import RoleRowOps from './roles/RoleRowOps.vue'
 import { ROLE_COLUMNS, SCOPE_LABEL, roleEmptyText } from './roles/role-columns'
 
@@ -44,6 +45,19 @@ const canScopeRead = auth.can('sys.role.datascoperead')
 const canScopeWrite = auth.can('sys.role.datascope') && auth.readonly !== true
 
 const rows = ref<readonly RoleRow[]>([])
+
+/**
+ * 列表筛选（关键字）。
+ *
+ * 角色接口全量返回，筛选在页面内做。只给关键字不给状态下拉 ——
+ * 角色的「状态」是启用/停用，但筛选价值低（角色数量少，全部可见更直观），
+ * 少一个下拉比多一个没人用的下拉好。
+ */
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter<RoleRow>(
+  rows,
+  { searchable: (row) => [row.role_code, row.role_name] }
+)
+
 const loading = ref(true)
 const listError = ref('')
 const actionError = ref('')
@@ -301,9 +315,24 @@ onMounted(() => {
 
     <p v-if="actionError" class="warn" role="alert">{{ actionError }}</p>
 
+    
+    <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="角色编码或名称"
+          aria-label="按角色编码或名称搜索"
+        />
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="page__info">当前没有匹配的角色。可以清空关键字重试。</p>
     <PayDataTable
+      :searchable="false"
       :columns="ROLE_COLUMNS"
-      :rows="rows"
+      :rows="visibleRows"
       row-key="role_code"
       :state="!canPage ? 'forbidden' : listError ? 'error' : 'ready'"
       :loading="loading"
@@ -314,7 +343,10 @@ onMounted(() => {
       @retry="load"
     >
       <template #bodyCell="{ column, record }">
-        <span v-if="column.key === 'role_code'" class="cell-code">{{ record.role_code }}</span>
+        <span v-if="column.key === 'role_code'" class="cell-code">
+          <span class="cell-code__name">{{ statusLabel('roleCode', String(record.role_code)) }}</span>
+          <code class="cell-code__raw">{{ record.role_code }}</code>
+        </span>
         <span
           v-else-if="column.key === 'kind'"
           :class="record.builtin ? 'tag-builtin' : 'tag-custom'"
@@ -322,7 +354,7 @@ onMounted(() => {
           {{ record.builtin ? '内置' : '自定义' }}
         </span>
         <span v-else-if="column.key === 'data_scope'" class="cell-scope">
-          {{ SCOPE_LABEL[String(record.data_scope ?? '')] ?? record.data_scope }}
+          {{ SCOPE_LABEL[String(record.data_scope ?? '')] ?? '未知数据域' }}
         </span>
         <span v-else-if="column.key === 'permission_count'" class="cell-num">
           {{ record.permission_count }} 项
@@ -330,7 +362,242 @@ onMounted(() => {
         <span v-else-if="column.key === 'account_count'" class="cell-num">
           {{ record.account_count }} 个
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+                <PayStatusTag
+          v-else-if="column.key === 'channel_status'"
+          dict="channelStatus"
+          :code="String(record['channel_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'source_status'"
+          dict="sourceStatus"
+          :code="String(record['source_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'diff_status'"
+          dict="reconDiffStatus"
+          :code="String(record['diff_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'approval_status'"
+          dict="approvalStatus"
+          :code="String(record['approval_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'job_status'"
+          dict="jobRunStatus"
+          :code="String(record['job_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'run_status'"
+          dict="jobRunStatus"
+          :code="String(record['run_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'tenant_status'"
+          dict="tenantStage"
+          :code="String(record['tenant_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'state'"
+          dict="enableStatus"
+          :code="String(record['state'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'pay_status'"
+          kind="payment"
+          :code="String(record['pay_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'payment_status'"
+          kind="payment"
+          :code="String(record['payment_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'refund_status'"
+          kind="refund"
+          :code="String(record['refund_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'settle_status'"
+          kind="settlement"
+          :code="String(record['settle_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'settlement_status'"
+          kind="settlement"
+          :code="String(record['settlement_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'payout_status'"
+          kind="payout"
+          :code="String(record['payout_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'split_status'"
+          kind="split"
+          :code="String(record['split_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'invoice_status'"
+          kind="invoice"
+          :code="String(record['invoice_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'deposit_status'"
+          kind="deposit"
+          :code="String(record['deposit_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'applyment_status'"
+          kind="applyment"
+          :code="String(record['applyment_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'account_status'"
+          kind="account"
+          :code="String(record['account_status'] ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'role_code'"
+          dict="roleCode"
+          :code="String(record['role_code'] ?? '')"
+        />
+                <DictText
+          v-else-if="column.key === 'channel_type'"
+          kind="channelType"
+          :code="record['channel_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'access_mode'"
+          kind="accessMode"
+          :code="record['access_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'settle_mode'"
+          kind="settleMode"
+          :code="record['settle_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'scene_code'"
+          kind="sceneCode"
+          :code="record['scene_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'capability_code'"
+          kind="sceneCode"
+          :code="record['capability_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'category_code'"
+          kind="merchantCategory"
+          :code="record['category_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'parent_code'"
+          kind="parentCategory"
+          :code="record['parent_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'platform_status'"
+          kind="statusMapResult"
+          :code="record['platform_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'entry_mode'"
+          kind="entryMode"
+          :code="record['entry_mode'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'risk_level'"
+          kind="riskLevel"
+          :code="record['risk_level'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'merchant_type'"
+          kind="orgType"
+          :code="record['merchant_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'pool_type'"
+          kind="abnormalPoolType"
+          :code="record['pool_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'decision'"
+          kind="routeDecision"
+          :code="record['decision'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'diff_type'"
+          kind="reconDiffType"
+          :code="record['diff_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'account_type'"
+          kind="accountType"
+          :code="record['account_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'tier'"
+          kind="planTier"
+          :code="record['tier'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'tenant_type'"
+          kind="tenantType"
+          :code="record['tenant_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'plan_no'"
+          kind="saasPlan"
+          :code="record['plan_no'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'webhook_status'"
+          kind="appHealth"
+          :code="record['webhook_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'app_status'"
+          kind="enableStatus"
+          :code="record['app_status'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'job_code'"
+          kind="jobCode"
+          :code="record['job_code'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'exclusive_duty'"
+          kind="exclusiveDuty"
+          :code="record['exclusive_duty'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'report_type'"
+          kind="reportType"
+          :code="record['report_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'biz_type'"
+          kind="approvalBiz"
+          :code="record['biz_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'approval_type'"
+          kind="approvalType"
+          :code="record['approval_type'] as string | null | undefined"
+        />
+        <DictText
+          v-else-if="column.key === 'hold_target'"
+          kind="orgType"
+          :code="record['hold_target'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
 
       <template #actions="{ record }">
@@ -442,27 +709,29 @@ onMounted(() => {
       </template>
     </PayDrawer>
 
-    <Teleport to="body">
-      <div v-if="showForm" class="modal" role="dialog" aria-modal="true">
-        <div class="modal__panel">
-          <h3>{{ editing ? '编辑角色' : '新建角色' }}</h3>
-          <label>角色编码<input v-model="form.role_code" :disabled="!!editing" /></label>
-          <label>角色名称<input v-model="form.role_name" /></label>
-          <label>用途说明<input v-model="form.remark" /></label>
-          <fieldset>
-            <legend>权限点（平台白名单）</legend>
-            <label v-for="code in whitelist" :key="code" class="check">
-              <input v-model="form.perm_codes" type="checkbox" :value="code" />
-              {{ code }}
-            </label>
-          </fieldset>
-          <div class="modal__actions">
-            <button type="button" class="panel__btn" @click="submit">保存</button>
-            <button type="button" class="link" @click="showForm = false">取消</button>
-          </div>
+    <PayDrawer
+      :open="showForm"
+      :title="editing ? '编辑角色' : '新建角色'"
+      width="md"
+      @close="showForm = false"
+    >
+      <div class="modal__panel role-form">
+        <label>角色编码<input v-model="form.role_code" :disabled="!!editing" /></label>
+        <label>角色名称<input v-model="form.role_name" /></label>
+        <label>用途说明<input v-model="form.remark" /></label>
+        <fieldset>
+          <legend>权限点（平台白名单）</legend>
+          <label v-for="code in whitelist" :key="code" class="check">
+            <input v-model="form.perm_codes" type="checkbox" :value="code" />
+            {{ code }}
+          </label>
+        </fieldset>
+        <div class="modal__actions">
+          <button type="button" class="panel__btn" @click="submit">保存</button>
+          <button type="button" class="link" @click="showForm = false">取消</button>
         </div>
       </div>
-    </Teleport>
+    </PayDrawer>
   </section>
 </template>
 
@@ -674,5 +943,31 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   align-items: center;
+}
+.cell-code {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cell-code__name {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.cell-code__raw {
+  color: var(--ink-4);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.role-form {
+  width: auto;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
 }
 </style>

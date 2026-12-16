@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { createIdempotencyKey, formatDateTime, formatMoney } from '@pos-web/shared'
+import { computed, reactive, ref, toRef } from 'vue'
+import { createIdempotencyKey, formatDateTime, formatMoney, displayValue, statusLabel } from '@pos-web/shared'
 import {
+  DictText,
   PayDataTable,
+  PayQueryForm,
   PayDetailPanel,
   PayStatusTag,
   type PayDetailItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayModal
 } from '@pos-web/ui'
 import {
   changeRouteRuleStatus,
@@ -16,10 +19,27 @@ import {
   type RouteRulePayload
 } from '@/api/route'
 import { session } from '@/stores/instance'
+import { useListFilter } from '@/composables/useListFilter'
 import RouteRuleForm from './RouteRuleForm.vue'
 
 /** 路由规则列表：详情、编辑、启停。 */
 const props = defineProps<{ rows: readonly RouteRule[]; loading: boolean; errorMessage: string }>()
+
+/**
+ * 列表筛选。
+ *
+ * `rows` 是 props（由父页取数），转成 toRef 后交给统一的 `useListFilter`。
+ * 关键字同时匹配规则号、名称与场景 —— 运营常用"这个场景下有哪些规则"来找。
+ */
+const rowRef = toRef(props, 'rows')
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter<RouteRule>(
+  rowRef,
+  {
+    searchable: (row) => [row.rule_no, row.rule_name, row.scene_code],
+    statusOf: (row) => row.status,
+    statusOptions: ['ENABLED', 'DISABLED']
+  }
+)
 const emit = defineEmits<{ refresh: []; notify: [message: string] }>()
 
 const auth = session().auth
@@ -56,9 +76,9 @@ const detailItems = computed<readonly PayDetailItem[]>(() => {
   return [
     { label: '规则号', value: value.rule_no },
     { label: '规则名称', value: value.rule_name },
-    { label: '优先级', value: String(value.priority) },
-    { label: '场景', value: value.scene_code || '—' },
-    { label: '类目', value: value.category_code || '—' },
+    { label: '优先级', value: displayValue(value.priority) },
+    { label: '场景', value: statusLabel('sceneCode', value.scene_code as string | null) },
+    { label: '类目', value: statusLabel('merchantCategory', value.category_code as string | null) },
     { label: '区域', value: value.region_code || '—' },
     {
       label: '金额下限',
@@ -69,7 +89,7 @@ const detailItems = computed<readonly PayDetailItem[]>(() => {
       value: value.amount_max === null ? '—' : formatMoney({ amountFen: value.amount_max })
     },
     { label: '版本', value: value.version || '—' },
-    { label: '状态', value: value.status },
+    { label: '状态', value: statusLabel('routeRule', value.status) },
     { label: '生效时间', value: formatDateTime(value.effective_from) },
     { label: '目标 JSON', value: value.target_json }
   ]
@@ -155,14 +175,20 @@ async function toggle(row: Record<string, unknown>): Promise<void> {
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 
-    <RouteRuleForm
-      v-if="showForm"
-      :key="editing?.rule_no ?? 'new'"
-      :initial="editing"
-      :saving="saving"
-      @submit="save"
-      @cancel="showForm = false"
-    />
+    <PayModal
+      :open="showForm"
+      :title="editing ? '编辑路由规则' : '新建路由规则'"
+      width="xl"
+      @close="showForm = false"
+    >
+      <RouteRuleForm
+        :key="editing?.rule_no ?? 'new'"
+        :initial="editing"
+        :saving="saving"
+        @submit="save"
+        @cancel="showForm = false"
+      />
+    </PayModal>
 
     <PayDetailPanel
       v-if="detail"
@@ -172,9 +198,32 @@ async function toggle(row: Record<string, unknown>): Promise<void> {
       @close="detail = null"
     />
 
+    
+    <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="规则号 / 名称 / 场景"
+          aria-label="按规则号、名称或场景搜索"
+        />
+      </label>
+      <label class="field">
+        <span>状态</span>
+        <select v-model="filters.status" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="ENABLED">{{ statusLabel('routeRule', 'ENABLED') }}</option>
+          <option value="DISABLED">{{ statusLabel('routeRule', 'DISABLED') }}</option>
+        </select>
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="page__info">当前没有匹配的路由规则。可以清空关键字或放宽状态条件。</p>
     <PayDataTable
+      :searchable="false"
       :columns="columns"
-      :rows="props.rows"
+      :rows="visibleRows"
       row-key="rule_no"
       :state="tableState"
       :loading="props.loading"
@@ -190,7 +239,17 @@ async function toggle(row: Record<string, unknown>): Promise<void> {
           :code="String(record.status ?? '')"
         />
         <span v-else-if="column.key === 'amount_range'">{{ amountRange(record) }}</span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <DictText
+          v-else-if="column.key === 'scene_code'"
+          kind="sceneCode"
+          :code="record['scene_code'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
 
       <template #actions="{ record }">

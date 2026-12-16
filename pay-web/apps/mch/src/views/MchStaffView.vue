@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { usePagedList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayQueryForm, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, formatDateTime, statusLabel } from '@pos-web/shared'
+import {
+  PayDataTable,
+  PayQueryForm,
+  PayStatusTag,
+  type PayTableColumn,
+  PayModal
+} from '@pos-web/ui'
 import {
   changeMchStaffRole,
   changeMchStaffStatus,
@@ -148,12 +154,18 @@ onMounted(() => {
       </button>
     </header>
 
-    <MchStaffCreateForm
-      v-if="showCreate"
-      :saving="saving"
-      @submit="create"
-      @cancel="showCreate = false"
-    />
+    <PayModal
+      :open="showCreate"
+      title="新增员工"
+      width="md"
+      @close="showCreate = false"
+    >
+      <MchStaffCreateForm
+        :saving="saving"
+        @submit="create"
+        @cancel="showCreate = false"
+      />
+    </PayModal>
 
     <PayQueryForm :loading="listStatus === 'loading'" @search="onSearch" @reset="onReset">
       <label class="field">
@@ -173,6 +185,7 @@ onMounted(() => {
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="rows"
       row-key="userNo"
@@ -201,7 +214,7 @@ onMounted(() => {
         <template v-if="canRole">
           <select v-model="roleDraft[String(record.userNo ?? '')]" class="role-select">
             <option value="">角色</option>
-            <option v-for="item in ROLE_OPTIONS" :key="item" :value="item">{{ item }}</option>
+            <option v-for="item in ROLE_OPTIONS" :key="item" :value="item">{{ statusLabel('roleCode', item) }}</option>
           </select>
           <button type="button" class="link-button" @click="changeRole(record)">改角色</button>
         </template>

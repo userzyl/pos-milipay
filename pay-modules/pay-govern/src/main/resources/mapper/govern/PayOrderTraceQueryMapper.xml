@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.PayOrderTraceQueryMapper">
+
+    <select id="byTraceId" resultType="java.util.Map">
+        SELECT id AS id, created_at AS createdAt, trace_id AS traceId, pay_no AS payNo,
+               tenant_id AS tenantId, from_status AS fromStatus, to_status AS toStatus,
+               source AS source, reason_code AS reasonCode, channel_status AS channelStatus,
+               operator AS operator, occurred_at AS occurredAt
+        FROM pay_order_trace
+        WHERE trace_id = #{traceId}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        ORDER BY occurred_at ASC, id ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,377 @@
+[
+  {
+    "file": "pay-web/apps/dm/src/views/DmChannelSignView.vue",
+    "value": "SIGNED",
+    "ctx": "{{ text === 'SIGNED' ? '已签约' : text === 'NOT_SIGNED' ? '未签约' : '未知状态' }}"
+  },
+  {
+    "file": "pay-web/apps/dm/src/views/DmChannelSignView.vue",
+    "value": "NOT_SIGNED",
+    "ctx": "{{ text === 'SIGNED' ? '已签约' : text === 'NOT_SIGNED' ? '未签约' : '未知状态' }}"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/apps/AppConfigPanel.vue",
+    "value": "HMAC_SHA256",
+    "ctx": "回调与白名单 签名方式本轮固定 HMAC_SHA256，切换与 RSA2 公钥入口不开放；通道证书、号源参数、路由规则不在本页。"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/apps/AppDocPanel.vue",
+    "value": "HMAC_SHA256",
+    "ctx": "失败带 request_id 提单。 签名规范 本轮固定 HMAC_SHA256；待签串按 app_id、秒级时间戳、随机串、方法、路径、原样 body 顺序拼接，用"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/apps/AppDocPanel.vue",
+    "value": "TYPE_TEXT",
+    "ctx": "域 {{ parts.domain }} 类型 {{ parts.type }} — {{ TYPE_TEXT[parts.type] ?? '未知类型位' }} 可重试"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/apps/AppDocPanel.vue",
+    "value": "RETRY_TEXT",
+    "ctx": "知类型位' }} 可重试 {{ parts.retryable }} — {{ RETRY_TEXT[parts.retryable] ?? '未知' }} 序号"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/apps/AppDocPanel.vue",
+    "value": "ACTION_TEXT",
+    "ctx": "} 序号 {{ parts.serial }} 建议动作 {{ ACTION_TEXT[action] ?? '按错误码文案处理' }} 不是 8 位数字错"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/apps/AppListPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ String(record.status) === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/MchQualificationsView.vue",
+    "value": "ANNUAL_CHECK_TEXT",
+    "ctx": "{{ Number(text) {{ ANNUAL_CHECK_TEXT[String(text)] ?? '未核验' }}"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/MchStaffView.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ String(record.status) === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/mch/src/views/MchStoresView.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ String(record.status) === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/allocation/AllocationPoolPanel.vue",
+    "value": "REVOKED",
+    "ctx": "{{ record['status'] === 'REVOKED' ? '已回收' : '只读' }} {{ text }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/ChannelCategoryPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "全部状态 {{ statusLabel('enableStatus', 'ACTIVE') }} {{ statusLabel('enableStatus', 'DIS"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/ChannelCategoryPanel.vue",
+    "value": "DISABLED",
+    "ctx": ", 'ACTIVE') }} {{ statusLabel('enableStatus', 'DISABLED') }} 当前没有匹配的类目。"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/ChannelWindowPanel.vue",
+    "value": "PLANNED",
+    "ctx": "{{ statusLabel('channelStatus', 'PLANNED') }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/credential/CredentialTable.vue",
+    "value": "CREDENTIAL_TYPE_LABEL",
+    "ctx": "匹配的凭证。可以清空关键字或放宽状态条件。 {{ CREDENTIAL_TYPE_LABEL[String(record.credential_type ?? '')]"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/credential/CredentialTable.vue",
+    "value": "CREDENTIAL_STATUS_LABEL",
+    "ctx": "el }} {{ CREDENTIAL_STATUS_LABEL[String(record.status ?? '')] ?? '未知状"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/edit/SourceCreateForm.vue",
+    "value": "SOURCE_STATUS_FLOW",
+    "ctx": "状态机是单向的 ：{{ SOURCE_STATUS_FLOW.map((code) => statusLabel('sourceStatus',"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/channel/mapping/MappingAnomalyPanel.vue",
+    "value": "PLATFORM_NO_PATTERNS",
+    "ctx": "没有子商户号命中平台商户号号段（{{ PLATFORM_NO_PATTERNS.map((item) => `${item.channel} ${item.p"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/accounts/AccountRowOps.vue",
+    "value": "SCOPE_LABEL",
+    "ctx": "当前角色：{{ roleName(record.role_code) }} · 数据域 {{ SCOPE_LABEL[record.data_scope] ?? '未知数据域' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/accounts/OneTimePassword.vue",
+    "value": "ONE_TIME_PASSWORD_NOTICE",
+    "ctx": "{{ revealed ? '隐藏' : '显示密码' }} {{ ONE_TIME_PASSWORD_NOTICE }} {{ props.note }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/DeptPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ item.node.status === 'ACTIVE' ? '正常' : '已停用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/DictsView.vue",
+    "value": "TONE_LABEL",
+    "ctx": "e }} {{ TONE_LABEL[String(record.tone)] ?? '默认' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/exports/ExportSubmitForm.vue",
+    "value": "EXPORT_IDEMPOTENT_MINUTES",
+    "ctx": "筛选字段按后端域 DTO 原样提交并写入筛选快照；同一筛选 + 同一操作人 {{ EXPORT_IDEMPOTENT_MINUTES }} 分钟内重复提交会收敛到同一任务。当前后端 DTO 不接收用途字"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/ExportsView.vue",
+    "value": "EXPORT_SYNC_ROW_LIMIT",
+    "ctx": "统一导出中心 不超过 {{ EXPORT_SYNC_ROW_LIMIT }} 行走同步下载 ，超过转异步任务；文件 {{ EXP"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/ExportsView.vue",
+    "value": "EXPORT_VALID_DAYS",
+    "ctx": "{{ EXPORT_SYNC_ROW_LIMIT }} 行走同步下载 ，超过转异步任务；文件 {{ EXPORT_VALID_DAYS }} 天有效 ；每个文件带 哈希 、 下载次数 与 水印 ； 同一"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/ExportsView.vue",
+    "value": "EXPORT_IDEMPOTENT_MINUTES",
+    "ctx": "；每个文件带 哈希 、 下载次数 与 水印 ； 同一筛选 + 同一操作人 {{ EXPORT_IDEMPOTENT_MINUTES }} 分钟内重复提交收敛到同一任务 。"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/job-definitions/JobTable.vue",
+    "value": "CATEGORY_LABEL",
+    "ctx": ")) }} — {{ CATEGORY_LABEL[String(record.category ?? '')] ?? '未知类别' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/job-definitions/JobTable.vue",
+    "value": "DIMENSION_LABEL",
+    "ctx": "cord.financial ? '是' : '否' }} {{ DIMENSION_LABEL[String(record.dimension ?? '')] ?? '未知维度' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/job-definitions/JobTable.vue",
+    "value": "JOB_STATUS_LABEL",
+    "ctx": "')] ?? '未知维度' }} {{ JOB_STATUS_LABEL[String(record.status ?? '')] ?? '未知状态' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/logs/LogDetailDrawer.vue",
+    "value": "RESULT_LABEL",
+    "ctx": "结果 {{ RESULT_LABEL[props.detail.result]?.label ?? '未知结果' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/logs/LogTablePanel.vue",
+    "value": "RESULT_LABEL",
+    "ctx": "{{ RESULT_LABEL[String(record.result)]?.label ?? '未知结果' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/MenusPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "保存 {{ selected?.status === 'ACTIVE' ? '停用菜单' : '启用菜单' }} 上移"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/PostPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ row.status === 'ACTIVE' ? '正常' : '已停用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/RegionsView.vue",
+    "value": "REGION_LEVEL_LABEL",
+    "ctx": "{{ REGION_LEVEL_LABEL[Number(record.level)] ?? '未知层级' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/RolesPanel.vue",
+    "value": "SCOPE_LABEL",
+    "ctx": "iltin ? '内置' : '自定义' }} {{ SCOPE_LABEL[String(record.data_scope ?? '')] ?? '未知数据域' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/RolesPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "编辑 {{ record.status === 'ACTIVE' ? '停用' : '启用' }} 版本"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/UserOrgPanel.vue",
+    "value": "SCOPE_LABEL",
+    "ctx": "{{ row.role_codes ?? '—' }} {{ SCOPE_LABEL[row.data_scope] ?? '未知数据域' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/govern/UserOrgPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ row.status === 'ACTIVE' ? '正常' : row.status === 'LOCKED' ? '锁定' : '停用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/deactivate/DeactivateList.vue",
+    "value": "DEACTIVATE_STATUS_LABEL",
+    "ctx": "{{ DEACTIVATE_STATUS_LABEL[String(record.status ?? '')] ?? '未知状"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/dm/DmCreateWizard.vue",
+    "value": "PENDING_SIGN",
+    "ctx": "建档结果：商户号 {{ mchNo }}，状态 {{ archiveStatus === 'PENDING_SIGN' ? '待签约' : archiveStatus ? '已受理' : '—' }} 。{{ a"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/dm/DmDeactivatePanel.vue",
+    "value": "NO_DELETE_NOTE",
+    "ctx": "{{ notice }} 为什么没有删除按钮 {{ NO_DELETE_NOTE }} 关闭"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/dm/DmStepAdmin.vue",
+    "value": "DIRECT_MERCHANT",
+    "ctx": "第 5 步 · 账号初始化 建管理员并授 DIRECT_MERCHANT 数据域。缺失后果： 无人可登录 。 商户号 {{ m"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/mch/MchCreatePanel.vue",
+    "value": "DRAFT",
+    "ctx": "当前状态 {{ result.status === 'DRAFT' ? '草稿' : '已受理' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/MerchantsView.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ String(record.status) === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/onboard/OnboardReviewPanel.vue",
+    "value": "COMMENT_MIN",
+    "ctx": "档，缺失依据的通过等于没有尽调。 审核意见 *（至少 {{ COMMENT_MIN }} 个字） 0\" class="
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/qualification/QualificationTable.vue",
+    "value": "TYPE_LABEL",
+    "ctx": "{{ TYPE_LABEL[String(record.qual_type ?? '')] ?? '未知类型' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/qualification/QualificationTable.vue",
+    "value": "ANNUAL_CHECK_LABEL",
+    "ctx": "cationRow).text }} {{ ANNUAL_CHECK_LABEL[String(record.annual_check ?? '')] ?? '未核"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/qualification/QualificationTable.vue",
+    "value": "STATUS_LABEL",
+    "ctx": "'')] ?? '未核验' }} {{ STATUS_LABEL[String(record.status ?? '')] ?? '未知状态' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/merchant/ServiceProvidersView.vue",
+    "value": "ENABLED",
+    "ctx": "{{ String(record.status) === 'ENABLED' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/open/OpenAppsView.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ String(record.status) === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/open/WhitelabelView.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ record.status === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/qrcode/QrcodeView.vue",
+    "value": "ACTIVE",
+    "ctx": "载 {{ record.status === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/risk/RiskHoldPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ record.status === 'ACTIVE' ? '在保' : record.status === 'RELEASED' ? '已解除' : '—'"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/risk/rules/RiskRuleListView.vue",
+    "value": "ENABLED",
+    "ctx": "全部状态 {{ statusLabel('riskRule', 'ENABLED') }} {{ statusLabel('riskRule', 'DISABL"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/risk/rules/RiskRuleListView.vue",
+    "value": "DISABLED",
+    "ctx": "le', 'ENABLED') }} {{ statusLabel('riskRule', 'DISABLED') }} 当前"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/route/RouteRuleListPanel.vue",
+    "value": "ENABLED",
+    "ctx": "全部状态 {{ statusLabel('routeRule', 'ENABLED') }} {{ statusLabel('routeRule', 'DISAB"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/route/RouteRuleListPanel.vue",
+    "value": "DISABLED",
+    "ctx": "e', 'ENABLED') }} {{ statusLabel('routeRule', 'DISABLED') }} 当前没有匹配的路由规"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/sp/rate/BatchRateForm.vue",
+    "value": "SP_ALL",
+    "ctx": "{{ draft.scope === 'SP_ALL' ? '服务商编号' : '类目编码' }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/workbench/ChainRail.vue",
+    "value": "STATE_LABEL",
+    "ctx": "{{ node.name }} {{ STATE_LABEL[node.state] }}"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/workbench/ChannelSplitPanel.vue",
+    "value": "PAY_EMPTY_SCENARIO_TEXT",
+    "ctx": "{{ PAY_EMPTY_SCENARIO_TEXT['E-02'] }} 今日截至现在没"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/workbench/ExceptionPanel.vue",
+    "value": "KIND_LABEL",
+    "ctx": "{{ item.no }} {{ KIND_LABEL[item.kind] }} {{ STATE_LABEL[item.st"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/workbench/ExceptionPanel.vue",
+    "value": "STATE_LABEL",
+    "ctx": "}} {{ KIND_LABEL[item.kind] }} {{ STATE_LABEL[item.state] }} {{ item.amount_displ"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/workbench/ExceptionPanel.vue",
+    "value": "PAY_EMPTY_SCENARIO_TEXT",
+    "ctx": "{{ PAY_EMPTY_SCENARIO_TEXT['E-04'] }} 近 7 天没有"
+  },
+  {
+    "file": "pay-web/apps/op/src/views/workbench/TodoPanel.vue",
+    "value": "PAY_EMPTY_SCENARIO_TEXT",
+    "ctx": "0\" class=\"todo__empty\"> {{ PAY_EMPTY_SCENARIO_TEXT['E-04'] }} 当前权限范围内的 {{ visib"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/AgentsPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ String(record.status) === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/PartnerRegisterView.vue",
+    "value": "TRIAL_RULES",
+    "ctx": "已经在试用或已签约？ {{ TRIAL_RULES.duplicate }} 若你是被驳回后补件重提，"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/PartnerStaffView.vue",
+    "value": "ACTIVE",
+    "ctx": "tatus }} {{ row.status === 'ACTIVE' ? '停用' : '启用' }} 改角色"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/PromotersPanel.vue",
+    "value": "ACTIVE",
+    "ctx": "{{ String(record.status) === 'ACTIVE' ? '停用' : '启用' }}"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/register/TrialDoneCard.vue",
+    "value": "TRIAL_EXCLUDED",
+    "ctx": "诉，结则等于无合同放款。转正后才会开生产号源。 试用不含： {{ TRIAL_EXCLUDED.join(' / ') }} 。"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/register/TrialScopeCard.vue",
+    "value": "TRIAL_RULES",
+    "ctx": "为什么试用期不给收真钱： {{ TRIAL_RULES.noRealMoney }} 试用期时长"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/register/TrialScopeCard.vue",
+    "value": "TRIAL_DAYS",
+    "ctx": "试用期时长： {{ TRIAL_RULES.duration }}当前统一配置为 {{ TRIAL_DAYS }} 个自然日 ，到期前 7 天会提醒转正。"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/trial/TrialClock.vue",
+    "value": "TRIAL_REMIND_DAYS",
+    "ctx": "转正四项即可恢复正式权限。 仅剩 {{ remaining }} 天（≤{{ TRIAL_REMIND_DAYS }} 天为提醒窗口）。 到期未转正会转「欠费（ARREARS）」并走"
+  },
+  {
+    "file": "pay-web/apps/sp/src/views/trial/TrialConvertPanel.vue",
+    "value": "TRIAL_EXCLUDED",
+    "ctx": "✕ 不含 {{ TRIAL_EXCLUDED.join(' / ') }} ：这三项依赖签约后的正式合同主体，"
+  },
+  {
+    "file": "pay-web/packages/ui/src/components/PayDrawer.vue",
+    "value": "SIZE_LABEL",
+    "ctx": "{{ SIZE_LABEL[size] }}"
+  }
+]

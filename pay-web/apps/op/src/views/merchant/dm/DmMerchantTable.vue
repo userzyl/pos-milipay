@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { PayDataTable, PayStatusTag } from '@pos-web/ui'
+import { displayValue } from '@pos-web/shared'
+import {PayDataTable, PayStatusTag   } from '@pos-web/ui'
 import type { PayTableColumn } from '@pos-web/ui'
 
 /**
@@ -23,6 +24,8 @@ defineProps<{
   canDetail: boolean
   canUpdate: boolean
   canTerminate: boolean
+  /** 是否可看/改渠道接入配置（AppID/密钥/证书/回调）。 */
+  canChannelConfig: boolean
 }>()
 
 const emit = defineEmits<{
@@ -31,6 +34,7 @@ const emit = defineEmits<{
   detail: [record: Record<string, unknown>]
   edit: [record: Record<string, unknown>]
   terminate: [record: Record<string, unknown>]
+  'channel-config': [record: Record<string, unknown>]
 }>()
 </script>
 
@@ -59,7 +63,7 @@ const emit = defineEmits<{
       <span v-else-if="column.key === 'combine_pay_enabled'">
         {{ Number(record.combine_pay_enabled) === 1 ? '是' : '否' }}
       </span>
-      <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
     </template>
 
     <template #actions="{ record }">
@@ -68,6 +72,19 @@ const emit = defineEmits<{
       </button>
       <button v-if="canUpdate" type="button" class="link-button" @click="emit('edit', record)">
         编辑
+      </button>
+      <!--
+        「渠道配置」放在「详情」之后、「编辑」之前：
+        它是商家能不能收款的先决条件（没有 AppID/密钥就发不起支付），
+        比"改名称"更常被用到，值得靠前。
+      -->
+      <button
+        v-if="canChannelConfig"
+        type="button"
+        class="link-button"
+        @click="emit('channel-config', record)"
+      >
+        渠道配置
       </button>
       <button
         v-if="canTerminate"

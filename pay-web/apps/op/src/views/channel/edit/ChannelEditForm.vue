@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { createIdempotencyKey, describeRequestError, formatDate } from '@pos-web/shared'
+import { createIdempotencyKey, describeRequestError, formatDate, statusLabel } from '@pos-web/shared'
 import { PayPageState, PayStatusTag } from '@pos-web/ui'
 import { updateChannel, type ChannelAdminView } from '@/api/channel-edit'
 import { changeChannelStatus } from '@/api/channel'
@@ -56,6 +56,13 @@ watch(current, (value) => {
   statusTarget.value = value?.channel_status ?? ''
   errors.value = []
 })
+
+/*
+ * 暴露给父级驱动。与 `ChannelCreateForm` 同一约定：
+ * 动作按钮只有底栏一处，表单内部不再放提交按钮，
+ * 避免全屏后出现"两组按钮、一个在中部一个在底部"（实测缺陷）。
+ */
+defineExpose({ submit, busy })
 
 function submit(): void {
   errors.value = []
@@ -180,7 +187,7 @@ async function changeStatus(): Promise<void> {
             </div>
             <div>
               <dt>当前状态</dt>
-              <dd>{{ current.channel_status }}</dd>
+              <dd>{{ statusLabel('channelStatus', current.channel_status) }}</dd>
             </div>
             <div>
               <dt>证书最早到期日</dt>
@@ -238,12 +245,12 @@ async function changeStatus(): Promise<void> {
           <section v-if="props.canStatus" class="status-change">
             <h3 class="card__subtitle">渠道状态</h3>
             <p class="foot-note">
-              当前状态：<strong>{{ current.channel_status }}</strong>。下线（OFFLINE）前必须先摘路由并等在途清零，
-              否则在途交易会瞬间失败；维护中（MAINTAIN）新单返回明确维护错误。
+              当前状态：<strong>{{ statusLabel('channelStatus', current.channel_status) }}</strong>。下线前必须先摘路由并等在途清零，
+      否则在途交易会瞬间失败；维护中新单返回明确维护错误。
             </p>
             <div class="actions">
               <select v-model="statusTarget" class="status-select" :disabled="props.readonly || statusBusy">
-                <option v-for="item in STATUS_OPTIONS" :key="item" :value="item">{{ item }}</option>
+                <option v-for="item in STATUS_OPTIONS" :key="item" :value="item">{{ statusLabel('channelStatus', item) }}</option>
               </select>
               <button
                 type="button"
@@ -256,11 +263,6 @@ async function changeStatus(): Promise<void> {
             </div>
           </section>
 
-          <footer class="actions">
-            <button type="submit" class="button" :disabled="props.readonly || busy">
-              {{ busy ? '提交中…' : '提交变更（走审批）' }}
-            </button>
-          </footer>
           <p class="foot-note">
             能力矩阵、状态码映射、接口配置版本的变更在对应台账页提交，同样走审批；
             本页只覆盖渠道主档字段。

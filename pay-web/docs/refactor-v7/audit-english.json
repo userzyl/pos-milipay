@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-14T17:12:37.207Z",
+  "total": 4,
+  "hits": [
+    {
+      "path": "/admin/channel/integration",
+      "label": "接口配置与联调清单",
+      "values": [
+        "PROD",
+        "JSAPI",
+        "[option] Z001"
+      ]
+    },
+    {
+      "path": "/admin/finance/accounts",
+      "label": "账户与流水",
+      "values": [
+        "PLATFORM"
+      ]
+    },
+    {
+      "path": "/admin/risk/dispositions",
+      "label": "处置与报送",
+      "values": [
+        "AML"
+      ]
+    },
+    {
+      "path": "/admin/govern/job-definitions",
+      "label": "任务定义管理",
+      "values": [
+        "LIFECYCLE",
+        "REFUND",
+        "QUERY"
+      ]
+    }
+  ]
+}

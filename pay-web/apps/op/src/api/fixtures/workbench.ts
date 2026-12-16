@@ -1,4 +1,4 @@
-import { formatFen } from '@pos-web/shared'
+import { formatFen, statusLabel } from '@pos-web/shared'
 import type {
   ChainNode,
   ChainNodeState,
@@ -7,7 +7,10 @@ import type {
   WorkbenchException,
   WorkbenchKpi,
   WorkbenchSnapshot,
-  WorkbenchTodo
+  WorkbenchSuccess,
+  WorkbenchTodo,
+  WorkbenchTrend,
+  WorkbenchTrendPoint
 } from '../workbench'
 import {
   APPROVALS,
@@ -191,7 +194,7 @@ function buildChain(): readonly ChainNode[] {
       detail:
         pendingApply.length > 0
           ? `${pendingApply
-              .map((row) => `${row.mch_name}（停在 ${row.apply_step}）`)
+              .map((row) => `${row.mch_name}（停在「${statusLabel('applyStep', String(row.apply_step))}」）`)
               .join('、')} 等渠道回执；回执未到不得判开通`
           : `${MERCHANTS.length} 家间连商户完成进件，${unsignedDirects.length} 家直连待签约`,
       target_path: '/admin/mch',
@@ -414,9 +417,18 @@ function buildExceptions(): readonly WorkbenchException[] {
  * （今天钱从哪几个渠道来、各有多少未回执），不是装饰性图表。
  */
 function buildChannelSplit(): readonly ChannelSplitItem[] {
-  const byChannel = new Map<string, { count: number; amountFen: number; unknown: number }>()
+  const byChannel = new Map<
+    string,
+    { count: number; amountFen: number; unknown: number; total: number }
+  >()
   for (const order of todayOrders) {
-    const bucket = byChannel.get(order.channel_code) ?? { count: 0, amountFen: 0, unknown: 0 }
+    const bucket = byChannel.get(order.channel_code) ?? {
+      count: 0,
+      amountFen: 0,
+      unknown: 0,
+      total: 0
+    }
+    bucket.total += 1
     if (order.status === 'SUCCESS' || order.status === 'REFUNDED') {
       bucket.count += 1
       bucket.amountFen += order.amount
@@ -433,9 +445,59 @@ function buildChannelSplit(): readonly ChannelSplitItem[] {
       channel_name: CHANNELS.find((row) => row.channel_code === code)?.channel_name ?? code,
       count: bucket.count,
       amount_display: formatFen(bucket.amountFen),
-      unknown_count: bucket.unknown
+      unknown_count: bucket.unknown,
+      total_count: bucket.total,
+      success_rate:
+        bucket.total === 0 ? '—' : `${((bucket.count / bucket.total) * 100).toFixed(1)}%`
     }))
     .sort((left, right) => right.count - left.count)
+}
+
+// ------------------------------------------------------------------ 趋势与成功率
+
+/**
+ * 今日分时交易趋势（最近 8 个整点小时）。
+ *
+ * 口径：只统计“钱真的到了”的单（成功 + 已退款）；fixtures 的订单都在今日，
+ * 所以用分时而不是“近 7 日”，避免画出一条全 0 的假趋势。
+ */
+function buildTrend(): WorkbenchTrend {
+  const HOUR_MS = 3_600_000
+  const points: WorkbenchTrendPoint[] = []
+  for (let offset = 7; offset >= 0; offset -= 1) {
+    const end = FIXTURE_NOW.getTime() - offset * HOUR_MS
+    const start = end - HOUR_MS
+    const fen = ORDERS.filter((row) => {
+      const at = Date.parse(row.created_at)
+      return at >= start && at < end && (row.status === 'SUCCESS' || row.status === 'REFUNDED')
+    }).reduce((total, row) => total + row.amount, 0)
+    const hour = new Date(end)
+    const label = `${String(hour.getHours()).padStart(2, '0')}:00`
+    points.push({ label, display: formatFen(fen), value: fen })
+  }
+  return { title: '今日交易趋势（分时）', metric: '交易额（元）', points }
+}
+
+/**
+ * 今日支付成功率。
+ *
+ * 分母刻意包含处理中与未知态：只算“成功 /（成功 + 失败）”会把未知态洗成成功，
+ * 正是需求 §8.1 明确禁止的“被成功率掩盖真实问题”。
+ */
+function buildSuccess(): WorkbenchSuccess {
+  const total = todayOrders.length
+  const success = todayOrders.filter(
+    (row) => row.status === 'SUCCESS' || row.status === 'REFUNDED'
+  ).length
+  const unknown = todayOrders.filter((row) => row.status === 'UNKNOWN').length
+  const rate = total === 0 ? '—' : `${((success / total) * 100).toFixed(1)}%`
+  return {
+    rate,
+    success,
+    total,
+    unknown,
+    hint: '分母含处理中与未知态：只看成功/失败会把未知态洗成成功。'
+  }
 }
 
 /** 工作台一次性快照：一次请求拿齐四块，避免首屏 4 个并发把后端打散。 */
@@ -446,6 +508,8 @@ export function buildWorkbenchSnapshot(): WorkbenchSnapshot {
     chain: buildChain(),
     todos: buildTodos(),
     exceptions: buildExceptions(),
-    channel_split: buildChannelSplit()
+    channel_split: buildChannelSplit(),
+    trend: buildTrend(),
+    success: buildSuccess()
   }
 }

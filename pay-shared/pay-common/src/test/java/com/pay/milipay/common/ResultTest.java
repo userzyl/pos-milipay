@@ -28,7 +28,7 @@ class ResultTest {
         assertThat(page.list()).containsExactly("a");
         assertThatThrownBy(() -> PageResult.validatePageSize(0))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> PageResult.validatePageSize(101))
+        assertThatThrownBy(() -> PageResult.validatePageSize(201))
                 .isInstanceOf(IllegalArgumentException.class);
         PageResult.validatePageSize(1);
         PageResult.validatePageSize(100);

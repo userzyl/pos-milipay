@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.channel.mapper.SourceMapper">
+
+    <!--
+      M08：号源归属租户反查。source_no 全局唯一，只返回 owner_tenant_id，
+      不返回任何凭证/密钥；调用方在受控平台主体下执行（见 ChannelQueryServiceImpl）。
+    -->
+    <select id="selectOwnerBySourceNo" resultType="java.lang.String">
+        SELECT owner_tenant_id
+        FROM source
+        WHERE source_no = #{sourceNo}
+        LIMIT 1
+    </select>
+
+    <!-- P-D1：某服务商名下全部号源 -->
+    <select id="selectByOwnerTenant"
+            resultType="com.pay.milipay.channel.repository.model.SourcePO">
+        SELECT *
+        FROM source
+        WHERE owner_tenant_id = #{ownerTenantId}
+        ORDER BY id
+    </select>
+
+    <select id="selectBySourceNo"
+            resultType="com.pay.milipay.channel.repository.model.SourcePO">
+        SELECT *
+        FROM source
+        WHERE source_no = #{sourceNo}
+        LIMIT 1
+    </select>
+
+    <!-- P-D1：已开通且回执非空的场景（F14 apply_status=OPENED） -->
+    <select id="selectOpenScenes" resultType="java.lang.String">
+        SELECT scene_code
+        FROM source_scene
+        WHERE source_no = #{sourceNo}
+          AND opened = 1
+          AND (apply_status IS NULL OR apply_status = 'OPENED')
+        ORDER BY id
+    </select>
+</mapper>

@@ -30,6 +30,7 @@ export type {
   PayDetailItem,
   PayExportTaskItem,
   PayHeroItem,
+  PayLinePoint,
   PayPageStateValue,
   PayRingSegment,
   PayStatItem,
@@ -75,16 +76,22 @@ export { default as PayHero } from './components/PayHero.vue'
 export { default as PayPageState } from './components/PayPageState.vue'
 export { default as PayFlowDoc } from './components/PayFlowDoc.vue'
 export type { FlowDoc, FlowStepDoc } from './components/PayFlowDoc.vue'
+export { default as PayLineChart } from './components/PayLineChart.vue'
 export { default as PayQueryForm } from './components/PayQueryForm.vue'
 export { default as PayRing } from './components/PayRing.vue'
 export { default as PayStatStrip } from './components/PayStatStrip.vue'
 export { default as PayStatusTag } from './components/PayStatusTag.vue'
+export { default as DictText } from './components/DictText.vue'
 export { default as PayTabs } from './components/PayTabs.vue'
 export { default as PayTimeline } from './components/PayTimeline.vue'
 
 export { default as ConsoleLayout } from './layouts/ConsoleLayout.vue'
+export type { CommandResult } from './layouts/ConsoleLayout.vue'
 export { default as ForbiddenView } from './pages/ForbiddenView.vue'
 export { default as LoginView } from './pages/LoginView.vue'
 export { default as ForgotPasswordDialog } from './pages/ForgotPasswordDialog.vue'
 export { default as NotFoundView } from './pages/NotFoundView.vue'
 export { default as WorkbenchView } from './pages/WorkbenchView.vue'
+
+/* V7 页面套件（标准 CRUD 范式骨架，规范 §6）。 */
+export * from './patterns'

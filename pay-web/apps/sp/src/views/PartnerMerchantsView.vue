@@ -7,7 +7,8 @@ import {
   PayQueryForm,
   PayStatusTag,
   type PayDetailItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayModal
 } from '@pos-web/ui'
 import { fetchPartnerMerchants, type PartnerMchView } from '@/api/partner'
 import { session } from '@/stores/instance'
@@ -122,13 +123,20 @@ onMounted(() => {
       </div>
     </header>
 
-    <MerchantActionForm
-      v-if="formMode"
-      :mode="formMode"
-      :saving="saving"
-      @submit="submitForm"
-      @cancel="formMode = null"
-    />
+    <PayModal
+      :open="formMode !== null"
+      :title="formMode === 'change' ? '发起商户变更' : '代客进件'"
+      width="xl"
+      @close="formMode = null"
+    >
+      <MerchantActionForm
+        v-if="formMode"
+        :mode="formMode"
+        :saving="saving"
+        @submit="submitForm"
+        @cancel="formMode = null"
+      />
+    </PayModal>
 
     <PayQueryForm :loading="listStatus === 'loading'" @search="onSearch" @reset="onReset">
       <label class="field">
@@ -158,6 +166,7 @@ onMounted(() => {
     />
 
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="rows"
       row-key="mch_no"

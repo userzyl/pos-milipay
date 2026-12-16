@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayAmount, PayDataTable, PayStatStrip, type PayStatItem, type PayTableColumn } from '@pos-web/ui'
+import { PayAmount, PayDataTable, PayModal, PayStatStrip, type PayStatItem, type PayTableColumn } from '@pos-web/ui'
 import { createSplit, type SplitOrderRecord } from '@/api/settle'
 import { session } from '@/stores/instance'
 
@@ -14,6 +14,7 @@ const rows = ref<SplitOrderRecord[]>([])
 const actionError = ref('')
 const actionHint = ref('')
 const saving = ref(false)
+const showForm = ref(false)
 
 const draft = reactive({
   tenant_id: '',
@@ -85,6 +86,7 @@ async function submit(): Promise<void> {
     )
     rows.value = [...created, ...rows.value]
     actionHint.value = `已提交 ${created.length} 笔分账`
+      showForm.value = false
   } catch (caught) {
     actionError.value = errorOf(caught)
   } finally {
@@ -100,7 +102,17 @@ async function submit(): Promise<void> {
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
     <p v-if="actionHint" class="page__hint">{{ actionHint }}</p>
 
-    <form v-if="canCreate" class="form-grid" @submit.prevent="submit">
+    <div class="panel__bar">
+      <button v-if="canCreate" type="button" class="button" @click="showForm = true">新增分账</button>
+    </div>
+
+    <PayModal
+      :open="showForm && canCreate"
+      title="提交分账"
+      width="md"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="submit">
       <label class="field">
         <span>租户</span>
         <input v-model="draft.tenant_id" required />
@@ -127,6 +139,11 @@ async function submit(): Promise<void> {
       </label>
       <button type="submit" class="button" :disabled="saving">提交分账</button>
     </form>
+    </PayModal>
+
+    <p class="panel__note">
+      分账成功与否以渠道回执为准；提交后仍需在支付单详情核对分账状态，不得仅凭本页判断资金到账。
+    </p>
 
     <PayDataTable
       :columns="columns"
@@ -143,9 +160,7 @@ async function submit(): Promise<void> {
       </template>
     </PayDataTable>
 
-    <p class="panel__note">
-      分账成功与否以渠道回执为准；提交后仍需在支付单详情核对分账状态，不得仅凭本页判断资金到账。
-    </p>
+    
   </div>
 </template>
 

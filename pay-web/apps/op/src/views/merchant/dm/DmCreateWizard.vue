@@ -71,7 +71,7 @@ watch(
 
     <p v-if="archiveStatus" class="page__info" role="status">
       建档结果：商户号 {{ mchNo }}，状态
-      <strong>{{ archiveStatus === 'PENDING_SIGN' ? '待签约（PENDING_SIGN）' : archiveStatus }}</strong
+      <strong>{{ archiveStatus === 'PENDING_SIGN' ? '待签约' : archiveStatus ? '已受理' : '—' }}</strong
       >。{{ archiveNextStep }}
       <span class="wizard-note">建档完成<strong>不等于已开通</strong>，此时商户可登录但不能下单。</span>
     </p>

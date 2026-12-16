@@ -1,28 +1,36 @@
 import type { QueryParams } from '@pos-web/request'
 import { http } from './instance'
 
-/** 风控规则（运行时 snake_case）。 */
+/**
+ * 风控规则（运行时 snake_case）。
+ *
+ * ⚠️ 字段必须与 `/v1/admin/risk/rules` 的**实际返回**一致（见 fixtures/seed.ts 的
+ * `FixtureRiskRule`）。曾经这里写的是另一套字段名（`rule_version` / `rule_type` /
+ * `dimension` / `priority` / `effective_from` / `condition_json`），接口一个都没返回：
+ * 详情弹窗里 6 个字段空着，`String(value.priority)` 直接渲染出 `undefined`。
+ *
+ * 教训：**类型定义不是"我们希望的字段"，而是"接口实际给的字段"**。
+ * 对不上时改页面/类型，不改接口（接口是冻结面）。
+ */
 export interface RiskRule {
-  readonly id: number
   readonly rule_no: string
-  readonly rule_version: string
-  readonly rule_type: string
-  readonly dimension: string
-  readonly condition_json: string
-  readonly action: string
-  readonly priority: number
-  readonly effective_from: string
+  readonly rule_name: string
   readonly status: string
+  readonly risk_level: string
+  readonly scene: string
+  readonly threshold: string
+  readonly action: string
+  readonly version_no: number
+  readonly hit_count: number
 }
 
 export interface RiskRuleDraft {
   readonly rule_no?: string
-  readonly rule_type: string
-  readonly dimension: string
-  readonly condition_json: string
-  readonly action: string
-  readonly priority: number
-  readonly effective_from: string | null
+  readonly rule_name: string
+  readonly threshold: string
+  readonly risk_level?: string
+  readonly scene?: string
+  readonly action?: string
 }
 
 export function fetchRiskRules(): Promise<RiskRule[]> {

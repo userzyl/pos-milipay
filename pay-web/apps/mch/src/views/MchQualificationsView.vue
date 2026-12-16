@@ -146,6 +146,7 @@ onMounted(() => {
     </PayQueryForm>
 
     <PayDataTable
+      :searchable="false"
       :columns="columns"
       :rows="tableRows"
       row-key="qual_no"
@@ -167,7 +168,7 @@ onMounted(() => {
           </span>
         </template>
         <template v-else-if="column.key === 'annual_check'">
-          {{ ANNUAL_CHECK_TEXT[String(text)] ?? text }}
+          {{ ANNUAL_CHECK_TEXT[String(text)] ?? '未核验' }}
         </template>
         <template v-else-if="column.key === 'valid_to'">
           {{ formatDate(String(text)) }}

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useList } from '@pos-web/access'
 import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayStatusTag, type PayTableColumn, PayModal } from '@pos-web/ui'
 import { fetchMchTerminals, saveMchTerminal, unbindMchTerminal, type MchTerminal } from '@/api/mch'
 import { session } from '@/stores/instance'
 import MchTerminalForm from './MchTerminalForm.vue'
@@ -83,7 +83,14 @@ onMounted(() => {
       </button>
     </header>
 
-    <MchTerminalForm v-if="showForm" :saving="saving" @submit="save" @cancel="showForm = false" />
+    <PayModal
+      :open="showForm"
+      title="新增终端"
+      width="md"
+      @close="showForm = false"
+    >
+      <MchTerminalForm v-if="showForm" :saving="saving" @submit="save" @cancel="showForm = false" />
+    </PayModal>
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 

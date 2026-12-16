@@ -13,4 +13,12 @@
     <artifactId>pay-contracts</artifactId>
     <name>pay-contracts</name>
     <description>Cross-module contracts: DTO, enums and APIs only. No Spring, no MyBatis.</description>
+
+    <dependencies>
+        <!-- M08：号源适配器提供者契约返回 SPI 的 ChannelAdapter（adapters 只依赖 common/kernel，不构成环）。 -->
+        <dependency>
+            <groupId>com.pay.milipay</groupId>
+            <artifactId>pay-adapters</artifactId>
+        </dependency>
+    </dependencies>
 </project>

@@ -18,8 +18,6 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,11 +34,8 @@ public class QuotaService {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final DateTimeFormatter ISO = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
-    private static final DefaultRedisScript<Long> QPS_SCRIPT = new DefaultRedisScript<>(
-            "local c = redis.call('INCR', KEYS[1]); "
-                    + "if c == 1 then redis.call('EXPIRE', KEYS[1], 2) end; return c;", Long.class);
 
-    private final StringRedisTemplate redisTemplate;
+    private final com.pay.milipay.access.config.AccessRedisFacade redisFacade;
     private final ApiQuotaMapper quotaMapper;
     private final QuotaUsageMapper usageMapper;
 
@@ -50,9 +45,9 @@ public class QuotaService {
     @Value("${pay.access.default-daily-limit:100000}")
     private int defaultDailyLimit;
 
-    public QuotaService(StringRedisTemplate redisTemplate, ApiQuotaMapper quotaMapper,
+    public QuotaService(com.pay.milipay.access.config.AccessRedisFacade redisFacade, ApiQuotaMapper quotaMapper,
                         QuotaUsageMapper usageMapper) {
-        this.redisTemplate = redisTemplate;
+        this.redisFacade = redisFacade;
         this.quotaMapper = quotaMapper;
         this.usageMapper = usageMapper;
     }
@@ -87,9 +82,7 @@ public class QuotaService {
         long second = Instant.now().getEpochSecond();
         Long count;
         try {
-            count = redisTemplate.execute(QPS_SCRIPT,
-                    List.of("pay:quota:qps:" + appId + ":" + second),
-                    "1");
+            count = redisFacade.incrementQps("pay:quota:qps:" + appId + ":" + second);
         } catch (RuntimeException e) {
             // Redis 不可用时限流无法判定，宁可拒绝也不放行
             throw new BizException(CommonErrorCode.DEPENDENCY_UNAVAILABLE, "限流依赖不可用");

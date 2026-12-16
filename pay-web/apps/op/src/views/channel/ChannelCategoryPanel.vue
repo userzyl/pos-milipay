@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { createIdempotencyKey } from '@pos-web/shared'
-import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, displayValue, statusLabel } from '@pos-web/shared'
+import {DictText, PayQueryForm, PayDataTable, PayStatusTag, type PayTableColumn   , PayModal, } from '@pos-web/ui'
 import { fetchChannelCategories, saveChannelCategory, type ChannelCategory } from '@/api/channel'
 import { session } from '@/stores/instance'
+import { useListFilter } from '@/composables/useListFilter'
 
 /** 行业类目（MCC）：费率区间、日限额、禁入标记。费率为接口原值，前端不换算。 */
 const auth = session().auth
@@ -29,6 +30,15 @@ const draft = reactive({
   forbidden: '0',
   status: 'ACTIVE'
 })
+
+const { state: filters, visible: visibleRows, filteredOut, clear: clearFilters } = useListFilter<ChannelCategory>(
+  rows,
+  {
+    searchable: (row) => [row.category_code, row.category_name, row.mcc],
+    statusOf: (row) => row.status,
+    statusOptions: ['ACTIVE', 'DISABLED']
+  }
+)
 
 const columns: readonly PayTableColumn[] = [
   { key: 'category_code', title: '类目编码', dataIndex: 'category_code', width: 140 },
@@ -146,9 +156,32 @@ onMounted(() => {
       <button v-if="canWrite" type="button" class="button" @click="openCreate">新增类目</button>
     </div>
 
+    
+    <PayQueryForm @search="() => {}" @reset="clearFilters">
+      <label class="field">
+        <span>关键字</span>
+        <input
+          v-model="filters.keyword"
+          type="search"
+          placeholder="类目编码、名称或 MCC"
+          aria-label="按类目编码、名称或 MCC 搜索"
+        />
+      </label>
+      <label class="field">
+        <span>状态</span>
+        <select v-model="filters.status" aria-label="按状态筛选">
+          <option value="">全部状态</option>
+          <option value="ACTIVE">{{ statusLabel('enableStatus', 'ACTIVE') }}</option>
+          <option value="DISABLED">{{ statusLabel('enableStatus', 'DISABLED') }}</option>
+        </select>
+      </label>
+    </PayQueryForm>
+
+    <p v-if="filteredOut" class="page__info">当前没有匹配的类目。可以清空关键字或放宽状态条件。</p>
     <PayDataTable
+      :searchable="false"
       :columns="columns"
-      :rows="rows"
+      :rows="visibleRows"
       row-key="category_code"
       :state="canRead ? (rows.length > 0 ? 'ready' : 'empty') : 'forbidden'"
       :loading="loading"
@@ -161,10 +194,30 @@ onMounted(() => {
         <span v-if="column.key === 'forbidden'">
           {{ Number(record.forbidden) === 1 ? '禁入' : '可入网' }}
         </span>
-        <span v-else-if="column.key === 'parent_code'">{{
-          record.parent_code || '—（一级）'
-        }}</span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <span v-else-if="column.key === 'parent_code'">
+          <DictText
+            v-if="record.parent_code"
+            kind="parentCategory"
+            :code="String(record.parent_code)"
+          />
+          <span v-else>—（一级）</span>
+        </span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record.status ?? '')"
+        />
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <DictText
+          v-else-if="column.key === 'category_code'"
+          kind="merchantCategory"
+          :code="record['category_code'] as string | null | undefined"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
       <template #actions="{ record }">
         <button v-if="canWrite" type="button" class="link-button" @click="openEdit(record)">
@@ -173,7 +226,13 @@ onMounted(() => {
       </template>
     </PayDataTable>
 
-    <form v-if="showForm && canWrite" class="form-grid" @submit.prevent="save">
+    <PayModal
+      :open="showForm && canWrite"
+      title="行业类目配置"
+      width="lg"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="save">
       <label class="field">
         <span>类目编码</span>
         <input v-model="draft.category_code" placeholder="如 FOOD" />
@@ -221,6 +280,7 @@ onMounted(() => {
         <button type="button" class="button is-ghost" @click="showForm = false">取消</button>
       </div>
     </form>
+    </PayModal>
   </div>
 </template>
 

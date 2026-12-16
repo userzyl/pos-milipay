@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { usePagedList } from '@pos-web/access'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayDataTable, PayStatusTag, type PayTableColumn } from '@pos-web/ui'
+import { PayDataTable, PayStatusTag, type PayTableColumn, PayModal } from '@pos-web/ui'
 import {
   changePartnerAgentStatus,
   createPartnerAgent,
@@ -125,7 +125,13 @@ onMounted(() => {
       </button>
     </header>
 
-    <form v-if="showCreate" class="create-form" @submit.prevent="create">
+    <PayModal
+      :open="showCreate"
+      title="新增代理"
+      width="md"
+      @close="showCreate = false"
+    >
+      <form class="create-form" @submit.prevent="create">
       <label class="field"><span>上级编号</span><input v-model="form.parent_no" /></label>
       <label class="field"><span>下级编号</span><input v-model="form.child_no" /></label>
       <label class="field"
@@ -134,6 +140,7 @@ onMounted(() => {
       <label class="field"><span>路径</span><input v-model="form.path" /></label>
       <button type="submit" class="primary-button" :disabled="saving">提交</button>
     </form>
+    </PayModal>
 
     <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
 

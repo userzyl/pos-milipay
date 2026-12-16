@@ -1,0 +1,11 @@
+import { Cdp } from './cdp.mjs'
+const cdp = await Cdp.connect()
+await cdp.goto('http://127.0.0.1:5173/admin/login', 3500)
+console.log('URL:', await cdp.eval('location.href'))
+console.log('BODY LEN:', await cdp.eval('document.body.innerText.length'))
+console.log('INPUTS:', await cdp.eval('document.querySelectorAll("input").length'))
+console.log('TEXT:', JSON.stringify((await cdp.eval('document.body.innerText')).slice(0,300)))
+console.log('CONSOLE ERRORS:', cdp.consoleErrors.slice(0,6))
+console.log('PAGE ERRORS:', cdp.pageErrors.slice(0,6))
+await cdp.screenshot('docs/refactor-v7/shots/probe-login.png')
+cdp.close()

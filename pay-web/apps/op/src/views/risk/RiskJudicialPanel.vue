@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
+import {PayDataTable, type PayTableColumn } from '@pos-web/ui'
 import { executeJudicialAssist, fetchJudicialAssists, type JudicialAssist } from '@/api/risk'
 
 /**
@@ -98,7 +98,7 @@ async function submit(): Promise<void> {
         <span v-if="column.key === 'executed_at' || column.key === 'received_at'">
           {{ formatDateTime(record[column.key] as string | null) }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
       <template #actions="{ record }">
         <button

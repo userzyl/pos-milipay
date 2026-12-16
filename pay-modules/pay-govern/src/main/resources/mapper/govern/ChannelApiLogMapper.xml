@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.govern.mapper.ChannelApiLogMapper">
+
+    <sql id="columns">
+        id, version, created_at, updated_at, created_by, updated_by, trace_id, tenant_id, mch_no,
+        sp_no, channel_code, direction, api, cost_ms, success, result_code, ref_no, biz_no,
+        out_trade_no, refund_no, settle_no, source_no, amount, fund_action, trigger_type,
+        channel_status, client_ip, request_digest, response_digest, payload_ref, snapshot_json
+    </sql>
+
+    <!-- 时间区间必填（服务层保证 ≤31 天）；tenant 为租户隔离谓词，平台审计可传空。 -->
+    <sql id="where">
+        WHERE created_at &gt;= #{from} AND created_at &lt;= #{to}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        <if test="result != null and result != ''">
+            <choose>
+                <when test="result == 'SUCCESS' or result == 'OK'">AND success = 1</when>
+                <when test="result == 'FAIL'">AND success = 0</when>
+            </choose>
+        </if>
+        <if test="apiFamily != null and apiFamily != ''">
+            <choose>
+                <when test="apiFamily == 'QUERY'">
+                    AND api IN ('QUERY', 'REFUND_QUERY')
+                </when>
+                <when test="apiFamily == 'CALLBACK'">
+                    AND direction = 'INBOUND' AND api LIKE 'NOTIFY%'
+                </when>
+            </choose>
+        </if>
+        <if test="clientIp != null and clientIp != ''">AND client_ip = #{clientIp}</if>
+        <if test="mchNo != null and mchNo != ''">AND mch_no = #{mchNo}</if>
+        <if test="spNo != null and spNo != ''">AND sp_no = #{spNo}</if>
+        <if test="keyword != null and keyword != ''">
+            AND (ref_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR biz_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR out_trade_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR refund_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR settle_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR source_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR channel_code LIKE CONCAT('%', #{keyword}, '%')
+                 OR api LIKE CONCAT('%', #{keyword}, '%')
+                 OR trace_id = #{keyword})
+        </if>
+    </sql>
+
+    <select id="searchLogs" resultType="com.pay.milipay.govern.repository.model.ChannelApiLogPO">
+        SELECT <include refid="columns"/>
+        FROM channel_api_log
+        <include refid="where"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="searchLogsCount" resultType="long">
+        SELECT COUNT(*) FROM channel_api_log
+        <include refid="where"/>
+    </select>
+
+    <select id="findLog" resultType="com.pay.milipay.govern.repository.model.ChannelApiLogPO">
+        SELECT <include refid="columns"/>
+        FROM channel_api_log
+        WHERE id = #{id}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        LIMIT 1
+    </select>
+
+    <select id="byTraceId" resultType="com.pay.milipay.govern.repository.model.ChannelApiLogPO">
+        SELECT <include refid="columns"/>
+        FROM channel_api_log
+        WHERE trace_id = #{traceId}
+        <if test="tenantId != null and tenantId != ''">AND tenant_id = #{tenantId}</if>
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+</mapper>

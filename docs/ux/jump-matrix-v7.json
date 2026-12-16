@@ -1,0 +1,1038 @@
+{
+  "version": "v7-20261214",
+  "note": "机器可读跳转矩阵：所有页面间跳转的 URL 形态、承载参数、返回路径与权限要求。配合 menu-tree-v7.json 使用；路径中的 {xxx} 为运行时占位。",
+  "metaRule": [
+    "R1 URL 是唯一真相：筛选/页码/排序/当前页签/抽屉/详情实体全部进 URL",
+    "R2 返回靠 from 参数，不靠端首页",
+    "R3 任意列表+筛选+详情组合态，URL 复制到新窗口必须还原同一视图"
+  ],
+  "detailRoutes": {
+    "P-OP-12": "/admin/channel/sources/:sourceNo",
+    "P-OP-03": "/admin/mch/:mchNo",
+    "P-OP-02": "/admin/sp/:spNo",
+    "P-OP-06": "/admin/trade/orders/:orderNo",
+    "P-OP-04": "/admin/dm/:dmNo",
+    "P-SP-02": "/partner/merchants/:mchNo",
+    "P-SP-07": "/partner/settlements/:no",
+    "P-MC-02": "/mch/trades/:orderNo",
+    "P-MC-03": "/mch/refunds/:no",
+    "P-DM-02": "/dm/trades/:orderNo"
+  },
+  "counts": {
+    "list-to-detail": 3,
+    "detail-to-list": 1,
+    "detail-to-drawer": 1,
+    "detail-deeplink": 1,
+    "list-to-create": 3,
+    "detail-to-edit": 1,
+    "inline-edit": 1,
+    "drill-down": 17,
+    "back": 6,
+    "tab-entry": 20,
+    "palette": 8,
+    "guard": 6
+  },
+  "total": 68,
+  "jumps": [
+    {
+      "id": "L2D-01",
+      "kind": "list-to-detail",
+      "from": "{listPath}",
+      "to": "{listPath}?peek=:id",
+      "surface": "drawer",
+      "trigger": "点击表格行主体（非操作列）",
+      "urlShape": "{listPath}?peek={id}",
+      "carries": [
+        "id"
+      ],
+      "back": "close-drawer（列表不卸载，状态自然保留）",
+      "permissionFrom": "列表权限",
+      "permissionTo": "列表权限（抽屉内容按 detail 码二次裁剪）",
+      "notes": "抽屉内容需 detail 权限；无 detail 码时显示\"仅可看摘要\"并禁用展开"
+    },
+    {
+      "id": "L2D-02",
+      "kind": "list-to-detail",
+      "from": "{listPath}?peek=:id",
+      "to": "{detailPath}",
+      "surface": "page",
+      "trigger": "抽屉右上「展开」",
+      "urlShape": "{detailPath}?from=list",
+      "carries": [
+        "id",
+        "from=list",
+        "history.state.preload"
+      ],
+      "back": "回 {listPath} + list-snapshot 还原 query 与 scrollTop",
+      "permissionFrom": "列表权限",
+      "permissionTo": "detail 权限（同 pageId 主码）",
+      "notes": "跳转前必须 saveListSnapshot"
+    },
+    {
+      "id": "L2D-03",
+      "kind": "list-to-detail",
+      "from": "{listPath}",
+      "to": "{detailPath}",
+      "surface": "page",
+      "trigger": "行内「详情」（主动作第 1 位）",
+      "urlShape": "{detailPath}?from=list",
+      "carries": [
+        "id",
+        "from=list"
+      ],
+      "back": "回 {listPath} + 快照",
+      "permissionFrom": "列表权限",
+      "permissionTo": "detail 权限",
+      "notes": ""
+    },
+    {
+      "id": "L2D-04",
+      "kind": "detail-to-list",
+      "from": "{detailPath}",
+      "to": "{listPath}",
+      "surface": "page",
+      "trigger": "页头「← 返回 xxx 列表」",
+      "urlShape": "{listPath}?{restoredQuery}",
+      "carries": [
+        "快照 query",
+        "快照 scrollTop"
+      ],
+      "back": "—",
+      "permissionFrom": "detail 权限",
+      "permissionTo": "列表权限",
+      "notes": "无 from 参数时不渲染返回按钮（§5.4）"
+    },
+    {
+      "id": "L2D-05",
+      "kind": "detail-to-drawer",
+      "from": "{detailPath}",
+      "to": "{listPath}?peek=:id",
+      "surface": "drawer",
+      "trigger": "详情页「收起为速览」",
+      "urlShape": "{listPath}?peek={id}",
+      "carries": [
+        "id"
+      ],
+      "back": "—",
+      "permissionFrom": "detail 权限",
+      "permissionTo": "列表权限",
+      "notes": "可选能力；不做也不影响闭环"
+    },
+    {
+      "id": "L2D-06",
+      "kind": "detail-deeplink",
+      "from": "external",
+      "to": "{detailPath}",
+      "surface": "page",
+      "trigger": "工单/审批单/聊天消息里的链接",
+      "urlShape": "{detailPath}?from=external",
+      "carries": [
+        "id",
+        "from=external"
+      ],
+      "back": "回该单据所属默认列表（无筛选）",
+      "permissionFrom": "—",
+      "permissionTo": "detail 权限",
+      "notes": "无权限落 404 同形（§5.10）"
+    },
+    {
+      "id": "CUD-01",
+      "kind": "list-to-create",
+      "from": "{listPath}",
+      "to": "{listPath}?new=1",
+      "surface": "drawer-form",
+      "trigger": "页头右上「新建 xxx」（字段 ≤ 15）",
+      "urlShape": "{listPath}?new=1",
+      "carries": [
+        "预设筛选值（如所属服务商）"
+      ],
+      "back": "关闭抽屉 → 回列表并刷新",
+      "permissionFrom": "列表权限",
+      "permissionTo": "{domain}.create",
+      "notes": "无 create 码时按钮不渲染（不是禁用）"
+    },
+    {
+      "id": "CUD-02",
+      "kind": "list-to-create",
+      "from": "P-OP-01",
+      "to": "/admin/channel/edit?mode=create",
+      "surface": "form-page",
+      "trigger": "渠道列表页头「新建渠道」（> 15 字段）",
+      "urlShape": "/admin/channel/edit?mode=create&from=P-OP-01",
+      "carries": [
+        "mode=create",
+        "from"
+      ],
+      "back": "保存后 replace 回 /admin/channel/channels 并保留筛选",
+      "permissionFrom": "channel.channel.read",
+      "permissionTo": "channel.channel.create",
+      "notes": "P-OP-17 无菜单入口"
+    },
+    {
+      "id": "CUD-03",
+      "kind": "list-to-create",
+      "from": "P-OP-12",
+      "to": "/admin/channel/source-edit?mode=create",
+      "surface": "form-page",
+      "trigger": "号源列表页头「新建号源」",
+      "urlShape": "/admin/channel/source-edit?mode=create&from=P-OP-12",
+      "carries": [
+        "mode=create",
+        "from"
+      ],
+      "back": "保存后 push 回 /admin/channel/sources?highlight={newId}",
+      "permissionFrom": "channel.source.read",
+      "permissionTo": "channel.source.create",
+      "notes": "P-OP-18 无菜单入口"
+    },
+    {
+      "id": "CUD-04",
+      "kind": "detail-to-edit",
+      "from": "{detailPath}",
+      "to": "{detailPath}/edit 或 ?edit=1",
+      "surface": "drawer-form",
+      "trigger": "详情页「编辑」（必须先详情再编辑）",
+      "urlShape": "{detailPath}?edit=1",
+      "carries": [
+        "id",
+        "当前字段值"
+      ],
+      "back": "保存后 close，原地刷新详情",
+      "permissionFrom": "detail 权限",
+      "permissionTo": "{domain}.update",
+      "notes": "禁止从列表行内直接进完整编辑"
+    },
+    {
+      "id": "CUD-05",
+      "kind": "inline-edit",
+      "from": "{listPath}",
+      "to": "{listPath}（原地）",
+      "surface": "inline",
+      "trigger": "状态列开关 / 单枚举下拉 / 备注文本",
+      "urlShape": "无（提交后原地刷新）",
+      "carries": [
+        "rowKey",
+        "field",
+        "value"
+      ],
+      "back": "—",
+      "permissionFrom": "列表权限",
+      "permissionTo": "{domain}.status / {domain}.update",
+      "notes": "仅 3 类字段允许；文本类仅备注/别名"
+    },
+    {
+      "id": "DR-01",
+      "kind": "drill-down",
+      "from": "/admin/trade/orders/:orderNo",
+      "to": "/admin/mch?mch_no={mchNo}&from=trade",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/mch?mch_no={mchNo}&from=trade",
+      "carries": [
+        "mch_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "交易详情 → 所属商户；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-02",
+      "kind": "drill-down",
+      "from": "/admin/trade/orders/:orderNo",
+      "to": "/admin/sp?sp_no={spNo}&from=trade",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/sp?sp_no={spNo}&from=trade",
+      "carries": [
+        "sp_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "交易详情 → 所属服务商；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-03",
+      "kind": "drill-down",
+      "from": "/admin/trade/orders/:orderNo",
+      "to": "/admin/channel/sources/{sourceNo}?from=trade",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/channel/sources/{sourceNo}?from=trade",
+      "carries": [
+        "sourceNo",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "交易详情 → 所属号源；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-04",
+      "kind": "drill-down",
+      "from": "/admin/trade/orders/:orderNo",
+      "to": "/admin/channel/channels?channel_code={code}&from=trade",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/channel/channels?channel_code={code}&from=trade",
+      "carries": [
+        "channel_code",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "交易详情 → 所属渠道；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-05",
+      "kind": "drill-down",
+      "from": "/admin/channel/sources/:sourceNo",
+      "to": "/admin/sp?sp_no={spNo}&from=source",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/sp?sp_no={spNo}&from=source",
+      "carries": [
+        "sp_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "号源详情 → 所属服务商；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-06",
+      "kind": "drill-down",
+      "from": "/admin/channel/sources/:sourceNo",
+      "to": "/admin/mch?source_no={sourceNo}&from=source",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/mch?source_no={sourceNo}&from=source",
+      "carries": [
+        "source_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "号源详情 → 名下商户；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-07",
+      "kind": "drill-down",
+      "from": "/admin/sp/:spNo",
+      "to": "/admin/mch?sp_no={spNo}&from=sp",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/mch?sp_no={spNo}&from=sp",
+      "carries": [
+        "sp_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "服务商详情 → 名下商户；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-08",
+      "kind": "drill-down",
+      "from": "/admin/sp/:spNo",
+      "to": "/admin/channel/sources?sp_no={spNo}&from=sp",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/channel/sources?sp_no={spNo}&from=sp",
+      "carries": [
+        "sp_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "服务商详情 → 号源列表；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-09",
+      "kind": "drill-down",
+      "from": "/admin/finance/settlements",
+      "to": "/admin/trade/orders?settle_no={no}&from=settle",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/trade/orders?settle_no={no}&from=settle",
+      "carries": [
+        "settle_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "结算单 → 交易流水；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-10",
+      "kind": "drill-down",
+      "from": "/admin/finance/settlements",
+      "to": "/admin/sp/finance?settle_no={no}&from=settle",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/sp/finance?settle_no={no}&from=settle",
+      "carries": [
+        "settle_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "结算单 → 分润单；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-11",
+      "kind": "drill-down",
+      "from": "/admin/finance/recon",
+      "to": "/admin/trade/orders/{orderNo}?from=recon",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/trade/orders/{orderNo}?from=recon",
+      "carries": [
+        "orderNo",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "对账差异 → 原交易；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-12",
+      "kind": "drill-down",
+      "from": "/admin/mch/qualifications",
+      "to": "/admin/mch/{mchNo}?tab=qualifications&from=kyc",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/mch/{mchNo}?tab=qualifications&from=kyc",
+      "carries": [
+        "mchNo",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "商户资质 → 商户详情定位资质分区；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-13",
+      "kind": "drill-down",
+      "from": "/admin/govern?tab=approvals",
+      "to": "{bizDetailPath}?from=approval",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "{bizDetailPath}?from=approval",
+      "carries": [
+        "biz_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "审批单 → 业务单据（按 biz_type 映射，见 §7.3）；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-14",
+      "kind": "drill-down",
+      "from": "/admin/govern/logs",
+      "to": "{bizDetailPath}?from=log&trace_id={id}",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "{bizDetailPath}?from=log&trace_id={id}",
+      "carries": [
+        "trace_id",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "日志详情 → 业务单据；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-15",
+      "kind": "drill-down",
+      "from": "/admin/sp/finance",
+      "to": "/admin/trade/orders?profit_no={no}&from=profit",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/trade/orders?profit_no={no}&from=profit",
+      "carries": [
+        "profit_no",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "分润单 → 分润明细订单；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-16",
+      "kind": "drill-down",
+      "from": "/admin/saas/tenants",
+      "to": "/admin/saas/bills?tenant_id={id}&from=tenant",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/saas/bills?tenant_id={id}&from=tenant",
+      "carries": [
+        "tenant_id",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "租户详情 → 月度账单；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "DR-17",
+      "kind": "drill-down",
+      "from": "/admin/mch/:mchNo",
+      "to": "/admin/mch/{mchNo}?tab=stores",
+      "surface": "list-with-preset",
+      "trigger": "点击详情页中的关联实体链接（带 ↗ 图标）",
+      "urlShape": "/admin/mch/{mchNo}?tab=stores",
+      "carries": [
+        "tab=stores",
+        "from=<来源页 key>"
+      ],
+      "back": "回 {from}（不是列表，是来源详情页）",
+      "permissionFrom": "来源页权限",
+      "permissionTo": "目标页权限（无权限则不渲染该链接）",
+      "notes": "商户详情 → 门店/终端（op 只读，详情分区）；预置条件必须渲染为可移除 chip"
+    },
+    {
+      "id": "BK-01",
+      "kind": "back",
+      "origin": "menu-direct",
+      "desc": "从菜单直达",
+      "behavior": "不渲染返回按钮，渲染 1–3 段面包屑",
+      "implementation": "-",
+      "forbidden": "router.push 到端首页作为兜底"
+    },
+    {
+      "id": "BK-02",
+      "kind": "back",
+      "origin": "list",
+      "desc": "从列表抽屉展开",
+      "behavior": "回该列表 + 原筛选 + 原页码 + 原 scrollTop",
+      "implementation": "list-snapshot（30 分钟内有效）",
+      "forbidden": "router.push 到端首页作为兜底"
+    },
+    {
+      "id": "BK-03",
+      "kind": "back",
+      "origin": "drill",
+      "desc": "从跨模块钻取进来",
+      "behavior": "回来源详情页",
+      "implementation": "history.state + from 参数",
+      "forbidden": "router.push 到端首页作为兜底"
+    },
+    {
+      "id": "BK-04",
+      "kind": "back",
+      "origin": "palette",
+      "desc": "从命令面板进入",
+      "behavior": "回面板打开前的页面",
+      "implementation": "router.options.history.state.back",
+      "forbidden": "router.push 到端首页作为兜底"
+    },
+    {
+      "id": "BK-05",
+      "kind": "back",
+      "origin": "external",
+      "desc": "从通知/工单外链进入",
+      "behavior": "回该单据所属默认列表（无筛选）",
+      "implementation": "按 biz_type 映射",
+      "forbidden": "router.push 到端首页作为兜底"
+    },
+    {
+      "id": "BK-06",
+      "kind": "back",
+      "origin": "refresh",
+      "desc": "刷新页面后",
+      "behavior": "返回按钮仍可用（from 在 URL 里）",
+      "implementation": "禁止仅存内存 state",
+      "forbidden": "router.push 到端首页作为兜底"
+    },
+    {
+      "id": "TAB-channel-capability",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-01",
+      "to": "/admin/channel/channels?tab=capability",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/channel/channels?tab=capability",
+      "carries": [
+        "tab=capability"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "channel.capability.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-channel-category",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-01",
+      "to": "/admin/channel/channels?tab=category",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/channel/channels?tab=category",
+      "carries": [
+        "tab=category"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "channel.category.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-channel-statusmap",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-01",
+      "to": "/admin/channel/channels?tab=status-map",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/channel/channels?tab=status-map",
+      "carries": [
+        "tab=status-map"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "channel.statusmap.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-channel-window",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-01",
+      "to": "/admin/channel/channels?tab=maintain-window",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/channel/channels?tab=maintain-window",
+      "carries": [
+        "tab=maintain-window"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "channel.maintenance.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-mch-applyments",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-03",
+      "to": "/admin/mch?tab=applyments",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/mch?tab=applyments",
+      "carries": [
+        "tab=applyments"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "merchant.applyment.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-route-weights",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-05",
+      "to": "/admin/route/rules?tab=weights",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/route/rules?tab=weights",
+      "carries": [
+        "tab=weights"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "route.weight.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-route-degrades",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-05",
+      "to": "/admin/route/rules?tab=degrades",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/route/rules?tab=degrades",
+      "carries": [
+        "tab=degrades"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "route.degrade.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-route-decision",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-05",
+      "to": "/admin/route/rules?tab=decision",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/route/rules?tab=decision",
+      "carries": [
+        "tab=decision"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "route.decision.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-trade-abnormal",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-06",
+      "to": "/admin/trade/orders?tab=abnormal",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/trade/orders?tab=abnormal",
+      "carries": [
+        "tab=abnormal"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "trade.abnormal.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-fin-account",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-29",
+      "to": "/admin/finance/payouts?tab=account",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/finance/payouts?tab=account",
+      "carries": [
+        "tab=account"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "finance.settlement.balanceread",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-risk-lists",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-08",
+      "to": "/admin/risk/rules?tab=lists",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/risk/rules?tab=lists",
+      "carries": [
+        "tab=lists"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "risk.list.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-risk-inspections",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-08",
+      "to": "/admin/risk/rules?tab=inspections",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/risk/rules?tab=inspections",
+      "carries": [
+        "tab=inspections"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "risk.inspection.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-risk-dispositions",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-08",
+      "to": "/admin/risk/rules?tab=dispositions",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/risk/rules?tab=dispositions",
+      "carries": [
+        "tab=dispositions"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "risk.disposition.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-risk-holds",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-08",
+      "to": "/admin/risk/rules?tab=holds",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/risk/rules?tab=holds",
+      "carries": [
+        "tab=holds"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "risk.hold.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-gov-roles",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-11",
+      "to": "/admin/govern?tab=roles",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/govern?tab=roles",
+      "carries": [
+        "tab=roles"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "gov.role.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-gov-approvals",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-11",
+      "to": "/admin/govern?tab=approvals",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/govern?tab=approvals",
+      "carries": [
+        "tab=approvals"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "gov.approval.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-gov-actas",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-11",
+      "to": "/admin/govern?tab=act-as",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/govern?tab=act-as",
+      "carries": [
+        "tab=act-as"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "gov.actas.apply",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-gov-config",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-11",
+      "to": "/admin/govern?tab=config",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/govern?tab=config",
+      "carries": [
+        "tab=config"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "gov.config.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-gov-alerts",
+      "kind": "tab-entry",
+      "from": "menu | P-OP-11",
+      "to": "/admin/govern?tab=alerts",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/admin/govern?tab=alerts",
+      "carries": [
+        "tab=alerts"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "gov.alert.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "TAB-sp-promoters",
+      "kind": "tab-entry",
+      "from": "menu | P-SP-05",
+      "to": "/partner/agents?tab=promoters",
+      "surface": "same-page-tab",
+      "trigger": "点击菜单项，或在父页面内点击同名页签",
+      "urlShape": "/partner/agents?tab=promoters",
+      "carries": [
+        "tab=promoters"
+      ],
+      "back": "切回父页面默认页签（router.replace 去掉 tab 参数）",
+      "permissionFrom": "菜单级",
+      "permissionTo": "sp.promoter.read",
+      "notes": "同 URL 语义：菜单点入与页内切页签等价；无权限时 router.replace 到父页面并 toast（不落 404）"
+    },
+    {
+      "id": "CM-01",
+      "kind": "palette",
+      "key": "palette-open",
+      "trigger": "⌘K / Ctrl+K",
+      "behavior": "打开面板，聚焦输入框，展示最近 8 个页面",
+      "group": "-"
+    },
+    {
+      "id": "CM-02",
+      "kind": "palette",
+      "key": "palette-search-page",
+      "trigger": "输入页面名/路径",
+      "behavior": "本地即时过滤菜单叶子（含 ?tab= 子入口，标注所属页面）",
+      "group": "结果 ≤ 5，分组「页面」"
+    },
+    {
+      "id": "CM-03",
+      "kind": "palette",
+      "key": "palette-search-merchant",
+      "trigger": "输入商户名/商户号",
+      "behavior": "GET /v1/admin/mch/list?keyword=（防抖 250ms，limit 5）",
+      "group": "结果 ≤ 5，分组「商户」"
+    },
+    {
+      "id": "CM-04",
+      "kind": "palette",
+      "key": "palette-search-order",
+      "trigger": "输入 ≥ 8 位且符合单号前缀",
+      "behavior": "按前缀路由到对应单号精确查询",
+      "group": "分组「单号」，显示单号+金额+状态"
+    },
+    {
+      "id": "CM-05",
+      "kind": "palette",
+      "key": "palette-search-action",
+      "trigger": "输入动作名（新建/导出）",
+      "behavior": "匹配当前页可用的写动作",
+      "group": "分组「操作」；无权限的动作不出现"
+    },
+    {
+      "id": "CM-06",
+      "kind": "palette",
+      "key": "palette-enter",
+      "trigger": "Enter",
+      "behavior": "复用当前页签打开",
+      "group": "等价 tabs.open（§5.7）"
+    },
+    {
+      "id": "CM-07",
+      "kind": "palette",
+      "key": "palette-cmd-enter",
+      "trigger": "⌘/Ctrl + Enter 或点击 ↗",
+      "behavior": "新浏览器标签打开",
+      "group": "window.open"
+    },
+    {
+      "id": "CM-08",
+      "kind": "palette",
+      "key": "palette-esc",
+      "trigger": "Esc",
+      "behavior": "关闭面板，焦点还回触发的搜索按钮",
+      "group": "逐层关闭（面板 > 弹窗 > 抽屉）"
+    },
+    {
+      "id": "GD-01",
+      "kind": "guard",
+      "key": "no-permission-page",
+      "behavior": "菜单不出现（visibleMenuSections 只做减法）",
+      "notes": "—"
+    },
+    {
+      "id": "GD-02",
+      "kind": "guard",
+      "key": "direct-url-no-permission",
+      "behavior": "落 404 同形（forbiddenRouteName = not-found）",
+      "notes": "不暴露资源存在性；禁止改 403"
+    },
+    {
+      "id": "GD-03",
+      "kind": "guard",
+      "key": "not-opened",
+      "behavior": "保留入口但 disabled + \"即将开放\"",
+      "notes": "ready:false；与无权限严格区分"
+    },
+    {
+      "id": "GD-04",
+      "kind": "guard",
+      "key": "readonly-mode",
+      "behavior": "写路由落 404；写按钮不渲染",
+      "notes": "to.meta.write === true"
+    },
+    {
+      "id": "GD-05",
+      "kind": "guard",
+      "key": "data-scope-mismatch",
+      "behavior": "落 404 同形",
+      "notes": "meta.dataScopes"
+    },
+    {
+      "id": "GD-06",
+      "kind": "guard",
+      "key": "tab-no-permission",
+      "behavior": "router.replace 到父页面 + toast",
+      "notes": "父页面本身可达，不落 404"
+    }
+  ],
+  "sideNavPolicy": {
+    "firstVisitHome": "展开第一个含子项的一级；其余折叠但带叶子计数徽标；一次性提示\"共 N 个入口 · 展开全部\"（7 天不再提示）",
+    "firstVisitDeepLink": "展开该路由全部祖先链",
+    "returning": "还原偏好 + 强制补开当前路由祖先（偏好不得藏住当前页）",
+    "onRouteChange": "只补开新路由祖先，不关闭用户手动打开的其它分组",
+    "hoverPreview": "≥1200px 且图标态时，hover 一级以浮层展示该一级全部二/三级（不写偏好）",
+    "expandAllToggle": "按钮 + 反引号快捷键；折叠全部后仍保留当前一级高亮",
+    "bottomLines": [
+      "首屏可点击入口 ≥ 8（落首页时）",
+      "当前路由的一级+二级必须展开",
+      "每个一级标题显示可点击叶子数"
+    ],
+    "rejected": [
+      "默认全部展开（op 全展开约 3900px，视口 3.9 倍）",
+      "仅展开当前祖先（现状逻辑，结果只有 1 个叶子）"
+    ]
+  },
+  "hardRequirements": {
+    "breadcrumb": {
+      "id": "B1-B7",
+      "currentDefect": "ConsoleLayout.vue:93-101 把整条链 join 成字符串；L536-539 只有 span/strong 两个节点，全部不可点",
+      "rules": [
+        "crumb 返回结构化数组 {label, path?}[]，禁止 join",
+        "有 path 的段渲染 <a href>（支持 ⌘/中键新标签）",
+        "分组段（一级/二级）不可点，渲染 span",
+        "列表页段可点且跳\"去掉全部筛选\"的列表",
+        "末段 aria-current=\"page\" 不可点",
+        "段数：两级=2 / 三级=3 / 全页详情=4",
+        "溢出时中间段收进「…」，首末段永远可见"
+      ]
+    },
+    "back": {
+      "id": "R1-R7",
+      "currentDefect": "全站无返回按钮；router.push 全仓 7 处 0 处带 query，故\"回不去原筛选\"是结构性必然",
+      "rules": [
+        "三层以上页面必须有返回按钮，文案含目标页名",
+        "返回目标由 from query 决定，不靠 history.back()",
+        "列表的筛选/页码/排序/滚动位置存 sessionStorage 快照，返回时还原",
+        "无 from 时不渲染返回按钮，改渲染面包屑",
+        "禁止 router.push 到端首页作为兜底",
+        "刷新后返回仍可用（from 在 URL 里）",
+        "快照 30 分钟过期"
+      ]
+    }
+  }
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { statusLabel } from '@pos-web/shared'
 import { onMounted, ref } from 'vue'
-import { PayPageState } from '@pos-web/ui'
+import { PayPageState, PayModal } from '@pos-web/ui'
 import { session } from '@/stores/instance'
 import {
   changePartnerStaffRole,
@@ -25,6 +26,7 @@ const roles = ref<PartnerRoleRow[]>([])
 const loading = ref(false)
 const error = ref('')
 const loginName = ref('')
+const showCreate = ref(false)
 const roleCode = ref('SP_OPERATOR')
 
 function key(): string {
@@ -50,6 +52,7 @@ async function create(): Promise<void> {
   if (!loginName.value.trim() || !roleCode.value) return
   await createPartnerStaff({ login_name: loginName.value.trim(), role_code: roleCode.value }, key())
   loginName.value = ''
+  showCreate.value = false
   await load()
 }
 
@@ -85,7 +88,15 @@ onMounted(() => {
     <PayPageState v-else-if="error" state="error" :description="error" @retry="load" />
 
     <template v-else>
-      <form v-if="canWrite" class="toolbar" @submit.prevent="create">
+      <button v-if="canWrite" type="button" class="primary-button" @click="showCreate = true">新增子账号</button>
+
+      <PayModal
+        :open="showCreate && canWrite"
+        title="新建子账号"
+        width="sm"
+        @close="showCreate = false"
+      >
+        <form class="toolbar" @submit.prevent="create">
         <input v-model="loginName" placeholder="登录名" required />
         <select v-model="roleCode">
           <option v-for="role in roles" :key="role.role_code" :value="role.role_code">
@@ -93,7 +104,9 @@ onMounted(() => {
           </option>
         </select>
         <button type="submit">新建子账号</button>
-      </form>
+                <button type="button" @click="showCreate = false">取消</button>
+        </form>
+      </PayModal>
 
       <PayPageState v-if="rows.length === 0" state="empty" description="当前还没有子账号，可通过上方表单创建。" />
       <table v-else class="table">
@@ -105,8 +118,8 @@ onMounted(() => {
             <td>{{ row.login_name }}</td>
             <td>{{ row.real_name ?? '—' }}</td>
             <td>{{ row.mobile_mask ?? '—' }}</td>
-            <td>{{ row.roles.join('、') || '—' }}</td>
-            <td>{{ row.status }}</td>
+            <td>{{ row.roles.map((role) => statusLabel('roleCode', role)).join('、') || '—' }}</td>
+            <td>{{ statusLabel('enableStatus', row.status) }}</td>
             <td>
               <button type="button" @click="toggle(row)">{{ row.status === 'ACTIVE' ? '停用' : '启用' }}</button>
               <button v-if="row.roles.length" type="button" @click="changeRole(row)">改角色</button>

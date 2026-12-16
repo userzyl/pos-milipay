@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { createIdempotencyKey } from '@pos-web/shared'
-import { PayPageState, PayStatusTag } from '@pos-web/ui'
+import { PayPageState, PayStatusTag, PayModal } from '@pos-web/ui'
 import { fetchDmProfile, submitDmProfile, updateDmProfile, type DmProfile } from '@/api/dm'
 import { session } from '@/stores/instance'
 
@@ -17,6 +17,7 @@ const loading = ref(false)
 const error = ref('')
 const actionError = ref('')
 const saving = ref(false)
+const editOpen = ref(false)
 const submitInfo = ref('')
 const form = reactive({ mch_name: '', category_code: '' })
 
@@ -64,6 +65,7 @@ async function save(): Promise<void> {
         createIdempotencyKey()
       )
     )
+    editOpen.value = false
   } catch (caught) {
     actionError.value = errorOf(caught)
   } finally {
@@ -92,6 +94,7 @@ onMounted(() => {
     <header class="page__header">
       <h1 class="page__title">商户资料</h1>
       <p class="page__hint">只编辑本直连商户；不显示服务商层级与成本。</p>
+      <button v-if="canUpdate || canSubmit" type="button" class="primary-button" @click="editOpen = true">编辑资料</button>
     </header>
 
     <PayPageState v-if="state !== 'ready'" :state="state" :description="error" @retry="load" />
@@ -125,6 +128,12 @@ onMounted(() => {
       <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
       <p v-if="submitInfo" class="page__info">{{ submitInfo }}</p>
 
+      <PayModal
+        :open="editOpen"
+        title="编辑商户资料"
+        width="md"
+        @close="editOpen = false"
+      >
       <form class="profile-form" @submit.prevent="save">
         <label class="field"
           ><span>商户名称</span><input v-model="form.mch_name" :disabled="!canUpdate"
@@ -141,6 +150,7 @@ onMounted(() => {
           </button>
         </div>
       </form>
+      </PayModal>
     </template>
   </section>
 </template>

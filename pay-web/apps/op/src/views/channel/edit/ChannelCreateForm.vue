@@ -72,7 +72,11 @@ async function submit(): Promise<void> {
     channel_type: form.channel_type,
     access_mode: form.access_mode,
     merchant_no: form.merchant_no,
-    remainOnlyFields: [form.adapter_impl, form.cost_version, form.settle_mode]
+    optional: {
+      adapterImpl: form.adapter_impl,
+      costVersion: form.cost_version,
+      settleMode: form.settle_mode
+    }
   })
   if (found.length > 0) {
     errors.value = found
@@ -113,18 +117,23 @@ async function submit(): Promise<void> {
 
 /** 错误文案统一走 shared，避免与其它页面口径不一致。 */
 const describeError = describeRequestError
+
+/*
+ * 暴露给父级（`ChannelListView`）驱动。
+ *
+ * 为什么不在表单里自建「清空 / 提交」按钮：
+ * `FormDrawer` 已经有固定底栏（取消 + 提交），页面再放一组就成了
+ * **同一个弹窗两组动作按钮**——全屏后尤其糟：页面的那组浮在表单中部、
+ * 离视线中心最远，而真正的底栏在 1000px 之外，用户不知道该点哪个。
+ * 让父级用底栏按钮调这里的方法，动作只有一处。
+ */
+defineExpose({ submit, reset, busy })
 </script>
 
 <template>
   <form class="create" @submit.prevent="submit">
-    <div class="locked-note" role="note">
-      <strong>以下三项创建后不可修改</strong>
-      ：渠道编码、渠道类型、SPI 适配器实现。要更换只能新建渠道再把号源迁移过去——
-      渠道编码会写进历史交易、对账文件与审计日志，改了等于让过去两年的账无法解释。
-    </div>
-
     <div v-if="errors.length > 0" class="alert" role="alert">
-      <p v-for="item in errors" :key="item">{{ item }}</p>
+      <p v-for="msg in errors" :key="msg">{{ msg }}</p>
     </div>
 
     <div class="grid">
@@ -197,31 +206,65 @@ const describeError = describeRequestError
       </label>
     </div>
 
-    <footer class="actions">
-      <button type="button" class="button is-ghost" :disabled="busy" @click="reset">
-        清空
-      </button>
-      <button type="submit" class="button" :disabled="readonly || busy">
-        {{ busy ? '提交中…' : '提交建档（走审批）' }}
-      </button>
-    </footer>
-
-    <p class="foot-note">
-      新建渠道、改能力矩阵、改接口配置、改默认成本版本都必须走审批；提交后状态为「待审批」，
-      审批通过才落库。
-    </p>
+    <!--
+      右侧信息栏（只在宽屏出现）：把"不可修改说明"和"审批说明"从顶部搬到这里。
+      为什么搬：这两段是**参考信息**，读一遍就够；放在字段上方会占掉首行，
+      而全屏后字段只有两行、下方大片空白 —— 信息在左、说明在右，
+      宽度被真正用上，视线也不用在"读说明"和"填字段"之间上下跳。
+    -->
+    <aside class="create__aside">
+      <div class="create__note" role="note">
+        <h3 class="create__note-title">以下三项创建后不可修改</h3>
+        <p class="create__note-body">
+          渠道编码、渠道类型、SPI 适配器实现。要更换只能新建渠道再把号源迁移过去——
+          渠道编码会写进历史交易、对账文件与审计日志，改了等于让过去两年的账无法解释。
+        </p>
+      </div>
+      <div class="create__note">
+        <h3 class="create__note-title">提交后会发生什么</h3>
+        <p class="create__note-body">
+          新建渠道、改能力矩阵、改接口配置、改默认成本版本都必须走审批；
+          提交后状态为「待审批」，审批通过才落库。建档本身不等于能收款，
+          还需完成通道商协议、号源、上线四要素与场景回执。
+        </p>
+      </div>
+      <div class="create__note">
+        <h3 class="create__note-title">通道商与渠道的区别</h3>
+        <p class="create__note-body">
+          通道商是签约主体（持合同与结算账户），渠道是支付品牌与接口族。
+          同一通道商下可以有多个渠道，成本与结算仍归通道商。
+        </p>
+      </div>
+    </aside>
   </form>
 </template>
 
 <style scoped>
+/*
+ * 表单容器：宽屏时「字段 | 说明」两栏，窄屏退回单栏。
+ *
+ * 两栏的断点用 1100px 而不是 768px：说明栏要读得下去至少需要 280px，
+ * 加上字段区最小 4 列 × 220px ≈ 880px，1100px 以下挤两栏会让字段被压成 2 列。
+ * 这样在 1080 标准弹窗里仍是单栏（字段可换行），只有"宽/全屏"才真的两栏。
+ */
 .create {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   padding: var(--space-4) var(--space-5);
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+}
+
+@media (width >= 1100px) {
+  .create {
+    /* `align-items: stretch` 让右侧信息栏与左侧字段区等高，
+     * 后面的说明卡用 margin-top:auto 自然分布，不把空白全堆在页面底部。 */
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    align-items: stretch;
+  }
 }
 
 .locked-note {
@@ -287,3 +330,41 @@ const describeError = describeRequestError
   line-height: 1.7;
 }
 </style>
+
+/* ── 右侧信息栏 ─────────────────────────────────────────────────────
+ * 只在宽屏出现（窄屏时它为 display:none，说明信息仍可在表单上方找到
+ * —— 但窄屏上空间本身紧张，优先保证字段可填）。 */
+.create__aside {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* 信息栏铺满剩余高度：这样"空白"落在栏的留白区而不是页面中央 */
+  height: 100%;
+}
+
+@media (width >= 1100px) {
+  .create__aside {
+    display: flex;
+  }
+}
+
+.create__note {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.create__note-title {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-1);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-label);
+}
+
+.create__note-body {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-label-sm);
+  line-height: 1.7;
+}

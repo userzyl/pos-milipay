@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { createIdempotencyKey } from '@pos-web/shared'
-import { PayPageState, PayStatusTag } from '@pos-web/ui'
+import { createIdempotencyKey, statusLabel } from '@pos-web/shared'
+import { PayPageState, PayStatusTag, PayModal } from '@pos-web/ui'
 import { fetchMchGeneralProfile, fetchMchProfile, saveMchChange, updateMchProfile, type MchProfile } from '@/api/mch'
 import { session } from '@/stores/instance'
 
@@ -17,6 +17,8 @@ const loading = ref(false)
 const error = ref('')
 const actionError = ref('')
 const saving = ref(false)
+const editOpen = ref(false)
+const changeOpen = ref(false)
 const changeInfo = ref('')
 const form = reactive({
   mch_name: '',
@@ -92,6 +94,7 @@ async function save(): Promise<void> {
         createIdempotencyKey()
       )
     )
+    editOpen.value = false
   } catch (caught) {
     actionError.value = errorOf(caught)
   } finally {
@@ -121,6 +124,7 @@ async function submitChange(): Promise<void> {
     changeInfo.value = '变更单已提交，待审核'
     changeForm.material_doc_ref = ''
     changeForm.rate_version_no = ''
+    changeOpen.value = false
   } catch (caught) {
     actionError.value = errorOf(caught)
   } finally {
@@ -138,6 +142,10 @@ onMounted(() => {
     <header class="page__header">
       <h1 class="page__title">商户资料</h1>
       <p class="page__hint">只更新名称/类目白名单字段；提交变更落变更单，进件步骤与状态只读。</p>
+      <div class="header-actions">
+        <button v-if="canUpdate" type="button" class="primary-button" @click="editOpen = true">编辑基础资料</button>
+        <button v-if="canChange" type="button" class="secondary-button" @click="changeOpen = true">提交变更单</button>
+      </div>
     </header>
 
     <PayPageState v-if="state !== 'ready'" :state="state" :description="error" @retry="load" />
@@ -174,8 +182,14 @@ onMounted(() => {
       <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
       <p v-if="changeInfo" class="page__info">{{ changeInfo }}</p>
 
+      <PayModal
+        :open="editOpen"
+        title="编辑基础资料"
+        width="md"
+        @close="editOpen = false"
+      >
       <form class="profile-form" @submit.prevent="save">
-        <h2 class="form-title">基础资料</h2>
+        
         <label class="field"
           ><span>商户名称（主体信息，走变更单）</span><input v-model="form.mch_name" disabled
         /></label>
@@ -201,13 +215,20 @@ onMounted(() => {
           保存
         </button>
       </form>
+      </PayModal>
 
+      <PayModal
+        :open="changeOpen"
+        title="提交变更单"
+        width="md"
+        @close="changeOpen = false"
+      >
       <form v-if="canChange" class="profile-form" @submit.prevent="submitChange">
-        <h2 class="form-title">提交变更单</h2>
+        
         <label class="field">
           <span>变更类型</span>
           <select v-model="changeForm.change_type">
-            <option v-for="item in CHANGE_TYPES" :key="item" :value="item">{{ item }}</option>
+            <option v-for="item in CHANGE_TYPES" :key="item" :value="item">{{ statusLabel('changeType', item) }}</option>
           </select>
         </label>
         <label class="field"
@@ -218,11 +239,13 @@ onMounted(() => {
         /></label>
         <button type="submit" class="primary-button" :disabled="saving">提交变更</button>
       </form>
+      </PayModal>
     </template>
   </section>
 </template>
 
 <style scoped>
+.header-actions { display: flex; gap: 8px; }
 .page__header {
   margin-bottom: 16px;
 }

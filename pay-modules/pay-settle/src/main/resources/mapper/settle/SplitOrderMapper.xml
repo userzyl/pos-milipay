@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pay.milipay.settle.mapper.SplitOrderMapper">
+
+    <!-- F02：回退中（reverse_pending=1）的分账单计数 -->
+    <select id="countPendingReverse" resultType="int">
+        SELECT COUNT(1)
+        FROM split_order
+        WHERE tenant_id = #{tenantId}
+          AND reverse_pending = 1
+    </select>
+
+    <!-- T-03：按租户 + 分账单号取单 -->
+    <select id="selectBySplitNo" resultType="com.pay.milipay.settle.repository.model.SplitOrderPO">
+        SELECT *
+        FROM split_order
+        WHERE tenant_id = #{tenantId}
+          AND split_no = #{splitNo}
+        LIMIT 1
+    </select>
+
+    <!-- T-03：只更新状态与完成时间，同一分账单不重复插入 -->
+    <update id="updateStatus">
+        UPDATE split_order
+        SET status = #{status},
+            finished_at = #{finishedAt},
+            updated_at = NOW(3)
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+    </update>
+</mapper>

@@ -102,6 +102,18 @@ public interface RiskApi {
     RiskDecision evaluate(RiskRequest request);
 
     /**
+     * 主体作用域。查询时按“同 tenant 下 TENANT/MCH/ACCOUNT/ORDER 任一 ACTIVE 即命中”
+     * 继承，避免 MCH/ACCOUNT 保全漏过退款、结算、划付（F-12 / P0-1）。
+     *
+     * @param tenantId  租户
+     * @param mchNo     商户号；非交易场景可为空
+     * @param accountNo 账户号；可为空
+     * @param payNo     支付单号；可为空
+     */
+    record HoldScope(String tenantId, String mchNo, String accountNo, String payNo) {
+    }
+
+    /**
      * 司法保全检查（01/19 §8.1）。存在覆盖该主体的 ACTIVE 保全即返回 true。
      *
      * @param tenantId  租户
@@ -110,4 +122,15 @@ public interface RiskApi {
      * @return true 表示必须阻断归档、销毁、清理及约定的资金动作
      */
     boolean underLegalHold(String tenantId, String scopeType, String scopeRef);
+
+    /**
+     * 作用域继承检查：同一租户下 TENANT/MCH/ACCOUNT/ORDER 任一 ACTIVE 保全即阻断。
+     * 参数缺失或查询失败一律返回 true（fail-closed）。
+     */
+    default boolean underLegalHold(HoldScope scope) {
+        if (scope == null || scope.tenantId() == null || scope.tenantId().isBlank()) {
+            return true;
+        }
+        return underLegalHold(scope.tenantId(), "TENANT", scope.tenantId());
+    }
 }

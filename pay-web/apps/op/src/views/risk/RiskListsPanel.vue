@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useList } from '@pos-web/access'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
-import { PayDataTable, PayStatStrip, type PayStatItem, type PayTableColumn } from '@pos-web/ui'
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
+import {PayDataTable, PayStatStrip, type PayStatItem, type PayTableColumn, PayStatusTag   , PayModal, } from '@pos-web/ui'
 import {
   addRiskList,
   fetchRiskLists,
@@ -143,7 +143,13 @@ onMounted(() => {
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 
-    <div v-if="showForm && canWrite" class="form-grid">
+    <PayModal
+      :open="showForm && canWrite"
+      title="新增风险名单"
+      width="md"
+      @close="showForm = false"
+    >
+      <div class="form-grid">
       <label class="field">
         <span>名单类型</span>
         <select v-model="draft.list_type">
@@ -184,6 +190,8 @@ onMounted(() => {
       <button type="button" class="button" :disabled="saving" @click="submit">提交</button>
     </div>
 
+    </PayModal>
+
     <PayDataTable
       :columns="columns"
       :rows="rows"
@@ -202,7 +210,12 @@ onMounted(() => {
         <span v-else-if="column.key === 'list_type'">
           {{ record.list_type === 'WHITE' ? '白名单' : '黑名单' }}
         </span>
-        <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
       </template>
       <template #actions="{ record }">
         <button v-if="canRemove" type="button" class="link-button" @click="remove(record)">

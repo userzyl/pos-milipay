@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { createIdempotencyKey, formatDateTime } from '@pos-web/shared'
+import { createIdempotencyKey, formatDateTime, displayValue } from '@pos-web/shared'
 import {
   PayDataTable,
   PayStatStrip,
   PayTimeline,
   type PayStatItem,
   type PayTableColumn,
-  type PayTimelineEvent
+  type PayTimelineEvent,
+  PayStatusTag,
+  PayModal
 } from '@pos-web/ui'
 import { degradeRoute, fetchRouteDegrades, recoverRoute, type RouteDegrade } from '@/api/route'
 import { session } from '@/stores/instance'
@@ -196,6 +198,11 @@ onMounted(() => {
         <button v-if="canDegrade" type="button" class="button" @click="openCreate">发起降级</button>
       </div>
 
+      <section class="degrade-flow">
+        <h3 class="pane__title">最近事件</h3>
+        <PayTimeline :events="events" label="降级与恢复事件" empty-text="暂无降级事件" />
+      </section>
+
       <PayDataTable
         :columns="columns"
         :rows="rows"
@@ -215,7 +222,12 @@ onMounted(() => {
           <span v-else-if="column.key === 'triggered_at'">
             {{ formatDateTime(record.triggered_at as string | null) }}
           </span>
-          <span v-else>{{ record[column.key] ?? '—' }}</span>
+        <PayStatusTag
+          v-else-if="column.key === 'status'"
+          dict="enableStatus"
+          :code="String(record['status'] ?? '')"
+        />
+        <span v-else>{{ displayValue(record[column.key]) }}</span>
         </template>
         <template #actions="{ record }">
           <template v-if="canRecover && !record.recovered_at">
@@ -234,13 +246,16 @@ onMounted(() => {
         </template>
       </PayDataTable>
 
-      <section class="degrade-flow">
-        <h3 class="pane__title">最近事件</h3>
-        <PayTimeline :events="events" label="降级与恢复事件" empty-text="暂无降级事件" />
-      </section>
+      
     </template>
 
-    <form v-if="showForm && canDegrade" class="form-grid" @submit.prevent="save">
+    <PayModal
+      :open="showForm && canDegrade"
+      title="应急降级开关"
+      width="lg"
+      @close="showForm = false"
+    >
+      <form class="form-grid" @submit.prevent="save">
       <label class="field">
         <span>开关编码</span>
         <input v-model="draft.switch_code" placeholder="如 SWITCH_CHANNEL_A" />
@@ -283,6 +298,7 @@ onMounted(() => {
         <button type="button" class="button is-ghost" @click="showForm = false">取消</button>
       </div>
     </form>
+    </PayModal>
   </div>
 </template>
 

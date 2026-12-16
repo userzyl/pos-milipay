@@ -8,7 +8,8 @@ import {
   PayDetailPanel,
   PayStatusTag,
   type PayDetailItem,
-  type PayTableColumn
+  type PayTableColumn,
+  PayModal
 } from '@pos-web/ui'
 import {
   applyMchInvoice,
@@ -148,7 +149,13 @@ onMounted(() => {
       </button>
     </header>
 
-    <form v-if="showApply" class="apply-form" @submit.prevent="apply">
+    <PayModal
+      :open="showApply"
+      title="申请发票"
+      width="md"
+      @close="showApply = false"
+    >
+      <form class="apply-form" @submit.prevent="apply">
       <label class="field"
         ><span>范围</span><input v-model="form.scope" placeholder="可选"
       /></label>
@@ -164,6 +171,7 @@ onMounted(() => {
       <label class="field"><span>购方名称</span><input v-model="form.buyer_name" /></label>
       <button type="submit" class="primary-button" :disabled="saving">提交申请</button>
     </form>
+    </PayModal>
 
     <p v-if="actionError" class="page__error" role="alert">{{ actionError }}</p>
 

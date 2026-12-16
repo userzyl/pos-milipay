@@ -1,3 +1,4 @@
+import { PayModal } from '@pos-web/ui'
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { createIdempotencyKey } from '@pos-web/shared'
@@ -23,6 +24,7 @@ const IPV4_OR_CIDR = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/
 
 const form = reactive({ appId: '', notifyUrl: '', ipWhitelist: '', sceneCodes: '' })
 const saving = ref(false)
+const showForm = ref(false)
 const result = ref('')
 const failure = ref('')
 
@@ -90,6 +92,7 @@ async function submit(): Promise<void> {
       createIdempotencyKey()
     )
     result.value = `已保存应用 ${form.appId} 的回调与白名单。列表接口不回显这两项，实际生效值以平台记录为准。`
+    showForm.value = false
   } catch (caught) {
     failure.value = errorOf(caught)
   } finally {
@@ -100,7 +103,10 @@ async function submit(): Promise<void> {
 
 <template>
   <div class="config">
-    <p class="pane__title">回调与白名单</p>
+    <div class="pane__head">
+      <p class="pane__title">回调与白名单</p>
+      <button v-if="canWrite" type="button" class="button" @click="showForm = true">编辑对接配置</button>
+    </div>
     <p class="hint">
       签名方式本轮固定 HMAC_SHA256，切换与 RSA2
       公钥入口不开放；通道证书、号源参数、路由规则不在本页。
@@ -109,6 +115,12 @@ async function submit(): Promise<void> {
     <p v-if="result" class="page__info">{{ result }}</p>
     <p v-if="failure" class="page__error" role="alert">{{ failure }}</p>
 
+    <PayModal
+      :open="showForm && canWrite"
+      title="编辑应用对接配置"
+      width="md"
+      @close="showForm = false"
+    >
     <form class="form-grid" @submit.prevent="submit">
       <label class="field">
         <span>应用</span>
@@ -157,6 +169,7 @@ async function submit(): Promise<void> {
         <span v-if="blockedReason" class="blocked">{{ blockedReason }}</span>
       </div>
     </form>
+    </PayModal>
 
     <p class="pane__title gap">密钥轮换</p>
     <p class="hint">
@@ -167,6 +180,7 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.pane__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .config {
   padding: 4px 0;
 }
